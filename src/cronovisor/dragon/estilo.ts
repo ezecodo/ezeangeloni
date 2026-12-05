@@ -34,6 +34,14 @@ export const C = {
   rojo: '#e8432e', rojoOsc: '#b8241a', pata: '#9c2216',
   naranja: '#f6744a', claro: '#ffc06a',
   oro: '#ffd03a', hueso: '#f2d28a', borde: '#fff3dc', ojo: '#1f3f6e',
+  // los que antes estaban escritos a mano en el dibujo, aquí para que el configurador de color (paletas.ts) los cambie:
+  // el iris (claro al centro, oscuro al borde), la base de los cuernos, el filo de la cabeza, la perla y su halo
+  irisLuz: '#ffe08a', irisOsc: '#c86a14', cuernoBase: '#4a1610', filoCabeza: '#5a140c',
+  perla: '#fff6dc', haloLuz: '#fff0c8', haloFuego: '#ffa046',
+};
+// un color de la paleta con transparencia
+export const rgba = (hex: string, a: number) => {
+  const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
 };
 // la paleta de lo nuevo, en orden de claro a oscuro, con su papel
 export const PALETA = [
@@ -118,7 +126,7 @@ export function ojoReptil(ctx: CanvasRenderingContext2D, o: P, ang: number, lado
   almendra(); ctx.strokeStyle = 'rgba(26,8,6,.95)'; ctx.lineWidth = lw*2.6; ctx.stroke();
   const cy = lado*anchoO*.45;
   const iris = ctx.createRadialGradient(largoO*.15, cy, 0, largoO*.15, cy, largoO*.95);
-  iris.addColorStop(0, '#ffe08a'); iris.addColorStop(.55, C.oro); iris.addColorStop(1, '#c86a14');
+  iris.addColorStop(0, C.irisLuz); iris.addColorStop(.55, C.oro); iris.addColorStop(1, C.irisOsc);
   almendra(); ctx.fillStyle = iris; ctx.fill();
   ctx.save(); almendra(); ctx.clip();
   // la pupila rasgada, atravesada (de arriba se ve como una raja de lado a lado de la almendra)

@@ -57,15 +57,16 @@ import Cabecera from '../../components/CabeceraMesa.astro';
     </section>
   </div>
   <script>
-    import { ESCENAS, DURACION, funcion } from '../../cronovisor/escenas';
+    import { ESCENAS, DURACION, funcion, NOREN_ESCENAS } from '../../cronovisor/escenas';
     const $ = (id: string) => document.getElementById(id)!;
     const lienzo = $('lienzo') as HTMLCanvasElement, g = lienzo.getContext('2d')!, menu = $('menu');
     const min = (s: number) => `${Math.floor(s/60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
     $('cuenta').textContent = `${ESCENAS.length} escenas · la función, ${min(DURACION)}`;
-    const opciones = [{ id: 'funcion', nombre: 'La función completa', descripcion: `Todas las escenas una tras otra, ${min(DURACION)} en bucle, con la cortina de pétalos entre una y otra: lo que correría toda la noche.` }, ...ESCENAS];
+    const opciones = [{ id: 'funcion', nombre: 'La función completa', descripcion: `Todas las escenas una tras otra, ${min(DURACION)} en bucle, con la cortina de pétalos entre una y otra: lo que correría toda la noche.` }, ...ESCENAS, ...NOREN_ESCENAS];
     const botones = new Map<string, HTMLButtonElement>();
     opciones.forEach((o, i) => {
       if(i === 1){ const h = document.createElement('h2'); h.textContent = 'Una por una'; menu.appendChild(h); }
+      if(i === 1 + ESCENAS.length){ const h = document.createElement('h2'); h.textContent = 'El noren como plataforma'; menu.appendChild(h); }
       const b = document.createElement('button'); b.textContent = o.nombre; b.onclick = () => elegir(o.id, true); menu.appendChild(b); botones.set(o.id, b);
     });
     // la barra de la función: un tramo por escena, proporcional a su duración
@@ -102,7 +103,7 @@ import Cabecera from '../../components/CabeceraMesa.astro';
         if(sonando !== escena.id){ sonando = escena.id; for(const [k, b] of botones) b.classList.toggle('sonando', k === sonando); $('desc').textContent = `Ahora: ${escena.nombre}. ${escena.descripcion}`; }
         void local;
       } else {
-        const e = ESCENAS.find(e => e.id === actual)!;
+        const e = [...ESCENAS, ...NOREN_ESCENAS].find(e => e.id === actual)!;
         e.dibujar(g, W, H, t % e.dura);
         if(sonando){ sonando = ''; for(const b of botones.values()) b.classList.remove('sonando'); }
       }

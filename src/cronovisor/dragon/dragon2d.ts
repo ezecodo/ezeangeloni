@@ -13,7 +13,7 @@
  * poco con cada brazada.
  */
 
-import { type P, TAU, suave, lim, hash, C, llama, ojoReptil, Hondura, escalaHondura, luzHondura } from './estilo';
+import { type P, TAU, suave, lim, hash, C, rgba, llama, ojoReptil, Hondura, escalaHondura, luzHondura } from './estilo';
 
 export class DragonPlano {
   private L: number; private H: number; private R: number; private F: number;
@@ -30,6 +30,15 @@ export class DragonPlano {
   // hacia el centro de la mesa (k = 1/(1 + z·.55): lo hondo, más chico) y se apaga con la hondura (`vis`: a ~z 3,2 ya no
   // se ve, el abismo es negro). El recorrido: sube del fondo en espiral, cruza la mesa rozando el vidrio y se hunde.
   private hondo = false;
+  // la cabeza (Eze, 2026-12-04: "la forma de los ojos está bien, el tamaño no; la cabeza, más bonita"): 'nueva' es la
+  // cabeza de dragón chino rehecha (cabezaNueva), 'antes' la de escudos; `ojos` escala los ojos (1 = como antes)
+  cabezaForma: 'nueva' | 'antes' = 'nueva';
+  ojos = 1.35;
+  // las alas (Eze, 2026-12-04: las de escamas en rayos parecían de ave): 'dragon' huesos de dedo, membrana en paneles y
+  // borde en festones (alaDragon); 'escamas' las de antes
+  // (Eze, enseguida: que el dueño elija) 'fuego' lenguas de fuego largas abiertas como alas; 'sin' sin alas (el long chino
+  // clásico no las tiene). Por defecto, las de escamas, las que vio el cliente
+  alaForma: 'escamas' | 'dragon' | 'fuego' | 'sin' = 'escamas';
   private arcoQ = new Float64Array(0);
   private kk: number[] = []; private vv: number[] = [];
   constructor(readonly w: number, readonly h: number, largo?: number, hondo: boolean | 'pez' = false){
@@ -273,7 +282,7 @@ export class DragonPlano {
     // borde de atrás en festones (cada tramo entre dos puntas se curva hacia la muñeca) que vuelve al cuerpo detrás del
     // hombro. Membrana dorada y naranja, huesos rojo oscuro, un filo claro en el borde de adelante. Aletean despacio:
     // se abren y se pliegan un poco (el ancho) y barren apenas hacia adelante y atrás.
-    { const iA = Math.round(N*.2), iB = Math.min(N, iA + 17);
+    if(this.alaForma !== 'sin'){ const iA = Math.round(N*.2), iB = Math.min(N, iA + 17);
       for(const lado of [1, -1]){
         niebla(iA);
         const n = { x: Nn[iA].x*lado, y: Nn[iA].y*lado }, at = atrasDe(iA, 12), fw = { x: -at.x, y: -at.y };
@@ -289,6 +298,30 @@ export class DragonPlano {
         for(let k = 0; k < 4; k++){
           const a = (.05 + k*.42)*(.9 + .1*abre) - barre*.5, largo = span*(.78 - k*.1);
           puntas.push({ x: muneca.x + (n.x*Math.cos(a) + at.x*Math.sin(a))*largo*(k ? 1 : abre), y: muneca.y + (n.y*Math.cos(a) + at.y*Math.sin(a))*largo*(k ? 1 : abre) });
+        }
+        if(this.alaForma === 'dragon'){
+          // su propio esqueleto: el brazo sale bien hacia afuera y adelante (con la muñeca pegada al cuerpo se abría como
+          // un abanico), y los dedos van de la muñeca hacia atrás, el primero el más largo, el borde de adelante
+          const mu = en(hombro, span*.5*abre, span*(.2 + barre));
+          const pu: P[] = [];
+          for(let k = 0; k < 4; k++){
+            const a = (.45 + k*.33)*(.92 + .08*abre) - barre*.4, largo = span*(.72 - k*.1);
+            pu.push({ x: mu.x + (n.x*Math.cos(a) + at.x*Math.sin(a))*largo*(k ? 1 : abre), y: mu.y + (n.y*Math.cos(a) + at.y*Math.sin(a))*largo*(k ? 1 : abre) });
+          }
+          this.alaDragon(ctx, hombro, mu, pu, cuerpoAtras, n, fw, lado, t, H*kk[iA], lw*kk[iA]); continue;
+        }
+        if(this.alaForma === 'fuego'){
+          // alas de fuego: lenguas largas (las llamas libres del estilo, no las regulares) que salen del hombro en abanico
+          // hacia la muñeca y las puntas, las de atrás primero; ondulan solas. Del oscuro de adentro al claro de afuera
+          const dest = [muneca, ...puntas];
+          for(let j = dest.length*2 - 1; j >= 0; j--){
+            const dst = dest[Math.floor(j/2)], otro = dest[Math.min(dest.length - 1, Math.floor(j/2) + 1)], f = j % 2 ? .5 : 0;
+            const objetivo = { x: dst.x + (otro.x - dst.x)*f, y: dst.y + (otro.y - dst.y)*f };
+            const dx = objetivo.x - hombro.x, dy = objetivo.y - hombro.y, l = Math.hypot(dx, dy) || 1, d = { x: dx/l, y: dy/l };
+            const color = j < 2 ? C.claro : j < 5 ? C.naranja : j < 8 ? C.rojo : C.rojoOsc;
+            this.llama(ctx, hombro, d, d, l*1.02, Math.max(H*.13*kk[iA], l*.11), t, 950 + j*1.37, lado, color, lw*kk[iA], 1);
+          }
+          continue;
         }
         // El ala hecha sólo de escamas (Eze: sin la silueta de murciélago, y no tantas): nada recorta ni rellena; las
         // escamas mismas dibujan el ala. Cinco rayos del hombro (a la muñeca y a cada punta de dedo) y tres filas por
@@ -473,6 +506,7 @@ export class DragonPlano {
     const P_ = (x: number, y: number) => ({ x: cx + (x*Math.cos(ang) - y*Math.sin(ang))*H, y: cy + (x*Math.sin(ang) + y*Math.cos(ang))*H });
     const adelante = { x: Math.cos(ang), y: Math.sin(ang) }, atras = { x: -adelante.x, y: -adelante.y };
     const izqV = { x: -Math.sin(ang), y: Math.cos(ang) };
+    if(this.cabezaForma === 'nueva'){ this.cabezaNueva(ctx, P_, H, ang, atras, izqV, t, lw); this.perla(ctx, (x, y) => P_(x + .15, y), H, t, lw); return; }
 
     // la melena: crines largas que salen de la nuca y los costados hacia atrás, abiertas en abanico sobre el cuello
     for(let j = 5; j >= 0; j--){
@@ -501,7 +535,7 @@ export class DragonPlano {
       ctx.beginPath(); ctx.moveTo(iz[0].x, iz[0].y); for(const q of iz) ctx.lineTo(q.x, q.y); for(let j = 12; j >= 0; j--) ctx.lineTo(de[j].x, de[j].y); ctx.closePath();
       ctx.strokeStyle = 'rgba(12,6,8,.9)'; ctx.lineWidth = lw*2.6; ctx.stroke();
       const g2 = ctx.createLinearGradient(curva[0].x, curva[0].y, curva[12].x, curva[12].y);
-      g2.addColorStop(0, '#4a1610'); g2.addColorStop(.6, C.rojoOsc); g2.addColorStop(1, C.claro);
+      g2.addColorStop(0, C.cuernoBase); g2.addColorStop(.6, C.rojoOsc); g2.addColorStop(1, C.claro);
       ctx.fillStyle = g2; ctx.fill();
       // los anillos de crecimiento del cuerno
       for(const q of [.2, .38, .55]){ const j = Math.round(q*12); ctx.beginPath(); ctx.moveTo(iz[j].x, iz[j].y); ctx.lineTo(de[j].x, de[j].y); ctx.strokeStyle = 'rgba(12,6,8,.55)'; ctx.lineWidth = lw*.9; ctx.stroke(); }
@@ -554,7 +588,7 @@ export class DragonPlano {
     ctx.restore();
     // y un filo claro sólo a lo largo del hocico (como el de las llamas)
     // el borde: fino, en un rojo muy oscuro (Eze: el contorno negro grueso no quedaba bien; las escamas ya marcan la forma)
-    silueta(); ctx.strokeStyle = '#5a140c'; ctx.lineWidth = lw*.9; ctx.stroke();
+    silueta(); ctx.strokeStyle = C.filoCabeza; ctx.lineWidth = lw*.9; ctx.stroke();
     for(const lado of [1, -1]){
       ctx.beginPath(); const tramo = sil.filter(([x]) => x >= .3).map(([x, y]) => P_(x, y*lado));
       ctx.moveTo(tramo[0].x, tramo[0].y); for(const q of tramo) ctx.lineTo(q.x, q.y);
@@ -568,17 +602,230 @@ export class DragonPlano {
     }
     // los ojos: el ojo de reptil del estilo (estilo.ts), parpadeando cada tanto
     const parpado = (t % 4.7) < .14 ? .12 : 1;
-    for(const lado of [1, -1]) ojoReptil(ctx, P_(.1, lado*.27), ang, lado, H, lw, parpado);
+    for(const lado of [1, -1]) ojoReptil(ctx, P_(.1, lado*.27), ang, lado, H*this.ojos, lw, parpado);
+    this.perla(ctx, P_, H, t, lw);
+  }
 
+  private perla(ctx: CanvasRenderingContext2D, P_: (x: number, y: number) => P, H: number, t: number, lw: number){
     // la perla, delante: un sol pequeño con su halo y llamitas que giran
     const pe = P_(1.75 + Math.sin(t*1.3)*.08, Math.sin(t*.8)*.18);
     const halo = ctx.createRadialGradient(pe.x, pe.y, 0, pe.x, pe.y, H*.7);
-    halo.addColorStop(0, 'rgba(255,240,200,.55)'); halo.addColorStop(.4, 'rgba(255,160,70,.22)'); halo.addColorStop(1, 'rgba(255,120,40,0)');
+    halo.addColorStop(0, rgba(C.haloLuz, .55)); halo.addColorStop(.4, rgba(C.haloFuego, .22)); halo.addColorStop(1, rgba(C.haloFuego, 0));
     ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(pe.x, pe.y, H*.7, 0, TAU); ctx.fill();
     for(let k = 0; k < 8; k++){
       const a = k/8*TAU + t*1.5, d = { x: Math.cos(a), y: Math.sin(a) };
       this.llama(ctx, { x: pe.x + d.x*H*.12, y: pe.y + d.y*H*.12 }, d, d, H*(.28 + .08*Math.sin(t*6 + k)), H*.06, t, k, 1, k % 2 ? C.naranja : C.rojo, lw*.7, 1, true);
     }
-    ctx.beginPath(); ctx.arc(pe.x, pe.y, H*.16, 0, TAU); ctx.fillStyle = '#fff6dc'; ctx.fill(); ctx.strokeStyle = C.oro; ctx.lineWidth = lw*1.4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(pe.x, pe.y, H*.16, 0, TAU); ctx.fillStyle = C.perla; ctx.fill(); ctx.strokeStyle = C.oro; ctx.lineWidth = lw*1.4; ctx.stroke();
+  }
+
+  // ── La cabeza nueva (Eze, 2026-12-04: la de escudos era una cuña de pez, toda escamitas iguales, con los ojos como
+  // rayas en el borde). Una cabeza de dragón chino vista desde arriba, con rasgos y calma: cráneo con mejillas anchas,
+  // una cintura en el hocico y la nariz redonda de león con narinas en espiral; pocas escamas grandes sólo en el
+  // cráneo, pliegues en arco sobre el hocico; cejas de llama sobre ojos grandes (`ojos`); cuernos de ciervo con
+  // ramas; barbillas que terminan en espiral; una melena de llamas que enmarca las mejillas. Los colores, de la paleta.
+  private cabezaNueva(ctx: CanvasRenderingContext2D, P_: (x: number, y: number) => P, H: number, ang: number, atras: P, izqV: P, t: number, lw: number){
+    const rot = (v: P, a: number) => ({ x: v.x*Math.cos(a) - v.y*Math.sin(a), y: v.x*Math.sin(a) + v.y*Math.cos(a) });
+    const SOMB = 'rgba(12,6,8,.9)';
+    // una pieza afinada a lo largo de una curva (cuernos y sus ramas): contorno oscuro, degradé de la base a la punta
+    const afinada = (curva: P[], w0: number, base: string, medio: string, punta: string) => {
+      const M = curva.length - 1, iz: P[] = [], de: P[] = [];
+      for(let j = 0; j <= M; j++){
+        const q = j/M, a2 = curva[Math.max(0, j - 1)], b2 = curva[Math.min(M, j + 1)];
+        let tx = b2.x - a2.x, ty = b2.y - a2.y; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+        const w = w0*(1 - q*.9);
+        iz.push({ x: curva[j].x - ty*w, y: curva[j].y + tx*w }); de.push({ x: curva[j].x + ty*w, y: curva[j].y - tx*w });
+      }
+      ctx.beginPath(); ctx.moveTo(iz[0].x, iz[0].y); for(const q of iz) ctx.lineTo(q.x, q.y);
+      const fin = curva[M]; ctx.quadraticCurveTo(fin.x + (fin.x - curva[M - 1].x)*.8, fin.y + (fin.y - curva[M - 1].y)*.8, de[M].x, de[M].y);
+      for(let j = M; j >= 0; j--) ctx.lineTo(de[j].x, de[j].y); ctx.closePath();
+      ctx.strokeStyle = SOMB; ctx.lineWidth = lw*2.4; ctx.stroke();
+      const g = ctx.createLinearGradient(curva[0].x, curva[0].y, fin.x, fin.y);
+      g.addColorStop(0, base); g.addColorStop(.55, medio); g.addColorStop(1, punta);
+      ctx.fillStyle = g; ctx.fill();
+      return { iz, de };
+    };
+    const curvaDe = (f: (q: number) => [number, number], n = 12) => Array.from({ length: n + 1 }, (_, j) => { const [x, y] = f(j/n); return P_(x, y); });
+
+    // 1. la melena: crines largas de la nuca hacia atrás, abiertas sobre el cuello (detrás de todo)
+    for(let j = 7; j >= 0; j--){
+      const lado = j % 2 ? 1 : -1, k = Math.floor(j/2), a = (.12 + k*.1)*lado + Math.sin(t*1.5 + j)*.05;
+      const fuera = rot(atras, a), raiz = P_(-.3 - k*.03, lado*(.1 + k*.06));
+      this.llama(ctx, raiz, fuera, atras, H*(1.35 - k*.1 + .2*hash(j + 50)), H*.09, t, j*.9, -lado, j % 3 === 0 ? C.naranja : j % 3 === 1 ? C.rojo : C.rojoOsc, lw, .7);
+    }
+    // 2. los cuernos de ciervo: el asta barrida hacia atrás y afuera, con dos ramas que se abren hacia afuera
+    for(const lado of [1, -1]){
+      const asta = curvaDe(q => [-.18 - q*.95, lado*(.2 + q*.34 + Math.sin(q*Math.PI)*.07)]);
+      for(const [q0, largo, abre] of [[.32, .38, .95], [.6, .3, .8]] as const){
+        const j0 = Math.round(q0*12), o = asta[j0], d0 = { x: asta[j0 + 1].x - asta[j0 - 1].x, y: asta[j0 + 1].y - asta[j0 - 1].y };
+        const l0 = Math.hypot(d0.x, d0.y); const dir = rot({ x: d0.x/l0, y: d0.y/l0 }, -lado*abre);   // hacia afuera
+        const rama = Array.from({ length: 7 }, (_, j) => { const q = j/6, d = rot(dir, lado*q*.35); return { x: o.x + d.x*q*largo*H, y: o.y + d.y*q*largo*H }; });
+        afinada(rama, H*.035, C.rojoOsc, C.naranja, C.claro);
+      }
+      const { iz, de } = afinada(asta, H*.07, C.cuernoBase, C.rojoOsc, C.claro);
+      for(const q of [.15, .27]){ const j = Math.round(q*12); ctx.beginPath(); ctx.moveTo(iz[j].x, iz[j].y); ctx.lineTo(de[j].x, de[j].y); ctx.strokeStyle = 'rgba(12,6,8,.5)'; ctx.lineWidth = lw*.9; ctx.stroke(); }
+    }
+    // 3. la melena de las mejillas: un abanico de llamas que enmarca la cara, hacia afuera y atrás
+    for(const lado of [1, -1]) for(let k = 3; k >= 0; k--){
+      const d = rot({ x: izqV.x*lado, y: izqV.y*lado }, lado*(.25 + k*.28));
+      this.llama(ctx, P_(-.02 - k*.11, lado*(.42 + k*.02)), d, atras, H*(.62 - k*.06 + .08*hash(k + lado)), H*.09, t, 40 + k*2 + lado, lado, k % 2 ? C.naranja : C.rojo, lw*.9, .75);
+    }
+    // 4. las barbillas: nacen junto a la nariz, ondulan hacia atrás y terminan enroscadas
+    for(const lado of [1, -1]){
+      const pts: P[] = [];
+      for(let j = 0; j <= 18; j++){
+        const q = j/18, ola = Math.sin(q*4.5 - t*2.4 + (lado > 0 ? 0 : 1.3))*.14*q;
+        pts.push(P_(1.06 - q*1.55, lado*(.27 + q*.6 + ola)));
+      }
+      // la espiral del final: gira hacia afuera y se cierra
+      const a = pts[17], b = pts[18]; let dx = b.x - a.x, dy = b.y - a.y; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+      const nx = -dy*lado, ny = dx*lado, r0 = H*.11, c = { x: b.x + nx*r0, y: b.y + ny*r0 }, a0 = Math.atan2(b.y - c.y, b.x - c.x);
+      for(let j = 1; j <= 16; j++){ const q = j/16, rr = r0*(1 - q*.65), aa = a0 - lado*q*Math.PI*1.7; pts.push({ x: c.x + Math.cos(aa)*rr, y: c.y + Math.sin(aa)*rr }); }
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for(const q of pts) ctx.lineTo(q.x, q.y);
+      ctx.lineJoin = ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(12,6,8,.85)'; ctx.lineWidth = H*.035 + lw*1.8; ctx.stroke(); ctx.strokeStyle = C.naranja; ctx.lineWidth = H*.035; ctx.stroke();
+    }
+
+    // 5. el cráneo: mejillas anchas, cintura en el hocico, nariz redonda
+    // (Eze: la trompa tenía esquinas) la nariz es un arco: un cuarto de elipse de puntos densos desde el costado hasta la
+    // punta, así el suavizado la redondea entera
+    // (Eze, después: la trompa más grande, y los pómulos más anchos para acompañarla) el hocico más largo y más ancho: la nariz llega a 1.32 y mide .33 de ancho; los pómulos, .53
+    const sil = [[-.42, 0], [-.4, .24], [-.28, .4], [-.12, .51], [.06, .53], [.24, .47], [.42, .37], [.62, .32], [.8, .32], [.92, .33],
+      ...Array.from({ length: 9 }, (_, j) => { const a = (j + 1)/9*Math.PI/2; return [.98 + .34*Math.sin(a), .33*Math.cos(a)]; })];
+    const pts = [...sil.map(([x, y]) => P_(x, y)), ...sil.slice(1, -1).reverse().map(([x, y]) => P_(x, -y))];
+    const silueta = () => {
+      ctx.beginPath();
+      const m0 = { x: (pts[pts.length - 1].x + pts[0].x)/2, y: (pts[pts.length - 1].y + pts[0].y)/2 }; ctx.moveTo(m0.x, m0.y);
+      for(let k = 0; k < pts.length; k++){ const a2 = pts[k], b2 = pts[(k + 1) % pts.length]; ctx.quadraticCurveTo(a2.x, a2.y, (a2.x + b2.x)/2, (a2.y + b2.y)/2); }
+      ctx.closePath();
+    };
+    silueta(); ctx.strokeStyle = SOMB; ctx.lineWidth = lw*3; ctx.stroke();
+    { const a = P_(-.42, 0), b = P_(1.16, 0), g = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+      g.addColorStop(0, C.pata); g.addColorStop(.45, C.rojoOsc); g.addColorStop(1, C.rojo);
+      ctx.fillStyle = g; silueta(); ctx.fill(); }
+    ctx.save(); silueta(); ctx.clip();
+    // las escamas: grandes y pocas, en filas de la nuca a la nariz (las de adelante encima, como el lomo), que se
+    // achican hacia el hocico; el ancho de cada fila sigue el de la cabeza
+    const anchoEn = (x: number) => { for(let k = 1; k < sil.length; k++) if(sil[k][0] >= x){ const [x0, y0] = sil[k - 1], [x1, y1] = sil[k]; return y0 + (y1 - y0)*(x - x0)/((x1 - x0) || 1); } return 0; };
+    for(let fila = 0, x = -.44; x <= .9; x += .16, fila++){
+      const w = anchoEn(Math.max(-.4, x)), f = lim((x + .2)/1.1, 0, 1), tam = .36 - f*.12, n = Math.max(2, Math.round(w*2/(tam*.62)));
+      for(let k = 0; k < n; k++){
+        const y = (k/(n - 1) - .5)*w*1.75 + (fila % 2 ? .04 : -.04);
+        const color = (fila + k) % 3 === 0 ? C.rojo : (fila + k) % 3 === 1 ? C.rojoOsc : C.pata;
+        this.llama(ctx, P_(x, y), atras, atras, H*tam, H*tam*.3, t, 600 + fila*1.31 + k*.71, y >= 0 ? 1 : -1, color, lw*.7, 0, true);
+      }
+    }
+    // la frente y el hocico con volumen: una luz suave entre los ojos y a lo largo del medio
+    { const a = P_(.25, 0); const g = ctx.createRadialGradient(a.x, a.y, 0, a.x, a.y, H*.55);
+      g.addColorStop(0, rgba(C.claro, .22)); g.addColorStop(1, rgba(C.claro, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(a.x, a.y, H*.55, 0, TAU); ctx.fill(); }
+    // la almohadilla de la nariz: redonda, tapa el corte recto donde terminan las escamas (Eze: nada de esquinas en la trompa)
+    // (alargada hacia atrás y sin contorno: con un círculo marcado parecía una nariz de payaso)
+    { const c = P_(1.04, 0); ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(ang);
+      ctx.beginPath(); ctx.ellipse(0, 0, H*.5, H*.42, 0, 0, TAU);
+      const g = ctx.createRadialGradient(H*.12, 0, 0, 0, 0, H*.5); g.addColorStop(0, C.rojo); g.addColorStop(.5, C.rojo); g.addColorStop(1, rgba(C.rojo, 0));   // se funde en las escamas, sin borde
+      ctx.fillStyle = g; ctx.fill(); ctx.restore(); }
+    // la cresta del medio: tres escamas mayores de la nuca a la frente
+    for(const x of [-.34, -.2, -.06]) this.llama(ctx, P_(x, 0), atras, atras, H*.26, H*.07, t, 700 + x*7, 1, C.rojo, lw*.8, 0, true);
+    ctx.restore();
+    // la gorguera: llamas cortas sobre la nuca, hacia atrás, que tapan la unión del cráneo con el cuello
+    for(let k = 4; k >= 0; k--){
+      const y = (k/4 - .5)*.62, lado = y >= 0 ? 1 : -1;
+      this.llama(ctx, P_(-.3 - Math.abs(y)*.25, y), rot(atras, -lado*Math.abs(y)*.9), atras, H*(.5 - Math.abs(y)*.2), H*.07, t, 900 + k, lado, k % 2 ? C.naranja : C.rojo, lw*.85, .4);
+    }
+    // (sin el filo claro a lo largo del hocico: Eze lo veía como una pegatina; queda el borde oscuro, como el resto)
+    // 6. la nariz: dos narinas en espiral sobre la almohadilla redonda
+    for(const lado of [1, -1]){
+      const c = P_(1.14, lado*.15), r0 = H*.09;
+      ctx.beginPath(); ctx.arc(c.x, c.y, r0, 0, TAU); ctx.fillStyle = C.rojo; ctx.fill(); ctx.strokeStyle = SOMB; ctx.lineWidth = lw*1.4; ctx.stroke();
+      ctx.beginPath();
+      for(let j = 0; j <= 20; j++){ const q = j/20, aa = ang + lado*(.5 + q*Math.PI*1.5), rr = r0*(.85 - q*.6); const x = c.x + Math.cos(aa)*rr, y = c.y + Math.sin(aa)*rr; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.strokeStyle = C.naranja; ctx.lineWidth = lw*1.3; ctx.lineCap = 'round'; ctx.stroke();
+      const hu = P_(1.18, lado*.16); ctx.beginPath(); ctx.ellipse(hu.x, hu.y, H*.028, H*.013, ang + lado*.6, 0, TAU); ctx.fillStyle = '#140504'; ctx.fill();
+    }
+    // 7. las cejas: dos llamas regulares, finas, sobre el borde de afuera del ojo, barridas hacia atrás y afuera
+    for(const lado of [1, -1]) for(let k = 1; k >= 0; k--){
+      const d = rot(atras, -lado*(.3 - k*.12));
+      this.llama(ctx, P_(.22 - k*.12, lado*(.37 + k*.03)), d, atras, H*(.42 + k*.12), H*.055, t, 820 + k + (lado > 0 ? 0 : 5), lado, k === 0 ? C.naranja : C.rojo, lw*.8, .45, true);
+    }
+    // 8. los ojos, grandes, con la forma de siempre (estilo.ts), parpadeando cada tanto
+    const parpado = (t % 4.7) < .14 ? .12 : 1;
+    for(const lado of [1, -1]) ojoReptil(ctx, P_(.12, lado*.25), ang, lado, H*this.ojos, lw, parpado);
+  }
+
+  // ── El ala de dragón (Eze, 2026-12-04: "son alas de dragón y parecen de un ave"; las escamas en rayos se leían como
+  // plumas). Lo que hace que un ala sea de dragón: huesos de dedo largos que salen de la muñeca, una garra en la muñeca,
+  // la membrana tensada entre los dedos y el borde de atrás en festones. Sobria, como pidió con la de murciélago del
+  // 26/11 ("menos elementos"): cuatro paneles de membrana en los colores del fuego (oscuros en la muñeca, encendidos
+  // hacia el borde, uno más claro y uno más oscuro alternados, como pliegues), unas venas finas, huesos delgados que se
+  // afinan con su sombra, el filo de luz sólo en el borde de adelante. Mismo esqueleto y aleteo que la de escamas.
+  private alaDragon(ctx: CanvasRenderingContext2D, hombro: P, muneca: P, puntas: P[], cuerpoAtras: P, n: P, fw: P, lado: number, t: number, H: number, lw: number){
+    const SOMB = 'rgba(12,6,8,.9)';
+    // el festón entre dos puntas: se curva hacia la muñeca
+    const feston = (a: P, b: P, hondo = .26) => { const m = { x: (a.x + b.x)/2, y: (a.y + b.y)/2 }; return { x: m.x + (muneca.x - m.x)*hondo, y: m.y + (muneca.y - m.y)*hondo }; };
+    // el contorno entero de la membrana: hombro → muñeca → punta 0 → festones → última punta → cuerpo
+    // el borde de adelante, redondeado (Eze, 2026-12-04: en tramos rectos se veía anguloso): una curva continua del
+    // hombro a la muñeca y a la primera punta, con la tangente en la muñeca paralela a hombro → punta, abombada hacia
+    // adelante como el ala de un murciélago; el brazo y el primer dedo van por ella
+    const tx = puntas[0].x - hombro.x, ty = puntas[0].y - hombro.y, tl = Math.hypot(tx, ty) || 1;
+    const l1 = Math.hypot(muneca.x - hombro.x, muneca.y - hombro.y), l2 = Math.hypot(puntas[0].x - muneca.x, puntas[0].y - muneca.y);
+    const c1 = { x: muneca.x - tx/tl*l1*.5, y: muneca.y - ty/tl*l1*.5 }, c2 = { x: muneca.x + tx/tl*l2*.45, y: muneca.y + ty/tl*l2*.45 };
+    const contorno = () => {
+      ctx.beginPath(); ctx.moveTo(hombro.x, hombro.y); ctx.quadraticCurveTo(c1.x, c1.y, muneca.x, muneca.y); ctx.quadraticCurveTo(c2.x, c2.y, puntas[0].x, puntas[0].y);
+      for(let k = 0; k < puntas.length - 1; k++){ const c = feston(puntas[k], puntas[k + 1]); ctx.quadraticCurveTo(c.x, c.y, puntas[k + 1].x, puntas[k + 1].y); }
+      const c = feston(puntas[puntas.length - 1], cuerpoAtras, .18); ctx.quadraticCurveTo(c.x, c.y, cuerpoAtras.x, cuerpoAtras.y);
+      ctx.closePath();
+    };
+    // la sombra de toda la membrana, que la despega de lo de abajo
+    contorno(); ctx.strokeStyle = SOMB; ctx.lineWidth = lw*3; ctx.lineJoin = 'round'; ctx.stroke();
+    // los paneles: entre cada par de dedos (y el último hasta el cuerpo), de la muñeca al festón
+    const bordes = [...puntas, cuerpoAtras];
+    for(let k = 0; k < bordes.length - 1; k++){
+      const a = bordes[k], b = bordes[k + 1], c = feston(a, b, k === bordes.length - 2 ? .18 : .26);
+      ctx.beginPath(); ctx.moveTo(muneca.x, muneca.y); if(k === 0) ctx.quadraticCurveTo(c2.x, c2.y, a.x, a.y); else ctx.lineTo(a.x, a.y); ctx.quadraticCurveTo(c.x, c.y, b.x, b.y);
+      if(k === bordes.length - 2) ctx.quadraticCurveTo(c1.x, c1.y, hombro.x, hombro.y);
+      ctx.closePath();
+      const lejos = { x: (a.x + b.x)/2, y: (a.y + b.y)/2 }, g = ctx.createLinearGradient(muneca.x, muneca.y, lejos.x, lejos.y);
+      const claro = k % 2 === 0;
+      g.addColorStop(0, C.pata); g.addColorStop(.55, claro ? C.rojo : C.rojoOsc); g.addColorStop(1, claro ? C.naranja : C.rojo);
+      ctx.fillStyle = g; ctx.fill();
+      // dos venas finas, abiertas en abanico desde la muñeca, que se pierden antes del borde
+      for(const f of [.35, .68]){
+        const p = { x: a.x + (b.x - a.x)*f, y: a.y + (b.y - a.y)*f }, q = { x: muneca.x + (p.x - muneca.x)*.82, y: muneca.y + (p.y - muneca.y)*.82 };
+        const m = { x: (muneca.x + q.x)/2 + n.x*H*.04*lado, y: (muneca.y + q.y)/2 + n.y*H*.04*lado };
+        ctx.beginPath(); ctx.moveTo(muneca.x, muneca.y); ctx.quadraticCurveTo(m.x, m.y, q.x, q.y);
+        ctx.strokeStyle = 'rgba(12,6,8,.3)'; ctx.lineWidth = lw*.9; ctx.stroke();
+      }
+    }
+    // los huesos: tubos que se afinan, con su sombra; el brazo más grueso, los dedos finos hasta una punta
+    // un tubo a lo largo de la curva a → c → b (c el punto de control; sin c, recta), que se afina de w0 a w1 con la
+    // punta redondeada; su sombra alrededor y, en los del borde de adelante, una luz roja por el lomo (sin blancos)
+    const hueso = (a: P, b: P, w0: number, w1: number, col: string, c?: P, luz?: string) => {
+      const k = c ?? { x: (a.x + b.x)/2, y: (a.y + b.y)/2 }, M = 14, izq: P[] = [], der: P[] = [], eje: P[] = [];
+      for(let i = 0; i <= M; i++){
+        const q = i/M, u = 1 - q;
+        const p = { x: u*u*a.x + 2*u*q*k.x + q*q*b.x, y: u*u*a.y + 2*u*q*k.y + q*q*b.y };
+        const d = { x: 2*u*(k.x - a.x) + 2*q*(b.x - k.x), y: 2*u*(k.y - a.y) + 2*q*(b.y - k.y) }, l = Math.hypot(d.x, d.y) || 1;
+        const w = w0 + (w1 - w0)*q; eje.push(p);
+        izq.push({ x: p.x - d.y/l*w, y: p.y + d.x/l*w }); der.push({ x: p.x + d.y/l*w, y: p.y - d.x/l*w });
+      }
+      ctx.beginPath(); ctx.moveTo(izq[0].x, izq[0].y); for(const p of izq) ctx.lineTo(p.x, p.y);
+      ctx.arc(b.x, b.y, w1, Math.atan2(izq[M].y - b.y, izq[M].x - b.x), Math.atan2(der[M].y - b.y, der[M].x - b.x), lado < 0);
+      for(let i = M; i >= 0; i--) ctx.lineTo(der[i].x, der[i].y); ctx.closePath();
+      ctx.strokeStyle = SOMB; ctx.lineWidth = lw*2.2; ctx.lineJoin = 'round'; ctx.stroke(); ctx.fillStyle = col; ctx.fill();
+      if(luz){ ctx.beginPath(); eje.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.strokeStyle = luz; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(lw*.8, w1*.9); ctx.stroke(); ctx.lineCap = 'butt'; }
+    };
+    puntas.forEach((p, k) => { if(k) hueso(muneca, p, H*.028, H*.008, C.pata); });
+    hueso(muneca, puntas[0], H*.035, H*.01, C.rojoOsc, c2, rgba(C.rojo, .9));
+    hueso(hombro, muneca, H*.06, H*.035, C.rojoOsc, c1, rgba(C.rojo, .9));
+    // la muñeca: un nudo, y la garra del pulgar curvada hacia adelante
+    ctx.beginPath(); ctx.arc(muneca.x, muneca.y, H*.05, 0, TAU); ctx.fillStyle = C.rojoOsc; ctx.fill(); ctx.strokeStyle = SOMB; ctx.lineWidth = lw*1.6; ctx.stroke();
+    { const d = { x: fw.x*.8 + n.x*.6, y: fw.y*.8 + n.y*.6 }, l = Math.hypot(d.x, d.y); d.x /= l; d.y /= l;
+      const pn = { x: -d.y*lado, y: d.x*lado }, L = H*.2, b = { x: muneca.x + d.x*H*.03, y: muneca.y + d.y*H*.03 };
+      const punta = { x: b.x + d.x*L + pn.x*L*.35, y: b.y + d.y*L + pn.y*L*.35 };
+      ctx.beginPath(); ctx.moveTo(b.x + pn.x*H*.03, b.y + pn.y*H*.03);
+      ctx.quadraticCurveTo(b.x + d.x*L*.7 + pn.x*L*.05, b.y + d.y*L*.7 + pn.y*L*.05, punta.x, punta.y);
+      ctx.quadraticCurveTo(b.x + d.x*L*.45 - pn.x*L*.05, b.y + d.y*L*.45 - pn.y*L*.05, b.x - pn.x*H*.03, b.y - pn.y*H*.03);
+      ctx.closePath(); ctx.strokeStyle = SOMB; ctx.lineWidth = lw*1.6; ctx.stroke(); ctx.fillStyle = C.borde; ctx.fill(); }
   }
 }

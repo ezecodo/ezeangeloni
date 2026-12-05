@@ -18,6 +18,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { llama as llama2D } from './estilo';
 
 export interface DragonHost {
   spots(): THREE.Vector3[];   // los corazones de los barrios, por donde pasa, del más viejo al más nuevo
@@ -29,9 +30,30 @@ const TAU = Math.PI*2;
 const suave = (q: number) => q*q*(3 - 2*q);
 const lim = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-// la paleta festiva (la de la referencia de Eze)
-const C = { cuerpo: 0x3a9fd8, luz: 0xa6e4ff, vientre: 0xffd35a, placa: 0xd98a2a, trazo: 0x1d5a8c, aleta: 0xe8432e, melena2: 0xf6744a,
-  cuerno: 0xfff6e0, hocico: 0xffd03a, ojo: 0x1f5f9e, boca: 0x7a1418, lengua: 0xe8432e, diente: 0xfffaf0 };
+// Las paletas. La festiva es la de la referencia de Eze (el dragón azul de la galaxia y de la mesa). La bermellón y oro
+// (Eze, 2026-12-04) es la del dragón plano en esa paleta (dragon/paletas.ts), para el dragón alado de la galaxia: el
+// cuerpo bermellón, el vientre, el hocico y las llamas en oro (sobre el rojo, llamas rojas se perdían), ojos dorados.
+// Se eligen al construir: `C` es la del dragón que se está armando (sólo se lee en el constructor).
+export type Paleta3D = { cuerpo: number; cuerpoLejos: number; luz: number; vientre: number; placa: number; cuerno: number; hocico: number;
+  ojo: number; boca: number; lengua: number; diente: number; asta: number; llamas: [string, string][];
+  ala?: { hueso: number; raiz: string; medio: [string, string]; borde: [string, string] } };
+export const PALETAS3D: Record<'festiva' | 'bermellon' | 'seis', Paleta3D> = {
+  festiva: { cuerpo: 0x3a9fd8, cuerpoLejos: 0x2f86bd, luz: 0xa6e4ff, vientre: 0xffd35a, placa: 0xd98a2a, cuerno: 0xfff6e0, hocico: 0xffd03a,
+    ojo: 0x1f5f9e, boca: 0x7a1418, lengua: 0xe8432e, diente: 0xfffaf0, asta: 0xf0ad32,
+    llamas: [['#b8241a', '#ff6a3a'], ['#e8432e', '#ffc06a'], ['#ff8a4a', '#fff0c0']] },
+  bermellon: { cuerpo: 0xd8402a, cuerpoLejos: 0xb83420, luz: 0xffd890, vientre: 0xffc83a, placa: 0xc8862a, cuerno: 0xfff3dc, hocico: 0xffcc3a,
+    ojo: 0xd89a20, boca: 0x5a140c, lengua: 0xe2442a, diente: 0xfff6dc, asta: 0xf2c25a,
+    llamas: [['#c8862a', '#ffd03a'], ['#e8b04a', '#ffe39a'], ['#ffd03a', '#fff3dc']],
+    ala: { hueso: 0x8a2416, raiz: '#5a140c', medio: ['#a82a1a', '#d8402a'], borde: ['#e8b04a', '#ffd03a'] } },
+  // el dragón plano (la variante 6) en bermellón y oro, llevado al 3D (`seis`): la piel casi no se ve (la tapa el
+  // pelaje de llamas), en rojo profundo; cabeza y patas del rojo oscuro del 2D (`pata`), ojos de reptil dorados, bigotes
+  // y astas de oro; las llamas, las del 2D (`llama` de estilo.ts) en sus colores: rojo, rojo oscuro, oro, oro claro
+  seis: { cuerpo: 0xa82a1a, cuerpoLejos: 0x7a1c10, luz: 0xd8402a, vientre: 0x6e1a10, placa: 0x5a140c, cuerno: 0xfff3dc, hocico: 0xc8341f,
+    ojo: 0xc8861a, boca: 0x3a0c08, lengua: 0xd8402a, diente: 0xfff3dc, asta: 0xe8b04a,
+    llamas: [['#e2442a', ''], ['#e8b04a', ''], ['#ffd03a', '']],
+    ala: { hueso: 0x5a140c, raiz: '#6e1a10', medio: ['#a82a1a', '#c8341f'], borde: ['#e2442a', '#e8b04a'] } },
+};
+let C: Paleta3D = PALETAS3D.festiva;
 
 // medidas (en unidades del mundo), en las proporciones del diseño de la mesa
 const L = 30;                   // largo del cuerpo
@@ -168,6 +190,39 @@ function texturaLlama(base: string, punta: string){
   c.beginPath(); c.moveTo(10, 128); c.quadraticCurveTo(-6, 60, 34, 0); c.quadraticCurveTo(30, 52, 56, 128); c.closePath(); c.fill();
   const t = new THREE.CanvasTexture(cv); return t;
 }
+// Una llama del dragón plano como textura (para `seis`): la misma `llama` de estilo.ts (su forma con carácter, la sombra
+// casi negra que la despega y el filo crema de un lado), dibujada de pie, la raíz abajo al centro y la punta arriba
+function texturaLlama2D(color: string, fase: number, regular: boolean){
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 256;
+  const c = cv.getContext('2d')!; c.lineJoin = 'round'; c.lineCap = 'round';
+  const arriba = { x: 0, y: -1 };
+  llama2D(c, { x: 64, y: 246 }, arriba, arriba, regular ? 200 : 178, regular ? 34 : 24, 0, fase, 1, color, 3.2, .55, regular);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+// el contorno del dibujo plano en 3D (seis): la misma malla un poco inflada por sus normales, de color casi negro (la
+// sombra del 2D, #0c0608), y sólo sus caras de atrás: alrededor de la silueta asoma como una línea gruesa
+function contorno(ancho: number){
+  return new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, uniforms: { uAncho: { value: ancho }, uOpacity: { value: 1 } },
+    vertexShader: `uniform float uAncho; void main(){ gl_Position = projectionMatrix*modelViewMatrix*vec4(position + normalize(normal)*uAncho, 1.); }`,
+    fragmentShader: `uniform float uOpacity; void main(){ gl_FragColor = vec4(.047, .024, .031, uOpacity); }` });
+}
+
+// el ala: paneles × anillos (de la muñeca al borde) × puntos a lo largo del festón
+const ALA_PANELES = 5, ALA_ANILLOS = 5, ALA_FESTON = 8;
+const ALA_VERT = `
+  attribute vec3 aC; varying vec3 vN; varying vec3 vV; varying vec3 vC;
+  void main(){ vC = aC; vec4 mv = modelViewMatrix*vec4(position, 1.); vN = normalize(normalMatrix*normal); vV = -mv.xyz; gl_Position = projectionMatrix*mv; }`;
+const ALA_FRAG = `
+  uniform float uOpacity; varying vec3 vN; varying vec3 vV; varying vec3 vC;
+  ${LUZ_COMUN}
+  void main(){
+    vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n;
+    vec3 col = luz(vC, n, normalize(vV), .2, 16., .25);
+    if(any(isnan(col))) discard;
+    gl_FragColor = vec4(col, uOpacity);
+  }`;
+
 // orienta una llama (o cualquier carta): su +y hacia `y`, su ancho (+x) lo más cerca posible de `xHint`
 const _m4 = new THREE.Matrix4();
 function orienta(o: THREE.Object3D, y: THREE.Vector3, xHint: THREE.Vector3){
@@ -204,6 +259,17 @@ function tuboAfinado(curva: THREE.Curve<THREE.Vector3>, seg: number, lados: numb
 // (más cuadrada cuanto mayor `pt`/`pb`, arriba y abajo por separado) con su centro `cy`, medio ancho `w`, alto arriba
 // `top` y abajo `bot`, más rasgos: una cresta en el lomo (`cresta`), los arcos de las cejas (`ceja`) y los pómulos
 // (`pomulo`). Entre secciones se interpola con suavidad (Catmull-Rom), y los dos extremos se cierran.
+// el medio ancho de la cabeza nueva del dragón plano (su silueta desde arriba, `sil` en dragon2d.ts cabezaNueva),
+// llevado a las coordenadas de la cabeza 3D, un poco más angosto (en 3D la mejilla también abulta de costado)
+const SIL6 = [[-.42, 0], [-.4, .24], [-.28, .4], [-.12, .51], [.06, .53], [.24, .47], [.42, .37], [.62, .32], [.8, .32], [.92, .33],
+  ...Array.from({ length: 9 }, (_, j) => { const a = (j + 1)/9*Math.PI/2; return [.98 + .34*Math.sin(a), .33*Math.cos(a)]; })];
+function anchoSeis(x3: number){
+  const x = -.42 + (x3 + .26)*.972;
+  for(let k = 1; k < SIL6.length; k++) if(SIL6[k][0] >= x){ const [x0, y0] = SIL6[k - 1], [x1, y1] = SIL6[k]; return (y0 + (y1 - y0)*(x - x0)/((x1 - x0) || 1))*.9; }
+  return .02;
+}
+const ANCHO6 = 1.65;   // cuánto más ancho es el hocico del seis que el del chino (mandíbula, dientes, narinas)
+
 type Seccion = { x: number; cy: number; w: number; top: number; bot: number; pt?: number; pb?: number; cresta?: number; ceja?: number; pomulo?: number; labio?: number; labioSup?: number; cuello?: boolean };
 function esculpir(sec: Seccion[], anillos = 56, lados = 32){
   const claves = ['x', 'cy', 'w', 'top', 'bot', 'pt', 'pb', 'cresta', 'ceja', 'pomulo', 'labio', 'labioSup'] as const;
@@ -305,7 +371,13 @@ export class DragonCuerpo {
     const o = new THREE.Object3D(); e.piezas.push(o); padre.add(o); return o;
   }
   private E: typeof ESTILOS.chino; private G: number; private P: number;
-  constructor(readonly estilo: Estilo = 'chino'){
+  // las alas (sólo el dragón alado): por lado, la membrana (una malla que se rehace cada cuadro), el brazo, cuatro dedos,
+  // el nudo de la muñeca y la garra del pulgar
+  private alas: { lado: number; membrana: THREE.Mesh; pos: Float32Array; brazo: THREE.Mesh; dedos: THREE.Mesh[]; muneca: THREE.Mesh; pulgar: THREE.Mesh }[] = [];
+  private seis: boolean;
+  private manto: { o: THREE.Object3D; i: number; a: number; flanco: number; k: number }[] = [];
+  constructor(readonly estilo: Estilo = 'chino', paleta: Paleta3D = PALETAS3D.festiva, alas = false, seis = false){
+    C = paleta; this.seis = seis;
     this.E = ESTILOS[estilo]; this.G = GROSOR*this.E.grosor; this.P = PATA*this.E.pata;
     const J = estilo === 'japones';
     const mat = <T extends THREE.ShaderMaterial | THREE.MeshBasicMaterial>(m: T) => { this.mats.push(m); return m; };
@@ -329,6 +401,7 @@ export class DragonCuerpo {
     this.body = new THREE.Mesh(geo, piel);
     this.body.frustumCulled = false;
     this.mesh.add(this.body);
+    if(seis){ const c = new THREE.Mesh(geo, mat(contorno(GROSOR*.035))); c.frustumCulled = false; this.mesh.add(c); }
 
     // la llama: no un plano, una lengua de fuego que se curva hacia atrás a lo largo y se ahueca a lo ancho, así no
     // desaparece cuando se la ve de canto
@@ -337,15 +410,46 @@ export class DragonCuerpo {
       for(let v = 0; v < pp.count; v++){ const x = pp.getX(v), y = pp.getY(v); pp.setZ(v, -.35*y*y + .22*x*x); }
       plano.computeVertexNormals(); }
     const llamaMat = (tex: THREE.Texture) => mat(new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, color: new THREE.Color(.86, .86, .86) }));
-    const LL: Record<string, THREE.MeshBasicMaterial> = { rojo: llamaMat(texturaLlama('#b8241a', '#ff6a3a')), naranja: llamaMat(texturaLlama('#e8432e', '#ffc06a')), clara: llamaMat(texturaLlama('#ff8a4a', '#fff0c0')) };
+    const LL: Record<string, THREE.MeshBasicMaterial> = seis
+      ? { rojo: llamaMat(texturaLlama2D(C.llamas[0][0], .3, false)), naranja: llamaMat(texturaLlama2D(C.llamas[1][0], .7, false)), clara: llamaMat(texturaLlama2D(C.llamas[2][0], 1.9, false)) }
+      : { rojo: llamaMat(texturaLlama(...C.llamas[0])), naranja: llamaMat(texturaLlama(...C.llamas[1])), clara: llamaMat(texturaLlama(...C.llamas[2])) };
+    if(seis) for(const m of Object.values(LL)){ m.color.setRGB(1, 1, 1); m.alphaTest = .5; m.depthWrite = true; }
     const rojo = 'rojo', naranja = 'naranja', clara = 'clara';
     const carta = (tipo: string, padre: THREE.Object3D = this.mesh) => this.pieza('llama-' + tipo, plano, LL[tipo], padre);
     // aletas del lomo y la cola en llama
-    for(let i = 6; i < N - 6; i += 3) this.fins.push(carta(rojo));
-    for(let j = 0; j < 7; j++) this.tail.push(carta(j % 2 ? naranja : clara));
+    if(!seis) for(let i = 6; i < N - 6; i += 3) this.fins.push(carta(rojo));
+    if(!seis) for(let j = 0; j < 7; j++) this.tail.push(carta(j % 2 ? naranja : clara));
+    if(seis){
+      // ── el pelaje de llamas del plano (Eze, 2026-12-04: "fiel al que hemos diseñado"): el manto, escamas-llama
+      // tranquilas acostadas sobre el lomo y los flancos altos hacia la cola, superpuestas de la cola hacia adelante
+      // (la punta se levanta apenas y tapa la raíz de la fila de atrás), en filas cada 3 anillos; y en los flancos
+      // mechones libres más largos que salen hacia afuera y atrás, que son los que le dan el ancho
+      const lamina = new THREE.PlaneGeometry(1, 1, 2, 6); lamina.translate(0, .5, 0);
+      { const pp = lamina.attributes.position as THREE.BufferAttribute;
+        for(let v = 0; v < pp.count; v++){ const x = pp.getX(v), y = pp.getY(v); pp.setZ(v, -.12*y*y - .1*x*x); }
+        lamina.computeVertexNormals(); }
+      const mantoMat = (color: string, fase: number, regular: boolean) => { const m = llamaMat(texturaLlama2D(color, fase, regular)); m.color.setRGB(1, 1, 1); m.alphaTest = .5; m.depthWrite = true; return m; };
+      const M_ = { a: mantoMat('#e2442a', .2, true), b: mantoMat('#a82a1a', 1.3, true), c: mantoMat('#c8341f', 2.6, true),
+        fa: mantoMat('#e2442a', 4.1, false), fb: mantoMat('#a82a1a', 5.3, false), fc: mantoMat('#e8b04a', 6.7, false) };
+      let k = 0;
+      for(let i = 9; i < N - 6; i += 3){
+        const fila = Math.round(i/3), n = i < N*.55 ? 7 : i < N*.8 ? 6 : 4;
+        for(let j = 0; j < n; j++){
+          const a = ((j + .5)/n - .5)*3.6 + (fila % 2 ? .25 : -.25)/n;   // del lomo hasta los flancos bajos   // de un costado alto al otro, alternadas fila a fila
+          const tipo = (['a', 'b', 'c'] as const)[(j + fila) % 3];
+          this.manto.push({ o: this.pieza('manto-' + tipo, lamina, M_[tipo], this.mesh), i, a, flanco: 0, k: k++ });
+        }
+      }
+      for(let i = 10; i < N - 6; i += 3) for(const lado of [1, -1]) for(const capa of [0, 1]){
+        const tipo = (['fa', 'fb', 'fa', 'fc'] as const)[(i/3 + capa + (lado > 0 ? 0 : 2)) % 4 | 0];
+        this.manto.push({ o: this.pieza('manto-' + tipo, plano, M_[tipo], this.mesh), i: i + capa, a: lado*(capa ? 2.1 : 1.6), flanco: lado, k: k++ });
+      }
+      // la cola: un abanico ancho de llamas libres, con cintas de oro
+      for(let j = 0; j < 9; j++) this.tail.push(this.pieza('manto-' + (j % 3 === 1 ? 'fc' : j % 2 ? 'fb' : 'fa'), plano, M_[j % 3 === 1 ? 'fc' : j % 2 ? 'fb' : 'fa'], this.mesh));
+    }
 
     // ── patas: brazo y antebrazo (cilindros que se afinan), mano, cinco dedos con su uña, mechón de llama en el codo
-    const azul = mat(pintura(C.cuerpo, .35, false, .4, 30, 26)), azulLejos = mat(pintura(0x2f86bd, .35, false, .4, 30, 26)), unaMat = mat(pintura(C.cuerno, .15, false, .9, 70)); // uñas pulidas
+    const azul = mat(pintura(C.cuerpo, .35, false, .4, 30, 26)), azulLejos = mat(pintura(C.cuerpoLejos, .35, false, .4, 30, 26)), unaMat = mat(pintura(C.cuerno, .15, false, .9, 70)); // uñas pulidas
     const cil = (r0: number, r1: number) => { const g = new THREE.CylinderGeometry(r1, r0, 1, 10); g.translate(0, .5, 0); return g; }; // de la base (y=0) a la punta (y=1)
     const dedoGeo = cil(1, .8), unaGeo = new THREE.ConeGeometry(1, 1, 10, 6); unaGeo.translate(0, .5, 0);
     { // la uña, curva en gancho (como la de un águila): se dobla hacia -x a medida que sube
@@ -365,7 +469,49 @@ export class DragonCuerpo {
       }
       for(let k = 0; k < 3; k++) mechon.push(carta(rojo));
       this.mesh.add(brazo, ante, mano, hombro, codo);
+      if(seis){ const borde = mat(contorno(.045)), bordeH = mat(contorno(.09));
+        for(const o of [brazo, ante, mano, codo]) o.add(new THREE.Mesh(o.geometry, borde)); hombro.add(new THREE.Mesh(hombro.geometry, bordeH)); }
       this.legs.push({ f, delantera, lado, fase: fase + (lado < 0 ? .5 : 0), brazo, ante, mano, hombro, codo, dedos, unas, mechon });
+    }
+
+    // ── las alas de dragón (Eze, 2026-12-04: el dragón de la galaxia con las alas "dragón" del plano y su paleta
+    // bermellón y oro): de murciélago, como en el plano (dragon2d.ts, alaDragon): un brazo que sale del lomo hacia afuera
+    // y adelante, cuatro dedos largos que salen de la muñeca hacia atrás en abanico, la membrana tensada entre ellos
+    // con el borde de atrás en festones (cada tramo se curva hacia la muñeca), que vuelve al costado del cuerpo; paneles
+    // alternados más claros y más oscuros, oscuros en la muñeca y encendidos hacia el borde. Aletean despacio (ver
+    // `dibujarAlas`). La membrana se ilumina como el resto (LUZ_COMUN), de los dos lados.
+    if(alas && C.ala){
+      const A = C.ala, col = (h: string) => new THREE.Color(h);
+      const huesoMat = mat(pintura(A.hueso, .3, false, .45, 30)), garraMat = mat(pintura(C.cuerno, .15, false, .9, 70));
+      const memMat = mat(new THREE.ShaderMaterial({ vertexShader: ALA_VERT, fragmentShader: ALA_FRAG, transparent: true, side: THREE.DoubleSide,
+        uniforms: { uOpacity: { value: 1 } } }));
+      const garraGeo = new THREE.ConeGeometry(1, 1, 8, 4); garraGeo.translate(0, .5, 0);
+      { const up = garraGeo.attributes.position as THREE.BufferAttribute; for(let v = 0; v < up.count; v++){ const y = up.getY(v); up.setX(v, up.getX(v) - .5*y*y); } garraGeo.computeVertexNormals(); }
+      for(const lado of [1, -1]){
+        const nv = ALA_PANELES*ALA_ANILLOS*(ALA_FESTON + 1) + 1, pos = new Float32Array(nv*3), color = new Float32Array(nv*3), idx: number[] = [];
+        // los colores, fijos: el vértice 0 es la muñeca; cada panel, anillos de la muñeca al borde
+        const raiz = col(A.raiz); color.set([raiz.r, raiz.g, raiz.b], 0);
+        for(let p = 0; p < ALA_PANELES; p++) for(let a = 1; a <= ALA_ANILLOS; a++) for(let k = 0; k <= ALA_FESTON; k++){
+          const v = 1 + (p*ALA_ANILLOS + a - 1)*(ALA_FESTON + 1) + k, q = a/ALA_ANILLOS, claro = p % 2 === 0 ? 1 : 0;
+          const c = q < .5 ? raiz.clone().lerp(col(A.medio[claro]), q/.5) : col(A.medio[claro]).lerp(col(A.borde[claro]), (q - .5)/.5);
+          color.set([c.r, c.g, c.b], v*3);
+        }
+        for(let p = 0; p < ALA_PANELES; p++){
+          const fila = (a: number) => 1 + (p*ALA_ANILLOS + a - 1)*(ALA_FESTON + 1);
+          for(let k = 0; k < ALA_FESTON; k++) idx.push(0, fila(1) + k, fila(1) + k + 1);
+          for(let a = 1; a < ALA_ANILLOS; a++) for(let k = 0; k < ALA_FESTON; k++){
+            const i0 = fila(a) + k, i1 = fila(a + 1) + k; idx.push(i0, i1, i0 + 1, i1, i1 + 1, i0 + 1);
+          }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nv*3), 3));
+        g.setAttribute('aC', new THREE.BufferAttribute(color, 3)); g.setIndex(idx);
+        const membrana = new THREE.Mesh(g, memMat); membrana.frustumCulled = false;
+        const brazo = new THREE.Mesh(cil(1, .55), huesoMat), dedos = [0, 1, 2, 3].map(() => new THREE.Mesh(cil(1, .25), huesoMat));
+        const muneca = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), huesoMat), pulgar = new THREE.Mesh(garraGeo, garraMat);
+        for(const o of [membrana, brazo, ...dedos, muneca, pulgar]){ o.frustumCulled = false; this.mesh.add(o); }
+        this.alas.push({ lado, membrana, pos, brazo, dedos, muneca, pulgar });
+      }
     }
 
     // ── la cabeza, por piezas (x adelante, y arriba, z al costado; en largos de cabeza, y la escala S)
@@ -376,7 +522,8 @@ export class DragonCuerpo {
     const esfera = (r: number) => new THREE.SphereGeometry(r, 20, 14);
     const amarillo = mat(pintura(C.hocico, .25, false, .6, 40)), claro = mat(pintura(C.luz, .2)), boca = mat(pintura(C.boca, 0, false, .15, 12)),
       blanco = mat(pintura(C.diente, .1, false, .7, 50)), iris = mat(pintura(C.ojo, .1, false, 1, 90)), negro = mat(pintura(0x120808, 0, false, 1, 90)),
-      lengua = mat(pintura(C.lengua, .1, false, .8, 45)), ojoBlanco = mat(pintura(C.diente, .05, false, 1, 90)); // ojos vidriosos, lengua húmeda
+      lengua = mat(pintura(C.lengua, .1, false, .8, 45)), ojoBlanco = mat(pintura(seis ? 0xffc83a : C.diente, .05, false, 1, 90)); // (seis: el ojo de reptil, todo iris dorado)
+    const oro = seis ? mat(pintura(0xe8b04a, .25, false, .6, 40)) : amarillo;   // los bigotes (en el seis, de oro como en el 2D) // ojos vidriosos, lengua húmeda
     // Cabeza de dragón chino, no de perro (Eze, 2026-11-24: "se parece a la de un perro"): frente baja y plana con
     // crestas, hocico largo y plano que se ensancha en la punta, narinas de león (dos orificios abultados que miran
     // arriba) en vez de una bola, ojos grandes y saltones bajo cejas pesadas en ángulo, orejas de buey hacia atrás,
@@ -408,28 +555,45 @@ export class DragonCuerpo {
     ].map(q => {
       // la nuca, del grosor de su propio cuello (el ryū es más delgado): de ese grosor atrás al de la cabeza en el cráneo
       const k = 'cuello' in q ? 1 : 1 + (this.E.grosor - 1)*Math.min(1, Math.max(0, (.25 - q.x)/.6));
-      return { ...q, x: largo(q.x), w: q.w*k*(q.x > .5 ? fino : 1), top: q.top*k, bot: q.bot*k, cy: q.cy*(q.x < .1 ? k : 1) };
+      // seis: el ancho de la cabeza nueva del plano (dragon2d.ts, cabezaNueva), su silueta vista desde arriba: mejillas
+      // anchas, una cintura en el hocico y la nariz redonda y ancha de león (la cabeza 2D va de la nuca, -.42, a la
+      // nariz, 1.32; aquí del cráneo, -.26, a la punta, 1.53); el alto, el de siempre: una cabeza ancha y chata
+      const w = seis && !('cuello' in q) ? Math.max(q.w, anchoSeis(q.x)) : q.w*k*(q.x > .5 ? fino : 1);
+      return { ...q, x: largo(q.x), w, top: q.top*k, bot: q.bot*k, cy: q.cy*(q.x < .1 ? k : 1), pomulo: seis ? (q.pomulo ?? 0)*.4 : q.pomulo };
     });
     { const piel = new THREE.Mesh(this.conPiel(esculpir(CABEZA, 64, 36), .05, x => 1 - suave(lim((x + .1)/.4, 0, 1))), this.pielMat); piel.userData.vivo = true; piel.frustumCulled = false; H.add(piel);
       this.nuca = { geo: piel.geometry, base: (piel.geometry.attributes.position.array as Float32Array).slice() }; }
     if(!J){
-      for(const z of [.085, -.085]){                                         // narinas de león: abultadas, mirando arriba
+      for(const z of seis ? [.15, -.15] : [.085, -.085]){                     // narinas de león: abultadas, mirando arriba
         H.add(pieza(esfera(.075), amarillo, 1.3, .34, z, 1.15, .85, 1));
         const hueco = pieza(esfera(.032), boca, 1.33, .4, z*1.05, 1, .55, 1); H.add(hueco);
         const borde = pieza(new THREE.TorusGeometry(.04, .014, 6, 14), amarillo, 1.33, .395, z*1.05); borde.rotation.x = Math.PI/2; H.add(borde);
       }
       for(const z of [.21, -.21]){
         // el ojo, aparte (no se funde): grande y saltón; parpadea
-        const ojo = new THREE.Group(); ojo.position.set(.44, .42, z*1.12);
+        // (seis: más afuera y más grande, sobre el cráneo ancho, como los ojos de la cabeza nueva del plano)
+        const ojo = new THREE.Group(); ojo.position.set(seis ? .36 : .44, seis ? .44 : .42, z*(seis ? 1.3 : 1.12));
+        if(seis){
+          // el ojo de reptil del plano (estilo.ts, ojoReptil): una almendra casi toda iris ámbar, la rendija negra
+          // atravesada y un brillo; sobre el cráneo, mirando hacia arriba y afuera, el rabillo hacia atrás
+          ojo.add(pieza(esfera(.1), ojoBlanco, 0, 0, 0, 1.75, .78, 1));
+          ojo.add(pieza(esfera(.1), iris, 0, 0, z*.12, 1.2, .6, .5));
+          ojo.add(pieza(esfera(.1), negro, .01, 0, z*.38, .2, .66, .48));
+          ojo.add(pieza(esfera(.016), blanco, .07, .03, z*.42));
+          ojo.rotation.x = -.95*Math.sign(z); ojo.rotation.y = Math.sign(z)*.3; ojo.scale.setScalar(1.35);
+          this.ojos.push(ojo); H.add(ojo);
+          continue;
+        }
         ojo.add(pieza(esfera(.1), ojoBlanco, 0, 0, 0));
         ojo.add(pieza(esfera(.06), iris, .045, .01, z*.25));
         ojo.add(pieza(esfera(.034), negro, .06, .01, z*.38));
         ojo.add(pieza(esfera(.014), blanco, .035, .045, z*.45));
         // el párpado de arriba, caído sobre el tercio de arriba del ojo: la mirada feroz
         // el párpado de arriba, amarillo, que tapa casi la mitad de arriba del ojo (Eze: más caricaturesco)
-        const parp = pieza(new THREE.SphereGeometry(.116, 20, 10, 0, TAU, 0, 1.3), amarillo, 0, 0, 0); parp.rotation.z = -.38; ojo.add(parp);
+        const parp = pieza(new THREE.SphereGeometry(.116, 20, 10, 0, TAU, 0, 1.3), amarillo, 0, 0, 0); parp.rotation.z = -.38;
+        ojo.add(parp);
         this.ojos.push(ojo); H.add(ojo);
-        H.add(this.cejaArco(z > 0 ? 1 : -1, amarillo, 1));
+        if(!seis) H.add(this.cejaArco(z > 0 ? 1 : -1, amarillo, 1));
       }
     } else {
       // el ryū: hocico largo y fino, punta estrecha, narinas pequeñas, ojos algo menores bajo cejas finas y largas,
@@ -449,8 +613,8 @@ export class DragonCuerpo {
         H.add(this.cejaArco(z > 0 ? 1 : -1, amarillo, .86, .9));
       }
     }
-    H.add(pieza(esfera(.2), boca, J ? .8 : .68, .08, 0, J ? 3.4 : 2.9, .3, J ? .56 : .66)); // el interior de la boca, largo
-    const largoBoca = J ? 1.2 : 1, anchoBoca = J ? .82 : 1;
+    H.add(pieza(esfera(.2), boca, J ? .8 : .68, .08, 0, J ? 3.4 : 2.9, .3, (J ? .56 : .66)*(seis ? ANCHO6 : 1))); // el interior de la boca, largo
+    const largoBoca = J ? 1.2 : 1, anchoBoca = (J ? .82 : 1)*(seis ? ANCHO6 : 1);
     for(let k = 0; k < 6; k++) for(const z of [.13, -.13]){                // dientes de arriba, a lo largo de la boca
       const d = pieza(new THREE.ConeGeometry(.024, .09, 6), blanco, (.5 + k*.13)*largoBoca, .07, z*(1.05 - k*.07)*anchoBoca); d.rotation.z = Math.PI; H.add(d);
     }
@@ -468,13 +632,13 @@ export class DragonCuerpo {
       { x: .98,  cy: -.07, w: .16, top: .04, bot: .095, pt: 3.5, pb: 2.6, labioSup: .02 },
       { x: 1.1,  cy: -.065, w: .1,  top: .03, bot: .055 },
       { x: 1.15, cy: -.065, w: .03, top: .01, bot: .02 },
-    ], 40, 28).applyMatrix4(new THREE.Matrix4()), azul));
+    ].map(q => seis ? { ...q, w: q.w*(q.x < 0 ? 1.4 : ANCHO6) } : q), 40, 28).applyMatrix4(new THREE.Matrix4()), azul));
     { // la mandíbula, con la misma piel y las placas claras debajo (como el vientre), hasta el mentón
       const m = this.jaw.children[this.jaw.children.length - 1] as THREE.Mesh;
       m.geometry = this.conPiel(m.geometry, -.15, x => .85 - .35*suave(lim((x - .6)/.5, 0, 1)));
       m.material = this.pielMat; m.userData.vivo = true; }
-    for(const z of [.13, -.13]){ const c = pieza(new THREE.ConeGeometry(.032, .18, 8), blanco, .92, .0, z); c.rotation.z = -.1; this.jaw.add(c); } // colmillos de abajo
-    for(let k = 0; k < 5; k++) for(const z of [.11, -.11]) this.jaw.add(pieza(new THREE.ConeGeometry(.022, .08, 6), blanco, .4 + k*.12, .0, z*(1.05 - k*.06)));
+    for(const z of seis ? [.13*ANCHO6, -.13*ANCHO6] : [.13, -.13]){ const c = pieza(new THREE.ConeGeometry(.032, .18, 8), blanco, .92, .0, z); c.rotation.z = -.1; this.jaw.add(c); } // colmillos de abajo
+    for(let k = 0; k < 5; k++) for(const z of seis ? [.11*ANCHO6, -.11*ANCHO6] : [.11, -.11]) this.jaw.add(pieza(new THREE.ConeGeometry(.022, .08, 6), blanco, .4 + k*.12, .0, z*(1.05 - k*.06)));
     if(J) this.jaw.scale.set(1.18, .85, .85);   // más larga y fina, como el hocico
     fusionar(this.jaw);
     // la lengua: sale un poco y se enrosca hacia abajo
@@ -484,7 +648,7 @@ export class DragonCuerpo {
     // Los cuernos: astas de ciervo (una de las «nueve semejanzas»), no tubos con gancho (Eze, 2026-11-24: no
     // convencían). Gruesas en la base y afinándose hasta la punta, barridas hacia atrás y abiertas hacia los costados,
     // siguiendo la línea de la melena y del vuelo, con tres ramas que suben hacia adelante, y un anillo rugoso donde nacen.
-    const hueso = mat(pintura(0xf0ad32, .2, false, .6, 36)); // dorado cálido, pulido
+    const hueso = mat(pintura(C.asta, .2, false, .6, 36)); // dorado cálido, pulido
     const v3 = (p: number[]) => new THREE.Vector3(p[0], p[1], p[2]);
     for(const z of [.16, -.16]){
       if(J){ // el ryū: astas largas y finas, barridas hacia atrás casi a ras del cuello, con una sola rama
@@ -506,6 +670,13 @@ export class DragonCuerpo {
       }
     }
     fusionar(H); // las piezas fijas de la cabeza: una malla por material
+    if(seis){
+      // el contorno de la cabeza y la mandíbula (no de los ojos, que van en sus grupos)
+      const borde = mat(contorno(.022));
+      for(const g of [H, this.jaw]) for(const o of [...g.children]) if(o instanceof THREE.Mesh && o.material === this.pielMat){   // sólo la piel (en las astas, finas, el contorno las tapaba)
+        const c = new THREE.Mesh(o.geometry, borde); c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.frustumCulled = false; g.add(c);
+      }
+    }
     H.add(this.jaw);
     // melena de llamas alrededor de la nuca, en dos capas, hacia atrás; y la barba bajo la mandíbula
     const capas = J ? [[0, 12, .95, .22, rojo], [1, 9, .75, .18, naranja], [2, 6, .5, .14, clara]] : [[0, 16, .62, .26, rojo], [1, 13, .48, .22, naranja], [2, 9, .34, .17, clara]];
@@ -518,14 +689,16 @@ export class DragonCuerpo {
         const g = carta(color, H); g.userData = { ...f.userData, cruz: true }; this.mane.push(g);
       }
     for(let k = 0; k < 4; k++){ const f = carta(k % 2 ? naranja : rojo, this.jaw); f.userData = { barba: k, larga: J ? 1.6 : 1 }; this.mane.push(f); }
-    for(const z of [1, -1]) for(let k = 0; k < 3; k++){ const f = carta(k % 2 ? naranja : rojo, H); f.userData = { mejilla: k, z }; this.mane.push(f); } // aletas de llama en las mejillas
+    for(const z of [1, -1]) for(let k = 0; k < (seis ? 4 : 3); k++){ const f = carta(k % 2 ? naranja : rojo, H); f.userData = { mejilla: k, z }; this.mane.push(f); } // aletas de llama en las mejillas
+    // seis: las cejas, dos llamas finas sobre el borde de afuera de cada ojo, barridas hacia atrás y afuera (como en el plano)
+    if(seis) for(const z of [1, -1]) for(let k = 0; k < 2; k++) for(const cruz of [false, true]){ const f = carta(k ? rojo : naranja, H); f.userData = { ceja: k, z, cruz }; this.mane.push(f); }
     // las crines: desde las mejillas y el ángulo de la mandíbula, barridas hacia atrás sobre el cuello, tapando la unión
     // de la cabeza con el cuerpo (como en la referencia de Eze)
     for(const z of [1, -1]) for(let k = 0; k < 8; k++) for(const cruz of [false, true]){ const f = carta(k % 3 === 0 ? naranja : clara, H); f.userData = { crin: k, z, cruz }; this.mane.push(f); }
     this.head.scale.set(S, S, S*this.E.ancho);
     this.mesh.add(this.head);
     // bigotes: los rehace cada tanto, ondeando
-    for(let k = 0; k < 2; k++){ const w = new THREE.Mesh(new THREE.BufferGeometry(), amarillo); this.whiskers.push(w); this.mesh.add(w); }
+    for(let k = 0; k < 2; k++){ const w = new THREE.Mesh(new THREE.BufferGeometry(), oro); this.whiskers.push(w); this.mesh.add(w); }
 
     // ── la perla en llamas
     const perla = new THREE.Mesh(esfera(.42), mat(new THREE.MeshBasicMaterial({ color: new THREE.Color(.95, .92, .82), transparent: true })));
@@ -651,13 +824,99 @@ export class DragonCuerpo {
     });
     // la cola en llama: un abanico hacia atrás, en el plano vertical del cuerpo
     this.tail.forEach((f, j) => {
-      const a = (j - 3)*.28 + Math.sin(t*7 + j)*.12;
+      const nT = this.tail.length, a = (j - (nT - 1)/2)*(this.seis ? .2 : .28) + Math.sin(t*(this.seis ? 2.6 : 7) + j)*(this.seis ? .08 : .12);
       // cenital: el abanico acostado (en el plano del lomo), así se ve abierto desde arriba
       const plano = this.E.abiertas ? this.U[N] : this.Sd[N];
       const d = this.T[N].clone().negate().applyAxisAngle(plano, a);
       f.position.copy(this.spine[N]);
-      orienta(f, d, this.E.abiertas ? this.Sd[N] : this.U[N]); f.scale.set(.9, (2.2 + (j % 3)*.6)*(this.E.abiertas ? 1.2 : 1), 1);
+      orienta(f, d, this.E.abiertas ? this.Sd[N] : this.U[N]);
+      if(this.seis) f.scale.set(1.5, 3.4 + (j % 3)*.9 - Math.abs(j - (nT - 1)/2)*.25, 1.2);
+      else f.scale.set(.9, (2.2 + (j % 3)*.6)*(this.E.abiertas ? 1.2 : 1), 1);
     });
+    if(this.seis) this.dibujarManto(t);
+  }
+
+  // Las alas: nacen del lomo sobre los hombros (un poco detrás de las patas delanteras). El brazo sale hacia afuera,
+  // un poco adelante y arriba; el aleteo es lento (un dragón grande planea: ~4 s por batida), el brazo sube y baja y
+  // la punta va un poco después (la mano se dobla con retraso, así no es una tabla que gira). La membrana vuelve al
+  // costado del cuerpo más atrás, así se dobla con él. Medidas en largos del cuerpo: cada ala ~.5 L de envergadura.
+  private dibujarAlas(t: number){
+    const Y = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
+    const pon = (o: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, r: number) => {
+      const d = b.clone().sub(a), l = d.length() || 1e-3; o.position.copy(a); o.quaternion.setFromUnitVectors(Y, d.divideScalar(l)); o.scale.set(r, l, r);
+    };
+    const i = Math.round(N*.2), iB = Math.min(N, i + 14), g = this.G*perfil(i/N)/2, gB = this.G*perfil(iB/N)/2, SP = L*.37;   // (Eze, 2026-12-04: algo más pequeñas; eran L*.5)
+    const batida = Math.sin(t*1.55), tarde = Math.sin(t*1.55 - .7);
+    for(const al of this.alas){
+      const T = this.T[i], U = this.U[i], Sd = this.Sd[i].clone().multiplyScalar(al.lado);
+      const sube = .32 + .42*batida, subeMano = .2 + .5*tarde;   // radianes sobre la horizontal
+      const afuera = Sd.clone().multiplyScalar(Math.cos(sube)).addScaledVector(U, Math.sin(sube));
+      const afueraMano = Sd.clone().multiplyScalar(Math.cos(subeMano)).addScaledVector(U, Math.sin(subeMano));
+      const hombro = this.spine[i].clone().addScaledVector(U, g*.55).addScaledVector(Sd, g*.45);
+      const muneca = hombro.clone().addScaledVector(afuera, SP*.42).addScaledVector(T, SP*.16);
+      // los dedos, de afuera-adelante a atrás, cada uno más corto, en el plano de la mano (hacia afuera y hacia atrás)
+      const abre = .92 + .08*batida;
+      const puntas = [.3, .72, 1.08, 1.42].map((a, k) => {
+        const ang = a*abre, largo = SP*(.86 - k*.13);
+        return muneca.clone().addScaledVector(afueraMano, Math.cos(ang)*largo).addScaledVector(T, -Math.sin(ang)*largo).addScaledVector(U, -.04*SP*k);
+      });
+      const atras = this.spine[iB].clone().addScaledVector(this.U[iB], gB*.3).addScaledVector(this.Sd[iB].clone().multiplyScalar(al.lado), gB*.8);
+      // el borde: de la primera punta a la última y de ahí al cuerpo; cada tramo un festón curvado hacia la muñeca
+      const bordes = [...puntas, atras, hombro];
+      const nrm = new THREE.Vector3().subVectors(puntas[0], muneca).cross(v.subVectors(atras, muneca)).normalize();
+      if(nrm.dot(U) < 0) nrm.negate();
+      const P = al.pos; P.set([muneca.x, muneca.y, muneca.z], 0);
+      for(let p = 0; p < ALA_PANELES; p++){
+        const A = bordes[p], B = bordes[p + 1], hondo = p < 3 ? .26 : p === 3 ? .18 : .06;
+        const m = A.clone().add(B).multiplyScalar(.5), c = m.clone().lerp(muneca, hondo);
+        for(let a = 1; a <= ALA_ANILLOS; a++) for(let k = 0; k <= ALA_FESTON; k++){
+          const q = a/ALA_ANILLOS, s = k/ALA_FESTON, u = 1 - s;
+          // el punto del borde (curva cuadrática de A a B por c), y hacia la muñeca según el anillo
+          const bx = u*u*A.x + 2*u*s*c.x + s*s*B.x, by = u*u*A.y + 2*u*s*c.y + s*s*B.y, bz = u*u*A.z + 2*u*s*c.z + s*s*B.z;
+          // la membrana se abomba un poco hacia arriba entre los dedos (el aire la empuja), nada en los huesos
+          const bolsa = Math.sin(Math.PI*q)*Math.sin(Math.PI*s)*SP*.035*(1 - .5*batida);
+          const o = (1 + (p*ALA_ANILLOS + a - 1)*(ALA_FESTON + 1) + k)*3;
+          P[o] = muneca.x + (bx - muneca.x)*q + nrm.x*bolsa; P[o + 1] = muneca.y + (by - muneca.y)*q + nrm.y*bolsa; P[o + 2] = muneca.z + (bz - muneca.z)*q + nrm.z*bolsa;
+        }
+      }
+      const geo = al.membrana.geometry; (geo.attributes.position as THREE.BufferAttribute).needsUpdate = true; geo.computeVertexNormals();
+      // los huesos: el brazo grueso, los dedos finos hasta la punta; el nudo de la muñeca y la garra del pulgar
+      pon(al.brazo, hombro, muneca, g*.2);
+      al.dedos.forEach((d, k) => pon(d, muneca, puntas[k], g*(k ? .075 : .1)));
+      al.muneca.position.copy(muneca); al.muneca.scale.setScalar(g*.2);
+      const garra = T.clone().multiplyScalar(.8).addScaledVector(afuera, .3).addScaledVector(U, .2).normalize();
+      al.pulgar.position.copy(muneca); orienta(al.pulgar, garra, afuera); al.pulgar.scale.set(g*.09, g*.75, g*.09);
+    }
+  }
+
+  // El manto del plano en 3D: cada escama sobre la piel, en su anillo y su ángulo alrededor (0 el lomo), acostada hacia
+  // atrás a lo largo de la cuerda hacia el cuerpo más atrás (como `atrasDe` en el 2D: la tangente local gira con la onda
+  // y una escama larga pegada a ella se sacudía); los mechones de los flancos, hacia afuera y atrás, de canto al cielo,
+  // meciéndose despacio con una onda que corre hacia la cola
+  private dibujarManto(t: number){
+    const atras = new THREE.Vector3(), dir = new THREE.Vector3(), X = new THREE.Vector3(), W = this.E.ancho;
+    for(const m of this.manto){
+      const i = m.i, j = Math.min(N, i + 6), r = this.G*perfil(i/N)/2;
+      atras.subVectors(this.spine[j], this.spine[i]); if(atras.lengthSq() < 1e-8) atras.copy(this.T[i]).negate(); atras.normalize();
+      dir.copy(this.U[i]).multiplyScalar(Math.cos(m.a)).addScaledVector(this.Sd[i], Math.sin(m.a)*W).normalize();
+      if(!m.flanco){
+        // acostada: su largo hacia atrás sobre la superficie, su cara hacia afuera (la lámina se levanta en la punta)
+        const y = atras.clone().addScaledVector(dir, -atras.dot(dir)).normalize();
+        X.crossVectors(dir, y);
+        m.o.position.copy(this.spine[i]).addScaledVector(dir, r*(1.04 + .03*(m.k % 3)));
+        orienta(m.o, y, X);
+        const l = r*(2.1 + .2*Math.sin(m.k*2.3)), w = r*(1.2 + .12*Math.cos(m.k*1.7));
+        m.o.scale.set(w, l, l);
+      } else {
+        const meceo = Math.sin(t*1.8 - i*.12 + m.k)*.12;
+        const y = atras.clone().multiplyScalar(.75).addScaledVector(dir, .55).addScaledVector(this.U[i], .12 + meceo).normalize();
+        X.crossVectors(this.U[i], y);
+        m.o.position.copy(this.spine[i]).addScaledVector(dir, r*.95);
+        orienta(m.o, y, X);
+        const l = r*(3.2 + .7*Math.sin(m.k*1.3))*(1 + .3*bulto(i/N, .3, 1, .12))*(1 - .35*suave(lim((i/N - .6)/.4, 0, 1)));
+        m.o.scale.set(r*1.5, l, l*.6);
+      }
+    }
   }
 
   // patas: postura de vuelo casi quieta, con balanceo y el gesto de alcanzar la perla (cada ~13 s)
@@ -780,7 +1039,7 @@ export class DragonCuerpo {
     this.head.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(T, U, Sd));
     this.doblarNuca();
     const parpado = (t % 4.7) < .14 ? .12 : 1;    // parpadea cada tanto
-    for(const o of this.ojos) o.scale.y = parpado;
+    for(const o of this.ojos) o.scale.y = parpado*(this.seis ? 1.35 : 1);
     const abre = .26 + .06*Math.sin(t*3);
     this.jaw.rotation.z = -abre*1.1;
     this.tongue.rotation.z = Math.sin(t*2.5)*.08;
@@ -795,6 +1054,21 @@ export class DragonCuerpo {
         this.crinSobreCuello(f, new THREE.Vector3(sx, sy, z*.25), new THREE.Vector3(-1, .08 - fila*.07 + Math.sin(t*3.2 + k*.9)*.07, z*(.32 + cap*.1)).normalize(), new THREE.Vector3(0, 1, 0));
         f.scale.set(.11 - cap*.02, .85 + fila*.1 + cap*.2, 1);
         if(ud.cruz) f.rotateY(Math.PI/2);
+        continue;
+      }
+      if((ud as { ceja?: number }).ceja !== undefined){   // seis: las cejas de llama
+        const k = (ud as { ceja: number }).ceja, z = ud.z!;
+        f.position.set(.5 - k*.16, .6 + k*.03, z*(.47 + k*.04));
+        orienta(f, new THREE.Vector3(-1, .3 + Math.sin(t*2 + k)*.04, z*(.38 - k*.12)), new THREE.Vector3(0, 1, 0));
+        f.scale.set(.1, .55 + k*.14, .6);
+        if(ud.cruz) f.rotateY(Math.PI/2);
+        continue;
+      }
+      if(ud.mejilla !== undefined && this.seis){   // seis: la melena de las mejillas, un abanico que enmarca la cara
+        const k = ud.mejilla, z = ud.z!;
+        f.position.set(.12 - k*.1, .18 - k*.03, z*(.44 + k*.01));
+        orienta(f, new THREE.Vector3(-1, -.05 - k*.12 + Math.sin(t*2.2 + k)*.06, z*(.75 + k*.25)), new THREE.Vector3(0, 1, 0));
+        f.scale.set(.17, .6 - k*.06, .8);
         continue;
       }
       if(ud.mejilla !== undefined){ // abanico en la mejilla, hacia atrás y abajo
@@ -833,7 +1107,7 @@ export class DragonCuerpo {
       const loc = this.estilo === 'japones'
         ? [[1.48, .18, z*.9], [.9, .45 + ola(0)*.15, z*2.4], [-.1, .4 + ola(1)*.25, z*3.6], [-1.0, .6 + ola(2)*.3, z*4.4], [-2.0, .4 + ola(3)*.35, z*4.8], [-2.9, .55 + ola(4)*.35, z*5]]
         : [[1.2, .2, z*1.1], [.7, .5 + ola(0)*.15, z*2.6], [-.2, .5 + ola(1)*.2, z*4], [-.9, .75 + ola(2)*.2, z*5], [-1.6, .5 + ola(3)*.2, z*5.5]];
-      const meta = loc.map(([x, y, zz]) => new THREE.Vector3(x, y, zz*this.E.ancho).multiplyScalar(S).applyQuaternion(this.head.quaternion).add(this.head.position));
+      const meta = loc.map(([x, y, zz]) => new THREE.Vector3(x, y, zz*this.E.ancho*(this.seis ? 1.6 : 1)).multiplyScalar(S).applyQuaternion(this.head.quaternion).add(this.head.position));
       // inercia: cada punto sigue a su lugar con retraso, más hacia la punta
       if(!this.bigotes[k] || salto) this.bigotes[k] = meta.map(p => p.clone());
       else this.bigotes[k].forEach((p, j) => j === 0 ? p.copy(meta[0]) : p.lerp(meta[j], 1 - Math.exp(-dtb*(16 - j*3))));
@@ -879,6 +1153,7 @@ export class DragonCuerpo {
     this.columna(t, llenar);
     this.dibujarCuerpo(t);
     this.dibujarPatas(t);
+    if(this.alas.length) this.dibujarAlas(t);
     this.dibujarCabeza(t);
     this.mesh.updateMatrixWorld(true);
     for(const e of this.inst.values()){
@@ -889,8 +1164,16 @@ export class DragonCuerpo {
 }
 
 // ── En el Cronovisor: de vez en cuando cruza la galaxia por encima de los barrios y se va
+export interface OpcionesDragon {
+  paleta?: Paleta3D;
+  alas?: boolean;
+  seis?: boolean;     // el dragón plano (6) llevado al 3D: pelaje de llamas, contorno oscuro, ojos de reptil
+  desfase?: number;   // en qué parte de su primera vuelta aparece (0..1): dos dragones en la misma ruta, separados
+  alto?: number;      // cuánto más alto vuela que el otro (así no se cruzan cuerpo con cuerpo)
+}
 export class Dragon {
-  readonly cuerpo = new DragonCuerpo();
+  readonly cuerpo: DragonCuerpo;
+  private desfase: number; private alto: number;
   get mesh(){ return this.cuerpo.mesh; }
   get position(){ return this.cuerpo.position; }
   get spine(){ return this.cuerpo.spine; } get T(){ return this.cuerpo.T; } get U(){ return this.cuerpo.U; } get Sd(){ return this.cuerpo.Sd; }
@@ -901,7 +1184,11 @@ export class Dragon {
   private shown = 0;                          // aparece una sola vez, con un fundido; después ya no se va
   private hist: THREE.Vector3[] = [];         // dónde estuvo la cabeza, de la más nueva a la más vieja
   onScreen = false;
-  constructor(private host: DragonHost){ this.cuerpo.mesh.visible = false; }
+  constructor(private host: DragonHost, o: OpcionesDragon = {}){
+    this.cuerpo = new DragonCuerpo('chino', o.paleta, o.alas, o.seis);
+    this.desfase = o.desfase ?? 0; this.alto = o.alto ?? 0;
+    this.cuerpo.mesh.visible = false;
+  }
   get flying(){ return !!this.route; }
 
   // Su recorrido (Eze, 2026-11-25: que no desaparezca, que recorra la galaxia de lo más viejo a lo más nuevo y el globo
@@ -913,7 +1200,7 @@ export class Dragon {
     const viejo = spots[0];
     const afuera = viejo.clone().setY(0).normalize();
     if(!afuera.lengthSq()) afuera.set(1, 0, 0);
-    const salida = viejo.clone().addScaledVector(afuera, 30).setY(viejo.y + ARRIBA); // un poco afuera de lo más viejo
+    const salida = viejo.clone().addScaledVector(afuera, 30).setY(viejo.y + ARRIBA + this.alto); // un poco afuera de lo más viejo
     // Una navegación sostenida, no un sube y baja (Eze: pasar por el corazón exacto de cada barrio, cada uno a su
     // altura, lo hacía abrupto): la espiral en orden, suavizada (cada punto, el promedio de sus vecinos en el tiempo),
     // la altura casi plana (un promedio mucho más ancho), y un punto cada 45 como mucho, para curvas amplias.
@@ -923,7 +1210,7 @@ export class Dragon {
       for(let k = -w; k <= w; k++){ const j = Math.min(n - 1, Math.max(0, i + k)), g = Math.exp(-(k*k)/(w*w*.5)); a += spots[j][eje]*g; p += g; }
       return a/p;
     };
-    for(let i = 0; i < n; i++) liso.push(new THREE.Vector3(media(i, 3, 'x'), media(i, 14, 'y') + ARRIBA, media(i, 3, 'z')));
+    for(let i = 0; i < n; i++) liso.push(new THREE.Vector3(media(i, 3, 'x'), media(i, 14, 'y') + ARRIBA + this.alto, media(i, 3, 'z')));
     const pts = [this.next ? this.next.clone() : salida.clone()];
     for(const p of liso) if(p.distanceTo(pts[pts.length - 1]) > 45) pts.push(p);
     const fin = liso[n - 1];
@@ -952,8 +1239,14 @@ export class Dragon {
     this.u = 0;
     // la primera vez, el cuerpo empieza estirado detrás de la cabeza, por donde venía; después sigue su propia estela
     if(!this.hist.length){
-      const back = this.route.getTangentAt(0).negate();
-      this.hist = Array.from({ length: 220 }, (_, k) => pts[0].clone().addScaledVector(back, k*.2));
+      if(this.desfase > 0){
+        // aparece a mitad de la vuelta: el cuerpo, detrás de la cabeza a lo largo de la ruta
+        this.u = this.desfase;
+        this.hist = Array.from({ length: 220 }, (_, k) => this.route!.getPointAt(Math.max(0, this.u - k*.2/this.len)));
+      } else {
+        const back = this.route.getTangentAt(0).negate();
+        this.hist = Array.from({ length: 220 }, (_, k) => pts[0].clone().addScaledVector(back, k*.2));
+      }
     }
   }
   // la columna: puntos a lo largo de la historia de la cabeza, cada `paso`

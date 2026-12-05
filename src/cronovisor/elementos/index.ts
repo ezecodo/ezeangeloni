@@ -13,6 +13,7 @@ export interface Elemento {
   descripcion: string;
   animacion?: string;      // el movimiento previsto, tal como lo describió Eze: para la etapa de animación
   dibujar(ctx: CanvasRenderingContext2D, w: number, h: number, t: number): void;
+  listo?(): boolean;       // false mientras carga lo que necesita (las caras): las miniaturas esperan
 }
 
 import { seigaiha, asanoha, shippo } from './wagara';
@@ -32,8 +33,11 @@ import { kitsuneMascara, kyubi } from './kitsune';
 import { tsuruSol, tsuruNubes } from './tsuru';
 import { koiYinYang, koiEstanque } from './koi';
 import { hanabiRio, hanabiKiku, senko } from './hanabi';
+import { norenRyu, norenMon } from './noren';
+import { dragonEntero, dragonPaso, dragonHondo, dragonPez } from './dragon';
+import { carasMorph } from './caras';
 
-export const ELEMENTOS: Elemento[] = [seigaiha, asanoha, shippo, enso, fuego, chawan, piedra, fusion, sabor, bienvenidos, darumaDeseo, darumaGuino, toriiAgua, toriiTunel, sensuAbierto, wagasa, sensuFila, chochinGrande, chochinHilera, fujiAmanecer, fujiNoche, fujiEclipse, bosqueBambu, bambuDorado, momijiCae, sakuraCae, cortina, olaOro, olaNeonE, nekoOro, nekoCalle, kitsuneMascara, kyubi, tsuruSol, tsuruNubes, koiYinYang, koiEstanque, hanabiRio, hanabiKiku, senko];
+export const ELEMENTOS: Elemento[] = [norenRyu, norenMon, dragonEntero, dragonPaso, dragonHondo, dragonPez, carasMorph, seigaiha, asanoha, shippo, enso, fuego, chawan, piedra, fusion, sabor, bienvenidos, darumaDeseo, darumaGuino, toriiAgua, toriiTunel, sensuAbierto, wagasa, sensuFila, chochinGrande, chochinHilera, fujiAmanecer, fujiNoche, fujiEclipse, bosqueBambu, bambuDorado, momijiCae, sakuraCae, cortina, olaOro, olaNeonE, nekoOro, nekoCalle, kitsuneMascara, kyubi, tsuruSol, tsuruNubes, koiYinYang, koiEstanque, hanabiRio, hanabiKiku, senko];
 
 // El elemento quieto (Eze, 2026-11-27: poder ver el elemento estático, no sólo animado): el segundo de su animación que
 // mejor lo muestra entero, como fue diseñado (el ensō ya escrito, el cuenco ya reparado, el neón encendido, los fuegos
@@ -43,5 +47,6 @@ export const FOTO: Record<string, number> = {
   'neon-fusion': 6.3, 'neon-sabor': 6.3, 'neon-bienvenidos': 6.3, 'daruma-deseo': 3, 'daruma-guino': 5.65,
   sensu: 4, wagasa: 5, 'sensu-fila': 2.35, 'fuji-amanecer': 15, 'fuji-noche': 5, 'fuji-eclipse': 15,
   'sakura-cortina': 3.75, 'neko-oro': 1.3, 'neko-streetwear': 1.3, 'kitsune-mascara': 2,
+  'noren-ryu': 2, 'noren-mon': 2, 'dragon-entero': 3, 'dragon-paso': 7, 'dragon-hondo': 12, 'dragon-pez': 9, caras: .8,
   'hanabi-rio': 6.2, 'hanabi-kiku': 1.8, 'hanabi-senko': 9,
 };

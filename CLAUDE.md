@@ -235,6 +235,40 @@ made in code from primitives with the 2D design's proportions, parts and festive
 - Dev: `window.__dragon` (`.wait = 0` sends it out now; `.spine`, `.T` to ride along). Testing it, a joystick left
   connected kept taking the balloon up: `navigator.getGamepads = () => []` in the tab.
 
+**The winged dragon** (2026-12-04; Eze: "add the dragon to my universe, besides Tanu and the other dragon", in 3D, with
+the flat dragon's "dragon" wings and the "bermellón y oro" palette): a second `Dragon` in `index.astro` (`dragonAlado`,
+its own amber-red `the winged dragon` mark, dev `window.__dragonAlado`), the same `DragonCuerpo` ('chino') built with a
+palette and wings: `new DragonCuerpo(estilo, paleta, alas)`. Palettes are `PALETAS3D` (`festiva`, the blue one, still
+the default everywhere, and `bermellon`: vermilion body, gold belly, snout, flames and eyes; the colours that were
+hard-coded, flame textures, far legs, antlers, are in the palette now; `C` is set at construction). The wings
+(`dibujarAlas`, built in the constructor when `alas`): per side an arm from the back over the shoulders (f .2) out,
+forward and up to the wrist, four finger bones fanning back, a membrane rebuilt each frame (5 panels × 5 rings × 9
+points, fan from the wrist: tips, then the flank further back (f ~.38), then the shoulder) with scalloped edges curving
+towards the wrist and a slight billow, alternating lighter/darker panels dark at the wrist to gold at the edge
+(`ALA_VERT`/`ALA_FRAG`, vertex colours lit by `LUZ_COMUN`, two-sided), a wrist knob and a thumb claw; a slow beat
+(~4 s), the hand lagging the arm. Same round as the blue one, half a lap behind (`desfase` .5, the body laid along the
+route behind the head) and 14 higher (`alto`). Measured close up filling the screen: ~6 ms CPU a frame, the same as the
+blue one close up. The table page's 3D dragons (1, 2, 5) are unchanged.
+Then (Eze: "it should be faithful to the one we designed; now it looks like the first dragon") the `seis` mode,
+`new DragonCuerpo('chino', PALETAS3D.seis, true, true)`, the flat 6 brought to 3D: its flames are textures drawn with
+the 2D `llama` of estilo.ts itself (`texturaLlama2D`: the same shapes, near-black shadow and one-sided cream rim),
+cut out with `alphaTest` and writing depth so hundreds overlap without sorting; the **coat** (`manto`,
+`dibujarManto`): regular flame scales lying back on the back and down the flanks, rows every 3 rings (7 / 6 / 4 round
+the body), placed just over the skin along the chord to the body further back (as `atrasDe` in 2D), tips lifting a
+little over the root of the row behind; **flank strands**, free flames out and back (two layers every 3 rings each side,
+longer at the shoulders, shorter towards the tail); a wide **tail** fan of 9 free flames with gold ribbons; no dorsal
+fins; mane, beard and pearl flames from the same 2D textures; a dark **outline** (`contorno`, inverted hull, only on the
+body tube, the head and jaw skin and the legs: on the thin antlers it swallowed them); gold reptile eyes with a slit
+pupil; gold whiskers; deep red skin, legs and head. Seen from above it reads as the 6; from the side less so (the 6 was
+designed from above). Then the head and smaller wings (Eze: "the head now, and the wings a bit smaller"): in `seis` the
+sculpted head takes the width of the flat dragon's new head (`SIL6`/`anchoSeis`: `cabezaNueva`'s silhouette from above
+mapped onto the 3D head's length, ×.9; the height unchanged, so it's wide and flat: broad cheeks, a waist in the
+muzzle, a wide round lion's nose), the jaw, mouth and teeth widened to match (`ANCHO6`), nostrils further apart,
+whiskers starting wider; the eyes are the 2D reptile eye: an amber almond (no lid) with a dark slit across and a glint,
+set out on the wide skull and turned up and outwards so they read from above, blinking; the tube brows are replaced by
+two thin flame brows on the outer edge of each eye; the cheek ruff is a fan of four flames framing the face. Wings
+`SP` L*.37 (was .5). Still the 3D antlers (three tines, gold) and the body's scale pattern on the head. ~4–7 ms CPU a
+frame close up.
 **Two styles, one palette** (2026-11-25, for the restaurant, first described as Japanese / Korean / Southeast Asian fusion (it turned out to be Japanese fusion, Eze 2026-11-27); Eze kept the
 colours): `new DragonCuerpo('chino' | 'japones')`, parameters in `ESTILOS`. The Chinese long (default, and the one in the
 galaxy): five claws and a spur, deer antlers, sturdy head. The Japanese ryū: three claws (the legend of the dragon losing
@@ -304,6 +338,38 @@ pearl's flames are `regular`. The pearl ahead. Same flight as the 3D top view
 (one lazy S, the body snaking, ±6 % surge). Stateless: `draw(ctx, u, t)` from the pass position and the clock, so the
 loop and the frame-by-frame video are exact; the table is empty at both ends of the pass. Its own canvas `#plano`
 (`body.modo-plano` hides the WebGL one; G records it). ~0.5 ms a frame.
+**Colour configurator** (2026-12-04, Eze: to show the client other colour possibilities for the 6): on /dragon/ with a
+flat dragon (6, 7, 8), the `color` button or C opens `#color`: ten proposals (`PRESETS` in
+`src/cronovisor/dragon/paletas.ts`: fuego (the original, exact), brasas, bermellón y oro, oro imperial, laca negra y oro,
+sakura, jade, porcelana azul, tinta, sobre papel; deliberately outside the fire rule, for exploring) and nine colours by
+hand (`CLAVES`: llamas, llamas oscuras, llamas claras, piel, luz, ojos y oro, filo de luz, perla, fondo); the rest is
+derived (`derivar`: iris, horn base, head edge, pearl halo, claws, the bands under the coat). It mutates `C` live (the
+drawing reads it every frame; the colours that used to be hard-coded in `dragon2d.ts`/`ojoReptil` now live in `C`:
+`irisLuz`, `irisOsc`, `cuernoBase`, `filoCabeza`, `perla`, `haloLuz`, `haloFuego`). It stays in the URL (`?paleta=jade`,
+or the nine hex without # joined by `-`), so `copiar enlace` sends the client that dragon; `al azar` builds one from a
+random hue. While it's open the stage shrinks to the left of the panel (nothing hidden behind it). The `color` button sits in `#estilos`, so the variant buttons are `#estilos button[data-e]` (taking every button, the colour button called `elegir(undefined)`, which left the flat dragon frozen: Eze saw it stop). The original measured against the previous code: max difference 3/255 (the halo's outer edge).
+`PALETA=jade ESTILO=6 node tools/video/mesa-usb.mjs` records it.
+**A new head** (2026-12-04, Eze: "the eyes' shape is fine, not their size; the head, prettier"): `cabezaNueva` in
+`dragon2d.ts`, the default for every flat dragon (`cabezaForma: 'nueva' | 'antes'`, `ojos` scales the eyes: 1.35 new,
+1 the old size). A Chinese dragon's head from above: wide cheeks, a gentle waist in the muzzle, a round lion nose with
+spiral nostrils, fewer and bigger scales shrinking towards the snout, a soft light between the eyes, a collar of flames
+over the nape hiding the join with the neck, two thin flame brows, deer antlers with two tines, cheek mane, whiskers
+ending in a curl. The muzzle (Eze: no corners, and bigger): longer and wider, the nose a quarter ellipse of dense points (tip at 1.32, half-width .33), the scale rows fading under a soft round pad (radial gradient to transparent: an outlined circle read as a clown's nose); the pearl 0.15 further ahead. Then no cream rim along the muzzle (Eze: it looked like a sticker; the dark edge, as on the rest of the head) and wider cheekbones to go with the bigger muzzle (half-width .53, the cheek mane following). The old one stays as `'antes'`. The colour panel became **Diseño** (button `diseño`, C): head
+nueva/antes and an eye slider, in the URL as `?cabeza=antes`, `?ojos=1.6`. First proposal, still being shaped with Eze.
+**Wings to choose** (2026-12-04, Eze: the scale wings in rays read as a bird's; then, not convinced by my membrane
+either, "let the owner choose"): `alaForma` on `DragonPlano`, a group in the Diseño panel, `?alas=` in the URL:
+`escamas` (the default, what the client saw), `dragon` (`alaDragon`: its own skeleton, the arm well out and forward,
+four finger bones back from the wrist, four membrane panels in fire colours alternating lighter and darker, faint veins,
+scalloped trailing edge, a thumb claw; with the wrist near the body it opened like a fan; then (Eze: the white lines
+looked wrong, the profile should be rounder) no light rims at all, and the leading edge one smooth curve from the
+shoulder through the wrist to the first tip, the arm and first finger bones following it as tapered tubes with a red
+light along their back), `fuego` (long free flames fanning from the shoulder to the same skeleton's points, light inside to dark outside)
+and `sin` (the classic Chinese long has none).
+**See it whole** (2026-12-04, Eze: "static, and whole: the wings come out cut"; the table is lower than the wingspan):
+`ver entero` at the top of the Diseño panel, or E, `?entero=1`. `poseEntera` draws the dragon small off screen at
+u .2–.8 (`medir`: alpha bounding box at 1/5 scale) and takes the most centred moment, then scales it to 86 % of the
+width / 80 % of the height, no table clip; recomputed when the head, eyes, wings or variant change. Its place is fixed
+but it stays alive (flames, wingbeat, the body's wave); space freezes it completely.
 **The flat dragon from the deep** (option **7** on `/dragon/`, `new DragonPlano(w, h, undefined, true)`, 2026-11-26;
 Eze: "coming up from the bottom", depth while you eat; chose this 2.5D route over rebuilding it in real 3D): the same
 drawing, but every spine point has a depth under the glass (`z`, 0 at the glass). It's projected in perspective towards
@@ -412,7 +478,7 @@ one wider, deeper, lower back). A sketch to discuss, not a fabrication drawing.
 reaches all that's done, plus an elements section): cards with thumbnails for the bar simulator, the flat dragon (8, 7,
 6), the 3D dragon (5, 1, 2), the faces (3, 4), the style guide and the elements. Thumbnails in
 `public/mesa/miniaturas/*.jpg` (this ffmpeg has no WebP encoder), shot with Puppeteer from each page (the dragons at a
-fixed point of their pass through `__mesa.dibujar`). A shared navigation bar (`src/components/CabeceraMesa.astro`, Mesa · Simulador · Dragón · Guía de estilo · Elementos · Escenas)
+fixed point of their pass through `__mesa.dibujar`). A shared navigation bar (`src/components/CabeceraMesa.astro`, **Dragón plano · Caras** | Mesa · Simulador · Dragón · Guía de estilo · Elementos · Escenas; the first two are what the client chose on 2026-12-04, the table having fallen through: the flat dragon 6 for their web and the faces for the wall, now the main work; framed and first, also as "Lo elegido" at the top of /mesa/; on /dragon/ they switch variant in place through `data-estilo`, without reloading, and `marcarNav` lights the one on screen)
 is always in view (Eze: to jump between the modules): sticky at the top of the /mesa/ pages, fixed at the top of
 `/barra/` (its panels moved down to 50 px) and `/dragon/`, where H hides it with the rest of the interface (it's what
 goes to the projector) and `tools/video/mesa-usb.mjs` hides it from recordings.
@@ -433,6 +499,39 @@ localStorage): static draws each element at its best second, `FOTO` in `elemento
 repaired, the neon lit, the fireworks open; 0 when absent). To add one: a file in that folder exporting its `Elemento`, added to `ELEMENTOS`; then a thumbnail.
 Elements are 2D and static for now (Eze: design first); each keeps its planned movement, Eze's own description, in
 `animacion` (shown as "movimiento previsto"), and may have a `grupo` (the page groups them).
+- **Noren** (`noren.ts`, group "Noren · cortinas de entrada", first in the menu; Eze, 2026-12-04: the owner more or
+  less has his visual element, the noren). Dyed cloth panels on a bamboo rod, split into panels, the design crossing
+  the slits; the restaurant's warm light behind, showing through the slits and under the hem. The flat noren is
+  painted once per size (`diseno`, cached: dyed gradient, faint vertical grain, the sleeve with its seam, the emblem,
+  a little wear); only the breeze moves them (Eze, 2026-12-04: he disliked "someone walks in", the middle panels parting; removed, `entra` kept off in the platform). **Made realistic** the same day (Eze: it looked flat, "no sé cómo describirla"): each panel has real folds, a depth `z` across its width (`pliegue`: two waves plus a gathered sleeve, deeper towards the hem, drifting slowly, deepened by gusts), lit by a lamp front-left (diffuse from the fold's normal plus occlusion in the valleys), computed at 48 × 40 (`SX`, `SY`) and stretched over the panel; the panel is then drawn in cells (18 columns × H/6 rows), each column of cloth as wide on screen as its slope leaves it (cos of the angle), rescaled so every row keeps the panel's full width (Eze: narrowing with the folds, the bottom "lost its real width" and breathed), plus the breeze per row. Then a touch subtler (Eze, 2026-12-04): the breeze a third less (hem sway max ~83 → ~56 px per 1000 of height), the folds shallower and drifting slower, and the slits between panels narrower (`RENDIJA` .007 of the width, was .012). The cloth (`diseno`): uneven hand dye (soft blotches), the emblem slightly bled into it, stitched hems at the bottom and down each panel's sides, a fine weave and slubs (kept faint: stronger it read as a grid). The bamboo rod (`vara`) is drawn first so the sleeves hide it and it shows between panels and at the cut ends (round cylinder light, grain, nodes, iron hooks with rings). 60 fps on /mesa/noren/ and /mesa/elementos/ in headless Chrome; ~16–20 ms a frame at 960×640 when timed alone. Dragon-style dark shadow round each panel, a light rim on one side
+  only. The dyed emblem is light by noren tradition (an exception like the Daruma's face). **Noren · 龍** (ryū, dragon:
+  four deep red panels, the kanji in cream across them, a cream line at the hem; every `CICLO` 12 s someone walks in:
+  the middle panels part, the light shows, they fall back swaying) and **Noren · emblema** (two black panels, a gold mon
+  split by the slit: a mitsudomoe of fire, three commas whose tails taper like flames; flames from `llama` read as a
+  propeller). The restaurant's name isn't known: if the owner wants his name or mon on the cloth, change `emblema`.
+- **Dragón** (`dragon.ts`, group "Dragón", second in the menu; Eze, 2026-12-04: "the dragon as an element for the
+  noren"): the flat dragon's 2D variants as elements, so they can be layered like any other (the fire palette, the new
+  head, scale wings, as /dragon/ by default): **entero** (the 6, whole and still in place but alive: the most centred
+  moment of its pass, measured once per size by drawing it small off screen, scaled to fit with margin, like "ver
+  entero"), **de paso** (6, 14 s, crossing side to side as on /dragon/ but with the body shortened by the factor "entero" needed, so it's seen whole as it crosses a wide frame; Eze wanted it crossing in the noren, not still), **desde el fondo** (7, 26 s), **el pez** (8, 20 s). One `DragonPlano` per size and
+  variant. **They wear the design left on /dragon/** (Eze, 2026-12-04: "I set up the dragon in its simulator, wings,
+  colours… and the noren takes it"): `src/cronovisor/dragon/diseno.ts` keeps it (palette id or nine hex, head, eyes,
+  wings; localStorage `dragon-diseno`, text `paleta~cabeza~ojos~alas`). /dragon/ saves it on every change and, opened
+  without design parameters, restores it; the dragon elements read it and follow live (`storage` event) if /dragon/ is
+  open in another tab. The colours go into `C` only while the dragon draws (`conPaleta`, then restored), so every other
+  element keeps the style's palette; the head and wings are set on each instance (`aplicarForma`), and what's measured
+  for "entero" and the crossing size is keyed by them. The noren editor puts it in its link (`&dragon=`, which wins over
+  the saved one on load) when the composition has a dragon, and the dragon layer's panel says which design it wears with
+  a link to change it on /dragon/. Two starter compositions in the noren editor use them (El dragón en el noren, El dragón tras el noren).
+- **Caras** (`caras.ts`, group "Caras"; Eze, 2026-12-04: "the faces projected on the curtain too"): the morphing faces
+  of /caras/ as an element, **Caras · se transforman** (36 s loop). The morph itself moved to
+  `src/cronovisor/caras/morph.ts` (`cargarCaras`, one shared load; `Morph`: `medir`, `preparar(t ms)`, then draw
+  `escenaMezcla`), used by /caras/ too (checked pixel for pixel against the old page: plain, ?cosmos, ?mascara=0, 0
+  difference). The element renders with one off-screen WebGLRenderer (transparent, premultiplied) and pastes it with
+  drawImage, so around the face is see-through and with `sinFondo` only the face lands on the cloth. Until the images
+  load it draws black; `listo()` (optional on `Elemento`) tells the noren library's thumbnails to wait. Two starters in
+  the noren editor: **Rostros en la tela** (black cloth, 3 panels: the slits fall beside the face; with 2 they cut the
+  nose) and **Rostros tras el noren** (smaller and lower, `s` .7 `y` .64, so the noren doesn't hide the eyes). 60 fps.
 - **Wagara** (`wagara.ts`, group "Patrones tradicionales (wagara)"; planned: pulse or change colour to the restaurant's
   music): **Seigaiha** (fans of concentric rings, deep red outside to pale gold inside, rows overlapping like tiles, cream
   rim on the outer ring's upper left; **animated**, the first element to move, 2026-11-27: a broad swell crosses the
@@ -651,13 +750,36 @@ loop; at each change the petal curtain crosses (its band covers the centre exact
 dark veil hides the cut. The page: menu on the left (the function first, then each scene), the canvas on the right,
 a progress bar of the function by scene, F fullscreen (only the canvas, as it would go to the table), `#id`.
 
+**The noren as a platform: a composition editor** (2026-12-04; Eze asked, in steps: the noren "as a platform to show
+the animated elements", then a section of its own in the top menu, then "combine several elements… a much better UX/UI…
+set the index of the elements and build nice compositions"): **`/mesa/noren/`** (`src/pages/mesa/noren.astro`), the
+third highlighted item in the top bar (Dragón plano · Caras · **Noren**). Engine: `src/cronovisor/noren/plataforma.ts`;
+the layering tools (`E`, `sinFondo`, `capa`, `velo`) live in `escenas/capas.ts`. A `Composicion` is a stack of `Capa`s
+(element id, centre `x`/`y` and size `s` as fractions of the zone, opacity `a`, clock speed `v` and offset `d`, with
+or without its own background, mirrored, hidden), drawn back to front (`componer`; a layer with opacity is drawn on its
+own canvas and pasted with it, since many elements set their own globalAlpha), plus a way to show it: **en la tela**
+(dyed on the cloth: the dark cloth (`TELAS`: noche, rojo, índigo, negro; 2–5 panels) is painted each frame with the
+composition in the zone under the sleeve (`geometria`), and that canvas is the cloth `noren()` cuts into panels and
+sways) or **detrás del noren** (the composition full screen and a short noren, 龍 or the emblem, hanging over the top
+36 %, like a shop's doorway: it replaced the telón that parted in the middle, which Eze disliked). The editor: left,
+the name, save / new / undo / redo, the compositions (`COMPOSICIONES`, the starters, and the ones saved in this
+browser, localStorage `noren-composiciones`) and the layers front to back (drag to reorder, eye to hide, thumbnails);
+centre, the way and its options, pause, link, fullscreen, and the canvas where the chosen layer is dragged (snaps to
+the centre), scaled with the wheel or its corner handle, and a click without moving picks the layer underneath; right,
+the chosen layer's sliders (double-click resets) and actions (centre, duplicate, front/back, change element, delete).
+The library (`dialog`) shows every element (not the noren themselves) as a thumbnail drawn once at its `FOTO` second,
+a few per idle moment, with search. Keys: A add, D duplicate, ⌫ delete, [ ] order, arrows move, space pause, F
+fullscreen, ⌘Z / ⇧⌘Z. The whole composition is in the URL (`?c=`, base64url JSON, `aTexto`/`deTexto`), so a link
+sends it to the client. 60 fps at 1600×900 in headless Chrome. Two noren scenes remain in /mesa/escenas/
+(`NOREN_ESCENAS`, not in the función).
+
 ## Morphing faces (for the restaurant client, 2026-11-25)
 
 `/caras/` (`src/pages/caras.astro`, noindex): AI-generated faces (Gemini; not real people) morphing one into the next in
 a loop, the second piece of content for the restaurant table (Miss Ko-style). Classic morph: `public/caras/morph.json`
 holds each face's points (MediaPipe's 468 + two rings round the face so head, hair and shoulders follow + the border)
 and one shared Delaunay triangulation; two meshes (leaving face, arriving face) are drawn in the in-between shape, each
-textured from its own shape, the arriving one fading in. Like Miss Ko (Eze's recording of it), only the face shows: a mask painted per face in `preparar.py` (`cara<k>-m.png`: MediaPipe's face oval, enlarged a little so the hairline is in, Gaussian-blurred evenly; it replaced a per-vertex mask whose edge was polygonal and uneven), sampled at the face's own uv so it morphs with it, fades the face into pure black (the photos' near-black lifted to 0 in the shader, `uNegro`), it morphs with the face, and the camera frames the faces' box so the face fills the screen; `?mascara=0` shows the whole photo. Each face is drawn alone into its own render target (no blending: 9 of the 1022 triangles, beside the ears, flip during some transitions and overlap their neighbours; summed straight to the screen they counted twice, thin bright lines Eze spotted), then the two are mixed, the leaving one at 1-f and the arriving at f (an exact crossfade even in the soft edge: drawn one over the other, the old face showed under the new one's edge and vanished at once at the end, Eze's "pamm"). Premultiplied alpha throughout, solid black except as a work in the galaxy (`uOpaco`). `?cosmos` draws the faces over an animated, generic cosmos made in the page itself (domain-warped fbm nebula in violet/blue with magenta veins, drifting; twinkling stars; a soft round shadow behind the face; no archive content, decided with Eze: his galaxy behind the faces would show his personal archive at a client's table); its clock is the animation's, so recordings are exact; it's option **4** on `/dragon/`. `?alfa` renders transparent (used by `tools/video/caras-galaxia.mjs`, which composites the faces over a recording of the real galaxy for an Instagram story; `caras-story.mjs` does the black one). On `/dragon/` it's option **3** (button bottom left, key 3, `?estilo=3`): the faces page in an iframe over the dragon (no pointer or focus; the table page forwards space, ← → and H to it and stops drawing the dragon meanwhile), so switching never leaves fullscreen. `tools/caras/preparar.py` builds it (grid image or a folder of
+textured from its own shape, the arriving one fading in. Like Miss Ko (Eze's recording of it), only the face shows: a mask painted per face in `preparar.py` (`cara<k>-m.png`: MediaPipe's face oval, enlarged a little so the hairline is in, Gaussian-blurred evenly; it replaced a per-vertex mask whose edge was polygonal and uneven), sampled at the face's own uv so it morphs with it, fades the face into pure black (the photos' near-black lifted to 0 in the shader, `uNegro`), it morphs with the face, and the camera frames the faces' box so the face fills the screen; `?mascara=0` shows the whole photo. Each face is drawn alone into its own render target (no blending: 9 of the 1022 triangles, beside the ears, flip during some transitions and overlap their neighbours; summed straight to the screen they counted twice, thin bright lines Eze spotted), then the two are mixed, the leaving one at 1-f and the arriving at f (an exact crossfade even in the soft edge: drawn one over the other, the old face showed under the new one's edge and vanished at once at the end, Eze's "pamm"). Premultiplied alpha throughout, solid black except as a work in the galaxy (`uOpaco`). `?cosmos` draws the faces over an animated, generic cosmos made in the page itself (domain-warped fbm nebula in violet/blue with magenta veins, drifting; twinkling stars; a soft round shadow behind the face; no archive content, decided with Eze: his galaxy behind the faces would show his personal archive at a client's table); its clock is the animation's, so recordings are exact; it's option **4** on `/dragon/`. `?alfa` renders transparent (used by `tools/video/caras-galaxia.mjs`, which composites the faces over a recording of the real galaxy for an Instagram story; `caras-story.mjs` does the black one). On `/dragon/` it's option **3** (button bottom left, key 3, `?estilo=3`): the faces page in an iframe over the dragon (no pointer or focus; the table page forwards space, ← → and H to it and stops drawing the dragon meanwhile), so switching never leaves fullscreen. **Only Asian faces** (the client, 2026-12-04): of the 14 generated, the 9 Asian ones stay (old cara1, 3, 5, 6, 7, 8, 10, 12, 13, renumbered 0–8, triangles recomputed from their mean, cover redone); the old cara9 (bearded man, ambiguous) was left out too. Rerunning `preparar.py` on the original grid brings all 14 back: feed it only the faces to keep. `tools/caras/preparar.py` builds it (grid image or a folder of
 one-face images; MediaPipe 0.10.14 in a separate venv, it bundles the model). Roadmap and the restaurant notes:
 `~/Desktop/dev/dragon-mesa/ROADMAP.md`.
 

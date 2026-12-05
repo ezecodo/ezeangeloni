@@ -6,6 +6,11 @@
  */
 import Cabecera from '../../components/CabeceraMesa.astro';
 const fichas = [
+  // lo que eligió el cliente (2026-12-04): con esto se trabaja ahora; lo demás sigue abajo
+  { grupo: 'Lo elegido', items: [
+    { href: '/dragon/?estilo=6', img: 'dragon-6', titulo: 'Dragón plano (6)', texto: 'El dragón gráfico visto desde arriba, cruzando en una S tranquila. El que más gustó.' },
+    { href: '/dragon/?estilo=3', img: 'caras', titulo: 'Caras', texto: 'Rostros asiáticos que se transforman uno en otro, para la pared.' },
+  ]},
   { grupo: 'La mesa', items: [
     { href: '/barra/', img: 'simulador', titulo: 'Simulador de la barra', texto: 'La barra de 250 cm con la pantalla LG en el medio, madera, vidrio templado, alturas, isla o patas, y el dragón corriendo en la pantalla. Con la hoja de pros y contras.' },
   ]},

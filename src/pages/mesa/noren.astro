@@ -1,0 +1,507 @@
+---
+/**
+ * El noren como plataforma: un editor de composiciones (Eze, 2026-12-04: "combinar varios elementos… que la UX/UI sea
+ * muchísimo mejor… configurar el index de los elementos y armar composiciones chulas"). Tres columnas:
+ * - izquierda: el nombre, las composiciones (las de partida, `COMPOSICIONES`, y las guardadas en este navegador) y las
+ *   capas, de la del frente a la del fondo: elegir, arrastrar para cambiar el orden, ocultar, añadir desde la biblioteca;
+ * - centro: arriba la manera (en la tela / detrás del noren) y sus opciones, pausa, enlace, pantalla completa; el lienzo
+ *   (16:9, como una pared), donde la capa elegida se arrastra, se agranda con la rueda o con la esquina, y un clic sin
+ *   mover elige la de debajo;
+ * - derecha: las propiedades de la capa elegida.
+ * La composición entera va en la dirección (`?c=`), con deshacer (⌘Z). El dibujo: src/cronovisor/noren/plataforma.ts.
+ */
+import Cabecera from '../../components/CabeceraMesa.astro';
+---
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Noren · composiciones</title>
+  <style is:global>
+    :root { --oro: #e8b04a; --linea: #2a241f; --tenue: #6d655c; --texto: #cfc8bf; --claro: #f0ede8; --panel: #0f0c0b; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: #0b0908; color: var(--texto); font: 13px/1.5 ui-monospace, monospace; }
+    body > .cabecera { padding-left: 22px; padding-right: 22px; }
+    button { font: inherit; color: inherit; }
+    .app { display: grid; grid-template-columns: 290px minmax(0, 1fr) 290px; height: calc(100vh - 42px); }
+    .col { overflow-y: auto; background: var(--panel); }
+    .col.izq { border-right: 1px solid var(--linea); }
+    .col.der { border-left: 1px solid var(--linea); }
+    .rot { font: 10px ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); display: flex; align-items: center; justify-content: space-between; margin: 20px 18px 8px; }
+    .rot button { background: none; border: 0; color: var(--oro); cursor: pointer; letter-spacing: .1em; text-transform: uppercase; font-size: 10px; padding: 0; }
+    .nombre { margin: 16px 18px 0; }
+    .nombre input { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--linea); color: var(--claro); font: italic 300 26px/1.2 Georgia, serif; padding: 2px 0 6px; outline: none; }
+    .nombre input:focus { border-bottom-color: var(--oro); }
+    .nombre .acc { display: flex; gap: 8px; margin-top: 10px; }
+    .boton { background: none; border: 1px solid #3a322b; color: #a8a096; padding: 5px 10px; cursor: pointer; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+    .boton:hover { border-color: var(--oro); color: var(--oro); }
+    .boton.lleno { background: var(--oro); border-color: var(--oro); color: #0b0908; }
+    .boton:disabled { opacity: .35; pointer-events: none; }
+    .comps { display: flex; flex-direction: column; }
+    .comp { display: flex; align-items: center; gap: 8px; padding: 5px 18px; cursor: pointer; font: italic 300 16px/1.3 Georgia, serif; color: #a8a096; border-left: 2px solid transparent; }
+    .comp:hover { background: #17130f; color: var(--claro); }
+    .comp.on { color: var(--oro); border-left-color: var(--oro); background: #17120d; }
+    .comp small { margin-left: auto; font: 10px ui-monospace, monospace; color: var(--tenue); font-style: normal; }
+    .comp .x { margin-left: 6px; color: var(--tenue); font: 13px ui-monospace, monospace; font-style: normal; }
+    .comp .x:hover { color: #ff6b5a; }
+    .sub { font: 10px ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: #4d473f; margin: 10px 18px 2px; }
+    .capas { display: flex; flex-direction: column; gap: 2px; padding: 0 10px; }
+    .capa { display: grid; grid-template-columns: 14px 64px 1fr auto; gap: 9px; align-items: center; padding: 5px 6px; border: 1px solid transparent; cursor: pointer; background: #14110e; }
+    .capa:hover { border-color: #3a322b; }
+    .capa.on { border-color: var(--oro); background: #1b150e; }
+    .capa.oculta { opacity: .4; }
+    .capa.sobre { border-top: 2px solid var(--oro); }
+    .capa .asa { color: #4d473f; cursor: grab; text-align: center; user-select: none; }
+    .capa canvas { width: 64px; height: 36px; display: block; background: #000; border: 1px solid #241f1a; }
+    .capa .n { font: italic 300 15px/1.2 Georgia, serif; color: var(--claro); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .capa .g { font-size: 10px; color: var(--tenue); letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .capa .ojo { background: none; border: 0; color: var(--tenue); cursor: pointer; padding: 2px 4px; font-size: 14px; }
+    .capa .ojo:hover { color: var(--oro); }
+    .vacio { margin: 6px 18px; color: var(--tenue); font-size: 12px; line-height: 1.6; }
+    .anadir { margin: 10px; width: calc(100% - 20px); padding: 10px; border: 1px dashed #3a322b; background: none; color: #a8a096; cursor: pointer; letter-spacing: .1em; text-transform: uppercase; font-size: 11px; }
+    .anadir:hover { border-color: var(--oro); color: var(--oro); }
+
+    .centro { display: flex; flex-direction: column; min-width: 0; }
+    .barra { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 18px; border-bottom: 1px solid var(--linea); }
+    .seg { display: flex; border: 1px solid var(--linea); }
+    .seg button { background: none; border: 0; color: #8d857b; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding: 6px 11px; cursor: pointer; }
+    .seg button:hover { color: var(--claro); }
+    .seg button.on { background: var(--oro); color: #0b0908; }
+    .barra .et { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); margin-right: -6px; }
+    .barra .esp { flex: 1; }
+    .swatch { width: 22px; height: 22px; border: 1px solid #3a322b; cursor: pointer; padding: 0; }
+    .swatch.on { outline: 2px solid var(--oro); outline-offset: 2px; }
+    .grupo-tela, .grupo-detras { display: contents; }
+    body.detras .grupo-tela, body.tela .grupo-detras { display: none; }
+    .escenario { flex: 1; display: flex; align-items: center; justify-content: center; padding: 18px; min-height: 0; }
+    .marco { position: relative; width: 100%; max-height: 100%; aspect-ratio: 16/9; max-width: calc((100vh - 200px)*16/9); }
+    .marco canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: #000; border: 1px solid var(--linea); cursor: default; touch-action: none; }
+    .marco canvas.mueve { cursor: move; }
+    #sel { position: absolute; border: 1px dashed rgba(232,176,74,.85); pointer-events: none; display: none; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+    #sel .esq { position: absolute; right: -7px; bottom: -7px; width: 12px; height: 12px; background: var(--oro); border: 1px solid #0b0908; pointer-events: auto; cursor: nwse-resize; }
+    #sel .et { position: absolute; left: -1px; top: -22px; background: var(--oro); color: #0b0908; font-size: 10px; letter-spacing: .08em; padding: 2px 6px; white-space: nowrap; text-transform: uppercase; }
+    .pie { padding: 8px 18px 12px; color: #4d473f; font-size: 11px; }
+    .pie b { color: #8d857b; font-weight: normal; border: 1px solid #3a322b; padding: 0 4px; }
+
+    .prop { padding: 0 18px 20px; }
+    .prop h3 { font: italic 300 26px/1.15 Georgia, serif; color: var(--claro); margin: 16px 0 2px; }
+    .prop .gr { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); }
+    .ctl { margin: 14px 0 0; }
+    .ctl label { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #8d857b; margin-bottom: 4px; }
+    .ctl label output { color: var(--claro); letter-spacing: .04em; }
+    .ctl input[type=range] { width: 100%; accent-color: var(--oro); }
+    .tog { display: flex; gap: 6px; margin-top: 16px; }
+    .tog button { flex: 1; }
+    .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 16px; }
+    .acciones .borrar:hover { border-color: #ff6b5a; color: #ff6b5a; }
+    .nota-dragon { margin-top: 16px; border: 1px solid #3a322b; padding: 10px 12px; font-size: 12px; line-height: 1.6; color: var(--claro); }
+    .nota-dragon .et { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); }
+    .nota-dragon a { color: var(--oro); text-decoration: none; display: inline-block; margin-top: 6px; }
+    .nota-dragon a:hover { text-decoration: underline; }
+    .nota-dragon small { display: block; color: var(--tenue); font-size: 11px; }
+    .ayuda-der { padding: 0 18px; color: var(--tenue); font-size: 12px; line-height: 1.7; }
+    .ayuda-der b { color: #a8a096; font-weight: normal; }
+
+    dialog { background: #0f0c0b; color: var(--texto); border: 1px solid #3a322b; padding: 0; width: min(1100px, 92vw); max-height: 86vh; }
+    dialog::backdrop { background: rgba(0,0,0,.72); }
+    .bib-cab { display: flex; gap: 14px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--linea); position: sticky; top: 0; background: #0f0c0b; z-index: 1; }
+    .bib-cab h2 { font: italic 300 26px Georgia, serif; color: var(--claro); margin: 0; }
+    .bib-cab input { flex: 1; background: #14110e; border: 1px solid #3a322b; color: var(--claro); padding: 8px 10px; font: inherit; outline: none; }
+    .bib-cab input:focus { border-color: var(--oro); }
+    .bib { padding: 4px 18px 20px; overflow-y: auto; max-height: calc(86vh - 64px); }
+    .bib .sub { margin: 18px 0 8px; }
+    .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+    .tarjeta { background: #14110e; border: 1px solid #241f1a; cursor: pointer; padding: 0; text-align: left; }
+    .tarjeta:hover { border-color: var(--oro); }
+    .tarjeta canvas { width: 100%; aspect-ratio: 16/9; display: block; background: #000; }
+    .tarjeta span { display: block; padding: 6px 9px 8px; font: italic 300 15px/1.2 Georgia, serif; color: var(--claro); }
+    @media (max-width: 1100px) { .app { grid-template-columns: 260px 1fr; height: auto; } .col.der { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--linea); } .marco { max-width: none; } }
+  </style>
+</head>
+<body class="tela">
+  <Cabecera actual="noren" />
+  <div class="app">
+    <aside class="col izq">
+      <div class="nombre">
+        <input id="nombre" placeholder="sin nombre" spellcheck="false">
+        <div class="acc"><button class="boton lleno" id="guardar">guardar</button><button class="boton" id="nueva">nueva</button><button class="boton" id="deshacer" title="⌘Z">↶</button><button class="boton" id="rehacer" title="⇧⌘Z">↷</button></div>
+      </div>
+      <div class="rot">Composiciones</div>
+      <div class="comps" id="comps"></div>
+      <div class="rot">Capas <button id="btn-anadir">+ añadir</button></div>
+      <div class="capas" id="capas"></div>
+      <button class="anadir" id="anadir">+ añadir un elemento</button>
+    </aside>
+
+    <main class="centro">
+      <div class="barra">
+        <div class="seg" id="maneras"><button data-m="tela">en la tela</button><button data-m="detras">detrás del noren</button></div>
+        <span class="grupo-tela"><span class="et">tela</span><span id="telas" style="display:flex;gap:6px"></span>
+          <span class="et">paños</span><div class="seg" id="panos"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button></div></span>
+        <span class="grupo-detras"><span class="et">noren</span><div class="seg" id="frentes"><button data-f="ryu">龍</button><button data-f="mon">emblema</button></div></span>
+        <span class="esp"></span>
+        <button class="boton" id="pausa" title="pausa (espacio)">❚❚</button>
+        <button class="boton" id="copiar" title="copiar el enlace a esta composición">enlace</button>
+        <button class="boton" id="pantalla" title="pantalla completa (F)">⤢</button>
+      </div>
+      <div class="escenario">
+        <div class="marco" id="marco">
+          <canvas id="lienzo" width="1600" height="900"></canvas>
+          <div id="sel"><span class="et" id="sel-et"></span><span class="esq" id="esq"></span></div>
+        </div>
+      </div>
+      <div class="pie">arrastra la capa elegida · <b>rueda</b> tamaño · clic sin mover: la de debajo · <b>A</b> añadir · <b>D</b> duplicar · <b>⌫</b> borrar · <b>[ ]</b> atrás / adelante · <b>flechas</b> mover · <b>espacio</b> pausa · <b>F</b> pantalla completa · <b>⌘Z</b> deshacer</div>
+    </main>
+
+    <aside class="col der" id="der"></aside>
+  </div>
+
+  <dialog id="biblioteca">
+    <div class="bib-cab"><h2>Elementos</h2><input id="buscar" placeholder="buscar: koi, fuego, faroles…" spellcheck="false"><button class="boton" id="cerrar-bib">cerrar</button></div>
+    <div class="bib" id="bib"></div>
+  </dialog>
+
+  <script>
+    import { ELEMENTOS, FOTO } from '../../cronovisor/elementos';
+    import { diseno, aTexto as disenoTexto, alCambiar } from '../../cronovisor/dragon/diseno';
+    import { PRESETS } from '../../cronovisor/dragon/paletas';
+    import { dibujarComposicion, geometria, COMPOSICIONES, TELAS, capaNueva, aTexto, deTexto, type Composicion, type Capa } from '../../cronovisor/noren/plataforma';
+    const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+    const lienzo = $<HTMLCanvasElement>('lienzo'), g = lienzo.getContext('2d')!, W = lienzo.width, H = lienzo.height;
+    const LISTA = ELEMENTOS.filter(e => !e.id.startsWith('noren'));
+    const el = (id: string) => LISTA.find(e => e.id === id);
+    const copia = (c: Composicion): Composicion => JSON.parse(JSON.stringify(c));
+
+    // ── el estado
+    const Q = new URLSearchParams(location.search);
+    let comp: Composicion = (Q.get('c') && deTexto(Q.get('c')!)) || copia(COMPOSICIONES[0]);
+    comp.capas = comp.capas.filter(c => el(c.id));
+    let sel = comp.capas.length ? comp.capas.length - 1 : -1;
+    const historia: string[] = [aTexto(comp)], futuro: string[] = [];
+    const GUARDADAS = 'noren-composiciones';
+    const guardadas = (): Composicion[] => { try { return (JSON.parse(localStorage.getItem(GUARDADAS) ?? '[]') as string[]).map(deTexto).filter(Boolean) as Composicion[]; } catch { return []; } };
+    const ponerGuardadas = (v: Composicion[]) => localStorage.setItem(GUARDADAS, JSON.stringify(v.map(aTexto)));
+
+    // la dirección: la composición y, si lleva el dragón, su diseño (el de /dragon/), para que el enlace lo muestre igual
+    const hayDragon = () => comp.capas.some(c => c.id.startsWith('dragon-'));
+    const direccion = (s = aTexto(comp)) => `${location.pathname}?c=${s}${hayDragon() ? `&dragon=${encodeURIComponent(disenoTexto(diseno()))}` : ''}`;
+    // un cambio terminado: a la historia y a la dirección
+    function fijar(){
+      const s = aTexto(comp);
+      if(s !== historia[historia.length - 1]){ historia.push(s); if(historia.length > 120) historia.shift(); futuro.length = 0; }
+      history.replaceState(null, '', direccion(s));
+      todo();
+    }
+    // si se cambia el dragón en /dragon/ (otra pestaña), aquí cambia solo: la dirección y el panel lo siguen
+    alCambiar(() => { history.replaceState(null, '', direccion()); pintarDer(); minis.forEach((_, id) => { if(id.startsWith('dragon-')) minis.delete(id); }); });
+    function cargar(c: Composicion, nueva = true){
+      comp = copia(c); comp.capas = comp.capas.filter(k => el(k.id));
+      sel = comp.capas.length ? comp.capas.length - 1 : -1;
+      if(nueva) fijar(); else todo();
+    }
+    function deshacer(){ if(historia.length < 2) return; futuro.push(historia.pop()!); const c = deTexto(historia[historia.length - 1]); if(c){ comp = c; sel = Math.min(sel, comp.capas.length - 1); history.replaceState(null, '', direccion(historia[historia.length - 1])); todo(); } }
+    function rehacer(){ const s = futuro.pop(); if(!s) return; historia.push(s); const c = deTexto(s); if(c){ comp = c; sel = Math.min(sel, comp.capas.length - 1); history.replaceState(null, '', direccion(s)); todo(); } }
+
+    // ── miniaturas: cada elemento dibujado una vez en su mejor segundo, de a uno por cuadro libre
+    const minis = new Map<string, HTMLCanvasElement>(), espera: string[] = [], avisar = new Map<string, HTMLCanvasElement[]>();
+    function mini(id: string, destino: HTMLCanvasElement){
+      const m = minis.get(id);
+      if(m){ destino.getContext('2d')!.drawImage(m, 0, 0, destino.width, destino.height); return; }
+      if(!avisar.has(id)){ avisar.set(id, []); espera.push(id); }
+      avisar.get(id)!.push(destino);
+    }
+    function hacerMinis(){
+      let id = espera.shift();
+      // lo que aún carga (las caras) vuelve a la cola y se espera
+      if(id && el(id)?.listo?.() === false){ espera.push(id); setTimeout(hacerMinis, 200); return; }
+      if(id){
+        const c = document.createElement('canvas'); c.width = 384; c.height = 216;
+        const cg = c.getContext('2d')!; cg.fillStyle = '#000'; cg.fillRect(0, 0, 384, 216); cg.lineJoin = 'round'; cg.lineCap = 'round';
+        try { el(id)!.dibujar(cg, 384, 216, FOTO[id] ?? 4); } catch {}
+        minis.set(id, c);
+        for(const d of avisar.get(id) ?? []) d.getContext('2d')!.drawImage(c, 0, 0, d.width, d.height);
+        avisar.delete(id);
+      }
+      setTimeout(hacerMinis, id ? 30 : 200);
+    }
+    hacerMinis();
+
+    // ── la columna izquierda
+    function pintarComps(){
+      const nuestras = guardadas();
+      const fila = (c: Composicion, i: number, mia: boolean) => `<div class="comp${c.nombre === comp.nombre ? ' on' : ''}" data-i="${i}" data-mia="${+mia}"><span>${c.nombre || 'sin nombre'}</span><small>${c.capas.length}</small>${mia ? '<span class="x" title="borrar">×</span>' : ''}</div>`;
+      $('comps').innerHTML = '<div class="sub">para empezar</div>' + COMPOSICIONES.map((c, i) => fila(c, i, false)).join('')
+        + (nuestras.length ? '<div class="sub">guardadas aquí</div>' + nuestras.map((c, i) => fila(c, i, true)).join('') : '');
+      $('comps').querySelectorAll<HTMLElement>('.comp').forEach(d => d.onclick = ev => {
+        const i = +d.dataset.i!, mia = d.dataset.mia === '1';
+        if((ev.target as HTMLElement).classList.contains('x')){ const v = guardadas(); v.splice(i, 1); ponerGuardadas(v); pintarComps(); return; }
+        cargar(mia ? guardadas()[i] : COMPOSICIONES[i]);
+      });
+    }
+    let arrastrada = -1;
+    function pintarCapas(){
+      const cont = $('capas');
+      if(!comp.capas.length){ cont.innerHTML = '<div class="vacio">Todavía no hay capas. Añade un elemento: se pone al frente, y luego lo mueves y lo agrandas sobre el noren.</div>'; return; }
+      // de la del frente (la última) a la del fondo
+      cont.innerHTML = comp.capas.map((c, i) => ({ c, i })).reverse().map(({ c, i }) => {
+        const e = el(c.id)!;
+        return `<div class="capa${i === sel ? ' on' : ''}${c.oculta ? ' oculta' : ''}" draggable="true" data-i="${i}">
+          <span class="asa">⋮⋮</span><canvas width="128" height="72"></canvas>
+          <div style="min-width:0"><div class="n">${e.nombre}</div><div class="g">${c.fondo ? 'con su fondo · ' : ''}${Math.round(c.s*100)} %${c.a < 1 ? ` · ${Math.round(c.a*100)} % opaca` : ''}</div></div>
+          <button class="ojo" title="ocultar / mostrar">${c.oculta ? '◌' : '●'}</button></div>`;
+      }).join('');
+      cont.querySelectorAll<HTMLElement>('.capa').forEach(d => {
+        const i = +d.dataset.i!;
+        mini(comp.capas[i].id, d.querySelector('canvas')!);
+        d.onclick = ev => {
+          if((ev.target as HTMLElement).classList.contains('ojo')){ comp.capas[i].oculta = !comp.capas[i].oculta; fijar(); return; }
+          sel = i; todo();
+        };
+        // arrastrar para cambiar el orden (soltar sobre una fila: queda justo encima de ella, más al frente)
+        d.ondragstart = ev => { arrastrada = i; ev.dataTransfer!.effectAllowed = 'move'; };
+        d.ondragover = ev => { ev.preventDefault(); d.classList.add('sobre'); };
+        d.ondragleave = () => d.classList.remove('sobre');
+        d.ondrop = ev => {
+          ev.preventDefault(); d.classList.remove('sobre');
+          if(arrastrada < 0 || arrastrada === i) return;
+          const [c] = comp.capas.splice(arrastrada, 1), j = comp.capas.indexOf(comp.capas[i > arrastrada ? i - 1 : i]);
+          comp.capas.splice(j + 1, 0, c); sel = j + 1; arrastrada = -1; fijar();
+        };
+      });
+    }
+
+    // ── la barra de arriba
+    $('telas').innerHTML = TELAS.map(t => `<button class="swatch" data-t="${t.id}" title="${t.nombre}" style="background:linear-gradient(${t.fondo[0]}, ${t.fondo[1]})"></button>`).join('');
+    const grupoBotones = (id: string, attr: string, f: (v: string) => void) => $(id).querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => { f(b.dataset[attr]!); fijar(); });
+    grupoBotones('maneras', 'm', v => comp.manera = v as Composicion['manera']);
+    grupoBotones('telas', 't', v => comp.tela = v);
+    grupoBotones('panos', 'n', v => comp.paños = +v);
+    grupoBotones('frentes', 'f', v => comp.frente = v as 'ryu' | 'mon');
+    const marcar = (id: string, attr: string, v: string) => $(id).querySelectorAll<HTMLButtonElement>('button').forEach(b => b.classList.toggle('on', b.dataset[attr] === v));
+    function pintarBarra(){
+      document.body.classList.toggle('tela', comp.manera === 'tela'); document.body.classList.toggle('detras', comp.manera === 'detras');
+      marcar('maneras', 'm', comp.manera); marcar('telas', 't', comp.tela); marcar('panos', 'n', String(comp.paños)); marcar('frentes', 'f', comp.frente);
+      $('pausa').textContent = pausa ? '▶' : '❚❚';
+      ($('deshacer') as HTMLButtonElement).disabled = historia.length < 2; ($('rehacer') as HTMLButtonElement).disabled = !futuro.length;
+      const n = $<HTMLInputElement>('nombre'); if(document.activeElement !== n) n.value = comp.nombre;
+    }
+
+    // ── la columna derecha: la capa elegida
+    type Def = { k: keyof Capa; nombre: string; min: number; max: number; paso: number; ver: (v: number) => string };
+    const CONTROLES: Def[] = [
+      { k: 'x', nombre: 'horizontal', min: -.2, max: 1.2, paso: .005, ver: v => `${Math.round(v*100)} %` },
+      { k: 'y', nombre: 'vertical', min: -.2, max: 1.2, paso: .005, ver: v => `${Math.round(v*100)} %` },
+      { k: 's', nombre: 'tamaño', min: .1, max: 2.5, paso: .01, ver: v => `${Math.round(v*100)} %` },
+      { k: 'a', nombre: 'opacidad', min: 0, max: 1, paso: .01, ver: v => `${Math.round(v*100)} %` },
+      { k: 'v', nombre: 'velocidad', min: 0, max: 3, paso: .05, ver: v => v === 0 ? 'quieta' : `${v.toFixed(2)}×` },
+      { k: 'd', nombre: 'desfase', min: 0, max: 30, paso: .1, ver: v => `${v.toFixed(1)} s` },
+    ];
+    function pintarDer(){
+      const der = $('der'), c = comp.capas[sel];
+      if(!c){
+        der.innerHTML = `<div class="rot">Capa</div><div class="ayuda-der">Elige una capa en la lista o haciendo clic en el noren.<br><br>
+          <b>En la tela</b>: las capas van teñidas en el noren y se mecen con él.<br><b>Detrás del noren</b>: un noren corto cuelga arriba y la composición se ve detrás, a pantalla completa (ahí conviene una capa <b>con su fondo</b> abajo de todo).<br><br>
+          La capa de arriba en la lista es la que va al frente. Arrastra las filas para cambiar el orden.</div>`;
+        return;
+      }
+      const e = el(c.id)!;
+      der.innerHTML = `<div class="prop"><h3>${e.nombre}</h3><div class="gr">${e.grupo ?? ''}</div>
+        ${CONTROLES.map(d => `<div class="ctl"><label>${d.nombre}<output id="o-${String(d.k)}">${d.ver(c[d.k] as number)}</output></label><input type="range" data-k="${String(d.k)}" min="${d.min}" max="${d.max}" step="${d.paso}" value="${c[d.k]}"></div>`).join('')}
+        ${c.id.startsWith('dragon-') ? notaDragon() : ''}
+        <div class="tog"><button class="boton${c.fondo ? ' lleno' : ''}" id="t-fondo">con su fondo</button><button class="boton${c.espejo ? ' lleno' : ''}" id="t-espejo">espejo</button></div>
+        <div class="acciones">
+          <button class="boton" id="a-centrar">centrar</button><button class="boton" id="a-duplicar">duplicar</button>
+          <button class="boton" id="a-frente">⤒ al frente</button><button class="boton" id="a-fondo">⤓ al fondo</button>
+          <button class="boton" id="a-adelante">↑ adelante</button><button class="boton" id="a-atras">↓ atrás</button>
+          <button class="boton" id="a-cambiar">cambiar elemento</button><button class="boton borrar" id="a-borrar">borrar</button>
+        </div></div>`;
+      der.querySelectorAll<HTMLInputElement>('input[type=range]').forEach(r => {
+        const d = CONTROLES.find(d => d.k === r.dataset.k)!;
+        r.oninput = () => { (c as any)[d.k] = +r.value; $('o-' + String(d.k)).textContent = d.ver(+r.value); };
+        r.onchange = () => fijar();
+        r.ondblclick = () => { const base = capaNueva(c.id); (c as any)[d.k] = base[d.k]; fijar(); };
+      });
+      $('t-fondo').onclick = () => { c.fondo = !c.fondo; fijar(); };
+      $('t-espejo').onclick = () => { c.espejo = !c.espejo; fijar(); };
+      $('a-centrar').onclick = () => { c.x = .5; c.y = .5; fijar(); };
+      $('a-duplicar').onclick = duplicar;
+      $('a-frente').onclick = () => mover(comp.capas.length);
+      $('a-fondo').onclick = () => mover(-comp.capas.length);
+      $('a-adelante').onclick = () => mover(1);
+      $('a-atras').onclick = () => mover(-1);
+      $('a-cambiar').onclick = () => abrirBiblioteca(true);
+      $('a-borrar').onclick = borrar;
+    }
+    // el diseño del dragón viene de su módulo: se dice cuál es y se lleva allí para cambiarlo
+    const ALAS: Record<string, string> = { escamas: 'de escamas', dragon: 'de dragón', fuego: 'de fuego', sin: 'sin alas' };
+    function notaDragon(){
+      const d = diseno(), pre = PRESETS.find(p => p.id === d.paleta);
+      const ir = `/dragon/?estilo=6&paleta=${encodeURIComponent(d.paleta)}&cabeza=${d.cabeza}&ojos=${d.ojos}&alas=${d.alas}`;
+      return `<div class="nota-dragon"><div class="et">diseño del dragón</div>
+        <div>${pre ? pre.nombre : 'colores a medida'} · cabeza ${d.cabeza === 'nueva' ? 'nueva' : 'de antes'} · ojos ${d.ojos.toFixed(2)} · alas ${ALAS[d.alas]}</div>
+        <a href="${ir}" target="_blank">cambiarlo en el dragón ↗</a><small>lo que cambies allí aparece aquí solo</small></div>`;
+    }
+    function mover(d: number){
+      if(sel < 0) return;
+      const j = Math.max(0, Math.min(comp.capas.length - 1, sel + d)); if(j === sel) return;
+      const [c] = comp.capas.splice(sel, 1); comp.capas.splice(j, 0, c); sel = j; fijar();
+    }
+    function duplicar(){ const c = comp.capas[sel]; if(!c) return; const n = { ...c, x: Math.min(1, c.x + .04), y: Math.min(1, c.y + .04) }; comp.capas.splice(sel + 1, 0, n); sel++; fijar(); }
+    function borrar(){ if(sel < 0) return; comp.capas.splice(sel, 1); sel = Math.min(sel, comp.capas.length - 1); fijar(); }
+    function todo(){ pintarBarra(); pintarComps(); pintarCapas(); pintarDer(); }
+
+    // ── la biblioteca
+    const dlg = $<HTMLDialogElement>('biblioteca');
+    let cambiando = false;
+    function abrirBiblioteca(cambiar = false){
+      cambiando = cambiar && sel >= 0;
+      ($('buscar') as HTMLInputElement).value = ''; filtrar(); dlg.showModal(); $('buscar').focus();
+    }
+    function filtrar(){
+      const q = ($('buscar') as HTMLInputElement).value.trim().toLowerCase();
+      const vis = LISTA.filter(e => !q || `${e.nombre} ${e.grupo ?? ''} ${e.descripcion}`.toLowerCase().includes(q));
+      const grupos = [...new Set(vis.map(e => e.grupo ?? 'otros'))];
+      $('bib').innerHTML = grupos.map(gr => `<div class="sub">${gr}</div><div class="rejilla">${vis.filter(e => (e.grupo ?? 'otros') === gr).map(e => `<button class="tarjeta" data-id="${e.id}" title="${e.descripcion.replace(/"/g, '&quot;')}"><canvas width="384" height="216"></canvas><span>${e.nombre}</span></button>`).join('')}</div>`).join('')
+        || '<div class="vacio" style="margin:20px 0">Nada con ese nombre.</div>';
+      $('bib').querySelectorAll<HTMLButtonElement>('.tarjeta').forEach(b => {
+        mini(b.dataset.id!, b.querySelector('canvas')!);
+        b.onclick = () => {
+          if(cambiando && comp.capas[sel]) comp.capas[sel].id = b.dataset.id!;
+          else { comp.capas.push(capaNueva(b.dataset.id!)); sel = comp.capas.length - 1; }
+          dlg.close(); fijar();
+        };
+      });
+    }
+    $('buscar').oninput = filtrar;
+    $('cerrar-bib').onclick = () => dlg.close();
+    dlg.onclick = ev => { if(ev.target === dlg) dlg.close(); };
+    $('anadir').onclick = () => abrirBiblioteca(); $('btn-anadir').onclick = () => abrirBiblioteca();
+
+    // ── nombre, guardar, nueva, enlace, pausa, pantalla completa
+    $<HTMLInputElement>('nombre').oninput = ev => { comp.nombre = (ev.target as HTMLInputElement).value; };
+    $<HTMLInputElement>('nombre').onchange = () => fijar();
+    $('guardar').onclick = () => {
+      if(!comp.nombre.trim()) comp.nombre = `Composición ${guardadas().length + 1}`;
+      const v = guardadas(), i = v.findIndex(c => c.nombre === comp.nombre);
+      if(i >= 0) v[i] = copia(comp); else v.push(copia(comp));
+      ponerGuardadas(v); fijar(); $('guardar').textContent = 'guardada'; setTimeout(() => $('guardar').textContent = 'guardar', 1300);
+    };
+    $('nueva').onclick = () => cargar({ nombre: '', manera: comp.manera, tela: comp.tela, paños: comp.paños, frente: comp.frente, capas: [] });
+    $('deshacer').onclick = deshacer; $('rehacer').onclick = rehacer;
+    $('copiar').onclick = async () => { await navigator.clipboard.writeText(location.href); $('copiar').textContent = 'copiado'; setTimeout(() => $('copiar').textContent = 'enlace', 1300); };
+    let pausa = false, tiempo = 0, antes = performance.now();
+    $('pausa').onclick = () => { pausa = !pausa; pintarBarra(); };
+    const pantalla = () => document.fullscreenElement ? document.exitFullscreen() : lienzo.requestFullscreen();
+    $('pantalla').onclick = pantalla;
+
+    // ── el lienzo: elegir, arrastrar, agrandar
+    const caja = (c: Capa) => {
+      const { zona: z } = geometria(comp.manera, W, H);
+      return { x: z.x + (c.x - c.s/2)*z.w, y: z.y + (c.y - c.s/2)*z.h, w: c.s*z.w, h: c.s*z.h, z };
+    };
+    const enLienzo = (ev: PointerEvent | WheelEvent) => { const r = lienzo.getBoundingClientRect(), k = W/r.width; return [(ev.clientX - r.left)*k, (ev.clientY - r.top)*k]; };
+    const dentro = (c: Capa, x: number, y: number) => { const b = caja(c); return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; };
+    let gesto: { modo: 'mover' | 'escalar'; x0: number; y0: number; cx: number; cy: number; s0: number; movido: boolean; d0: number } | null = null;
+    function empezar(ev: PointerEvent, modo: 'mover' | 'escalar'){
+      const c = comp.capas[sel], [x, y] = enLienzo(ev), b = caja(c);
+      const cx = b.x + b.w/2, cy = b.y + b.h/2;
+      gesto = { modo, x0: x, y0: y, cx: c.x, cy: c.y, s0: c.s, movido: false, d0: Math.max(10, Math.hypot(x - cx, y - cy)) };
+      lienzo.setPointerCapture(ev.pointerId);
+    }
+    lienzo.addEventListener('pointerdown', ev => {
+      const [x, y] = enLienzo(ev);
+      // primero la elegida, si el clic cae en ella; si no, la de más al frente que lo contenga
+      if(sel >= 0 && comp.capas[sel] && !comp.capas[sel].oculta && dentro(comp.capas[sel], x, y)){ empezar(ev, 'mover'); return; }
+      for(let i = comp.capas.length - 1; i >= 0; i--) if(!comp.capas[i].oculta && dentro(comp.capas[i], x, y)){ sel = i; todo(); empezar(ev, 'mover'); gesto!.movido = true; return; }
+      sel = -1; todo();
+    });
+    $('esq').addEventListener('pointerdown', ev => { ev.stopPropagation(); if(sel < 0) return; empezar(ev, 'escalar'); });
+    lienzo.addEventListener('pointermove', ev => {
+      const [x, y] = enLienzo(ev);
+      if(!gesto){ lienzo.classList.toggle('mueve', sel >= 0 && !!comp.capas[sel] && dentro(comp.capas[sel], x, y)); return; }
+      const c = comp.capas[sel]; if(!c) return;
+      const z = caja(c).z;
+      if(Math.hypot(x - gesto.x0, y - gesto.y0) > 3) gesto.movido = true;
+      if(gesto.modo === 'mover'){
+        c.x = gesto.cx + (x - gesto.x0)/z.w; c.y = gesto.cy + (y - gesto.y0)/z.h;
+        // imán al centro
+        if(Math.abs(c.x - .5)*z.w < 8) c.x = .5; if(Math.abs(c.y - .5)*z.h < 8) c.y = .5;
+      } else {
+        const cx = z.x + c.x*z.w, cy = z.y + c.y*z.h;
+        c.s = Math.max(.1, Math.min(2.5, gesto.s0*Math.hypot(x - cx, y - cy)/gesto.d0));
+      }
+      pintarDerVivo();
+    });
+    lienzo.addEventListener('pointerup', ev => {
+      if(!gesto) return;
+      const [x, y] = enLienzo(ev), g0 = gesto; gesto = null;
+      if(g0.movido){ fijar(); return; }
+      // un clic sin mover sobre la elegida: la siguiente hacia el fondo que también esté ahí
+      for(let k = 1; k < comp.capas.length; k++){
+        const i = (sel - k + comp.capas.length) % comp.capas.length;
+        if(!comp.capas[i].oculta && dentro(comp.capas[i], x, y)){ sel = i; todo(); return; }
+      }
+    });
+    $('esq').addEventListener('pointermove', ev => lienzo.dispatchEvent(new PointerEvent('pointermove', ev)));
+    $('esq').addEventListener('pointerup', ev => lienzo.dispatchEvent(new PointerEvent('pointerup', ev)));
+    let ruedaFin = 0;
+    lienzo.addEventListener('wheel', ev => {
+      const c = comp.capas[sel]; if(!c) return;
+      ev.preventDefault();
+      c.s = Math.max(.1, Math.min(2.5, c.s*Math.exp(-ev.deltaY*.0015)));
+      pintarDerVivo(); clearTimeout(ruedaFin); ruedaFin = window.setTimeout(fijar, 350);
+    }, { passive: false });
+    // mientras se arrastra, sólo los números de la derecha (sin rehacer el panel)
+    function pintarDerVivo(){
+      const c = comp.capas[sel]; if(!c) return;
+      for(const d of CONTROLES){
+        const o = document.getElementById('o-' + String(d.k)), r = document.querySelector<HTMLInputElement>(`#der input[data-k="${String(d.k)}"]`);
+        if(o) o.textContent = d.ver(c[d.k] as number); if(r) r.value = String(c[d.k]);
+      }
+    }
+
+    // ── el teclado
+    addEventListener('keydown', ev => {
+      const t = ev.target as HTMLElement;
+      if(t.tagName === 'INPUT' && (t as HTMLInputElement).type !== 'range' || dlg.open) return;
+      const meta = ev.metaKey || ev.ctrlKey, c = comp.capas[sel];
+      if(meta && ev.key.toLowerCase() === 'z'){ ev.preventDefault(); ev.shiftKey ? rehacer() : deshacer(); return; }
+      if(meta) return;
+      if(ev.key === 'f' || ev.key === 'F'){ pantalla(); return; }
+      if(ev.key === ' '){ ev.preventDefault(); pausa = !pausa; pintarBarra(); return; }
+      if(ev.key === 'a' || ev.key === 'A'){ ev.preventDefault(); abrirBiblioteca(); return; }
+      if(ev.key === 'Escape'){ sel = -1; todo(); return; }
+      if(!c) return;
+      if(ev.key === 'Backspace' || ev.key === 'Delete'){ ev.preventDefault(); borrar(); return; }
+      if(ev.key === 'd' || ev.key === 'D'){ duplicar(); return; }
+      if(ev.key === ']'){ mover(1); return; }
+      if(ev.key === '['){ mover(-1); return; }
+      const paso = ev.shiftKey ? .05 : .01;
+      const dx = ev.key === 'ArrowLeft' ? -paso : ev.key === 'ArrowRight' ? paso : 0, dy = ev.key === 'ArrowUp' ? -paso : ev.key === 'ArrowDown' ? paso : 0;
+      if(dx || dy){ if(t.tagName === 'INPUT') return; ev.preventDefault(); c.x += dx; c.y += dy; pintarDerVivo(); clearTimeout(ruedaFin); ruedaFin = window.setTimeout(fijar, 400); }
+    });
+
+    // ── el cuadro: la composición, y el marco de la capa elegida encima (en píxeles de la página)
+    const marco = $('sel'), selEt = $('sel-et');
+    function cuadro(now: number){
+      if(!pausa) tiempo += Math.min(.1, (now - antes)/1000);
+      antes = now;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.shadowBlur = 0; g.filter = 'none';
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      dibujarComposicion(g, W, H, tiempo, comp);
+      const c = comp.capas[sel];
+      if(c && !document.fullscreenElement){
+        const b = caja(c), k = lienzo.clientWidth/W;
+        marco.style.display = 'block';
+        marco.style.left = `${b.x*k}px`; marco.style.top = `${b.y*k}px`; marco.style.width = `${b.w*k}px`; marco.style.height = `${b.h*k}px`;
+        selEt.textContent = el(c.id)!.nombre;
+      } else marco.style.display = 'none';
+      requestAnimationFrame(cuadro);
+    }
+    history.replaceState(null, '', direccion(historia[0]));
+    todo(); requestAnimationFrame(cuadro);
+  </script>
+</body>
+</html>

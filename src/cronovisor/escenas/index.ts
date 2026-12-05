@@ -8,40 +8,12 @@
  * queda sólo lo que el elemento tiene encima (las grullas sin su cielo, el Fuji sin su cielo, los pétalos sin su negro),
  * y se puede poner sobre otro. Los elementos no se tocan: siguen dibujándose solos igual en /mesa/elementos/.
  */
-import { ELEMENTOS, type Elemento } from '../elementos';
 import { DragonPlano } from '../dragon/dragon2d';
+import { norenVivo, norenDetras, capaNueva } from '../noren/plataforma';
 
 export interface Escena { id: string; nombre: string; descripcion: string; dura: number; dibujar(g: CanvasRenderingContext2D, w: number, h: number, t: number): void }
 
-const E = (id: string) => { const e = ELEMENTOS.find(e => e.id === id); if(!e) throw new Error('sin elemento ' + id); return e; };
-
-// el contexto sin los fondos a pantalla completa (ver arriba); todo lo demás pasa tal cual al contexto de verdad
-function sinFondo(ctx: CanvasRenderingContext2D, w: number, h: number): CanvasRenderingContext2D {
-  const cubre = (x: number, y: number, a: number, b: number) => x <= 1 && y <= 1 && x + a >= w - 1 && y + b >= h - 1;
-  return new Proxy(ctx, {
-    get(t, k){
-      if(k === 'fillRect') return (x: number, y: number, a: number, b: number) => { if(!cubre(x, y, a, b)) t.fillRect(x, y, a, b); };
-      if(k === 'clearRect') return (x: number, y: number, a: number, b: number) => { if(!cubre(x, y, a, b)) t.clearRect(x, y, a, b); };
-      const v = Reflect.get(t, k);
-      return typeof v === 'function' ? v.bind(t) : v;
-    },
-    set(t, k, v){ return Reflect.set(t, k, v); },
-  });
-}
-
-type Opciones = { fondo?: boolean; x?: number; y?: number; s?: number; alfa?: number; t?: number };
-// dibuja un elemento como capa: con o sin su fondo, corrido y escalado (en fracciones del lienzo), con su propio reloj
-function capa(g: CanvasRenderingContext2D, id: string, w: number, h: number, t: number, o: Opciones = {}){
-  const e: Elemento = E(id);
-  g.save();
-  g.translate((o.x ?? 0)*w, (o.y ?? 0)*h); if(o.s) g.scale(o.s, o.s);
-  if(o.alfa !== undefined) g.globalAlpha = o.alfa;
-  g.lineJoin = 'round'; g.lineCap = 'round';
-  e.dibujar(o.fondo === false ? sinFondo(g, w, h) : g, w, h, o.t ?? t);
-  g.restore();
-}
-// un velo negro sobre lo ya dibujado (para que un fondo quede atrás)
-const velo = (g: CanvasRenderingContext2D, w: number, h: number, a: number) => { g.save(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgba(0,0,0,${a})`; g.fillRect(0, 0, w, h); g.restore(); };
+import { E, sinFondo, capa, velo } from './capas';
 
 // el dragón (el pez, el 8) para la escena del mar: uno por tamaño de lienzo
 const dragones = new Map<string, DragonPlano>();
@@ -137,3 +109,20 @@ export function funcion(g: CanvasRenderingContext2D, w: number, h: number, t: nu
   }
   return { escena: ESCENAS[i], local };
 }
+
+// ── El noren como plataforma (Eze, 2026-12-04): los dos prototipos, también aquí como escenas; la página propia, con
+// todas las opciones, es /mesa/noren/ (src/cronovisor/noren/plataforma.ts)
+export const NOREN_ESCENAS: Escena[] = [
+  { id: 'noren-koi', nombre: 'Noren vivo · koi', dura: 24,
+    descripcion: 'El noren como tela viva: los koi nadan con su tinta teñidos en la tela, que se mece con la brisa.',
+    dibujar(g, w, h, t){ norenVivo(g, w, h, t, { ids: ['koi-estanque'] }); } },
+  { id: 'noren-enso', nombre: 'Noren vivo · ensō', dura: 13,
+    descripcion: 'El pincel escribe el ensō sobre la tela del noren, que se ondula con el trazo; luego se deshace en polvo de oro.',
+    dibujar(g, w, h, t){ norenVivo(g, w, h, t, { ids: ['enso'] }); } },
+  { id: 'noren-sakura', nombre: 'Noren vivo · sakura', dura: 24,
+    descripcion: 'Pétalos de cerezo cayendo por la tela del noren.',
+    dibujar(g, w, h, t){ norenVivo(g, w, h, t, { ids: ['sakura'] }); } },
+  { id: 'noren-detras', nombre: 'Detrás del noren', dura: 26,
+    descripcion: 'Un noren corto colgado arriba, como en la puerta de un local, y detrás el torii sobre el agua con grullas entre nubes doradas.',
+    dibujar(g, w, h, t){ norenDetras(g, w, h, t, [capaNueva('torii-agua', { fondo: true }), capaNueva('tsuru-nubes', { s: .42, x: .72, y: .3 })]); } },
+];

@@ -146,6 +146,7 @@ import Layout from '../layouts/Layout.astro';
       .sky-mark.tanu i { width: 34px; height: 13px; transform: rotate(-8deg); }
       .sky-mark.dragon { color: #ffb347; } /* the dragon: a guide to follow, not a link */
       .sky-mark.dragon i { width: 30px; height: 11px; transform: rotate(6deg); }
+      .sky-mark.dragon.alado { color: #ff7a52; } /* the winged dragon: vermilion */
       .sky-mark.xib i { width: 10px; height: 10px; border-radius: 50%; transform: none; background: currentColor; border: none; box-shadow: 0 0 10px currentColor; }
       body.focus #xib-panel, body.aboard #xib-panel { opacity: 0; pointer-events: none; }
       /* crossing into another galaxy: everything goes to light */
@@ -663,7 +664,7 @@ import Layout from '../layouts/Layout.astro';
     import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
     import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
     import { Tanu, type Leg } from '../cronovisor/tanu/tanu';
-    import { Dragon } from '../cronovisor/dragon/dragon3d';
+    import { Dragon, PALETAS3D } from '../cronovisor/dragon/dragon3d';
 
     const COLORS = ['#ff3f3f','#ff9f1c','#6ef9f5','#b8f75b','#c77dff','#ff6eb4','#38bdf8','#ffd166'];
     const NOTES =  [392, 440, 523, 587, 659, 349, 466, 311];
@@ -1203,6 +1204,9 @@ import Layout from '../layouts/Layout.astro';
     // the dragon (Eze, 2026-11-24): the oriental dragon designed for a restaurant's table, flying free in this galaxy
     // now and then, high over the barrios, chasing its pearl, in 3D (src/cronovisor/dragon/dragon3d.ts)
     let dragon: Dragon | null = null;
+    // and a second one (Eze, 2026-12-04): the same body with bat-like dragon wings, in the flat dragon's "bermellón y oro"
+    // palette, on the same round half a lap behind and a little higher, so the two never fly through each other
+    let dragonAlado: Dragon | null = null, dragonAladoMark: HTMLElement | null = null;
     let tanuNear = false; // she's on screen and close: the universe draws at full rate so her swim stays smooth
     let dragonMark: HTMLElement | null = null;
     let tanu: Tanu | null = null, tanuFollow = false, tanuMark: HTMLElement | null = null, tanuFlight: unknown = null; // tanuFollow: the camera rides along with her
@@ -1341,6 +1345,14 @@ import Layout from '../layouts/Layout.astro';
       dragonMark.innerHTML = '<i></i><b>➤</b><span>the dragon</span>';
       $('sky-marks').append(dragonMark);
       if(import.meta.env.DEV) (window as any).__dragon = dragon;
+      dragonAlado = new Dragon({ spots: () => [...monthSpots.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1).map(e => e[1]), radius: () => galaxyR, reduced },
+        { paleta: PALETAS3D.seis, alas: true, seis: true, desfase: .5, alto: 14 });
+      scene.add(dragonAlado.mesh);
+      dragonAladoMark = document.createElement('div');
+      dragonAladoMark.className = 'sky-mark dragon alado';
+      dragonAladoMark.innerHTML = '<i></i><b>➤</b><span>the winged dragon</span>';
+      $('sky-marks').append(dragonAladoMark);
+      if(import.meta.env.DEV) (window as any).__dragonAlado = dragonAlado;
     }
     function buildTanu(){
       buildDragon();
@@ -3691,7 +3703,7 @@ import Layout from '../layouts/Layout.astro';
     // fewer frames when the picture is still, so the machine can rest.
     function frameBudget(now: number){
       if(!focusedWindow) return follow || crew.size || skyMoving ? 1000/30 : 1000/10; // another window has the focus: barely tick, unless flying with someone
-      const moving = flight || boarded || delivering || impactAt || (pilot && !pilot.selecting && focused < 0) || now-lastInput < 1200 || skyMoving || (tanuNear && !pilot?.selecting) || !!dragon?.onScreen;
+      const moving = flight || boarded || delivering || impactAt || (pilot && !pilot.selecting && focused < 0) || now-lastInput < 1200 || skyMoving || (tanuNear && !pilot?.selecting) || !!dragon?.onScreen || !!dragonAlado?.onScreen;
       if(moving) return 1000/60;
       if(focused >= 0 || pilot?.selecting) return 1000/24;           // a piece on screen, or the universe paused
       if(now-Math.max(lastInput, lastMove) > 20000) return 1000/30;                      // nobody around: the slow auto-rotate is enough at 30
@@ -3746,6 +3758,12 @@ import Layout from '../layouts/Layout.astro';
       flightEnergy = Math.max(flightEnergy, updateBalloon(now, dt));
       if(import.meta.env.DEV && DEV_Q?.has('video') && balloon) balloon.group.visible = false; // dev: recording a video, the balloon (glued to the camera) stays out of the shot
       if(dragon) dragon.update(frozen ? 0 : dt, camera, renderer.domElement.width, renderer.domElement.height, Math.max(calm, crossFade, arriveFade));
+      if(dragonAlado) dragonAlado.update(frozen ? 0 : dt, camera, renderer.domElement.width, renderer.domElement.height, Math.max(calm, crossFade, arriveFade));
+      if(dragonAlado && dragonAladoMark){
+        const head = dragonAlado.spine[0];
+        dragonAladoMark.hidden = !dragonAlado.flying || camera.position.distanceTo(head) < 60;
+        if(!dragonAladoMark.hidden) placeMark(dragonAladoMark, head, window.innerWidth, window.innerHeight);
+      }
       if(dragon && dragonMark){
         const head = dragon.spine[0];
         dragonMark.hidden = !dragon.flying || camera.position.distanceTo(head) < 60;

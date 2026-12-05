@@ -37,6 +37,44 @@ import Cabecera from '../components/CabeceraMesa.astro';
     #caras { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 2; pointer-events: none; display: none; background: #000; }
     body.modo-caras #caras { display: block; }
     /* el dragón plano (6): su propio canvas 2D, el de WebGL se oculta */
+    /* el configurador de color (C), sólo con el dragón plano */
+    #btn-color { display: none; width: auto !important; padding: 0 10px; margin-left: 8px; letter-spacing: .08em; }
+    body.modo-plano #btn-color { display: block; }
+    body.color-abierto #btn-color { border-color: #e8b04a; color: #e8b04a; }
+    #color { position: fixed; right: 12px; top: 50px; bottom: 12px; width: 280px; overflow-y: auto; z-index: 4; display: none;
+      background: rgba(8,7,6,.92); border: 1px solid #2f2924; padding: 14px 14px 16px; color: #b8b0a6; transition: opacity .4s; }
+    body.modo-plano.color-abierto #color { display: block; }
+    /* con el panel abierto, el dragón se dibuja en lo que queda a la izquierda: que nada quede tapado mientras se elige */
+    body.modo-plano.color-abierto #stage { right: 306px; top: 40px; }
+    body.clean #color { opacity: 0; pointer-events: none; }
+    #color h3 { margin: 0 0 10px; font: italic 300 24px/1 Georgia, serif; color: #f0ede8; display: flex; justify-content: space-between; align-items: baseline; }
+    #color h3 button { font: 16px ui-monospace, monospace; background: none; border: 0; color: #888; cursor: pointer; }
+    #color h4 { font: 10px ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: #6f685f; margin: 16px 0 8px; }
+    #presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    #presets button { font: 10.5px/1.25 ui-monospace, monospace; text-align: left; background: #000; color: #b8b0a6; border: 1px solid #2f2924; padding: 5px 6px 6px; cursor: pointer; }
+    #presets button:hover { border-color: #6f685f; }
+    #presets button.on { border-color: #e8b04a; color: #f0ede8; }
+    #presets button i { display: flex; height: 9px; margin-bottom: 5px; }
+    #presets button i s { flex: 1; }
+    .campo { display: grid; grid-template-columns: 34px 1fr 62px; gap: 8px; align-items: center; margin: 5px 0; }
+    .campo input[type=color] { width: 34px; height: 24px; padding: 0; border: 1px solid #3a332d; background: none; cursor: pointer; }
+    .campo b { color: #ddd5ca; font-weight: 400; display: block; }
+    .campo small { color: #6f685f; font-size: 10px; line-height: 1.2; display: block; }
+    .campo input[type=text] { width: 62px; box-sizing: border-box; font: 11px ui-monospace, monospace; background: #000; color: #b8b0a6; border: 1px solid #2f2924; padding: 3px 4px; }
+    .acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+    .acciones button { font: 11px ui-monospace, monospace; background: #000; color: #b8b0a6; border: 1px solid #3a332d; padding: 6px 9px; cursor: pointer; }
+    .acciones button:hover { border-color: #e8b04a; color: #f0ede8; }
+    .acciones button.on { border-color: #e8b04a; background: #e8b04a; color: #0b0908; }
+    #alas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    #alas button { font: 11px ui-monospace, monospace; background: #000; color: #b8b0a6; border: 1px solid #2f2924; padding: 6px; cursor: pointer; }
+    #alas button.on { border-color: #e8b04a; color: #f0ede8; }
+    #cabezas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    #cabezas button { font: 11px ui-monospace, monospace; background: #000; color: #b8b0a6; border: 1px solid #2f2924; padding: 6px; cursor: pointer; }
+    #cabezas button.on { border-color: #e8b04a; color: #f0ede8; }
+    .deslizador { display: grid; grid-template-columns: 40px 1fr 36px; gap: 8px; align-items: center; margin-top: 10px; color: #ddd5ca; }
+    .deslizador input { width: 100%; accent-color: #e8b04a; }
+    .deslizador span { color: #8d857b; text-align: right; }
+    #color-msg { min-height: 1.3em; margin-top: 8px; color: #e8b04a; }
     #plano { display: none; }
     body.modo-plano #plano { display: block; }
     body.modo-plano #c { visibility: hidden; }
@@ -45,19 +83,44 @@ import Cabecera from '../components/CabeceraMesa.astro';
 <body>
   <Cabecera actual="dragon" fija />
   <div id="stage"><canvas id="c" width="1920" height="1080"></canvas><canvas id="plano" width="1920" height="1080"></canvas><canvas id="over" width="1920" height="1080"></canvas></div>
-  <div id="estilos"><button data-e="1" title="chino (long)">1</button><button data-e="2" title="japonés (ryū)">2</button><button data-e="3" title="caras">3</button><button data-e="4" title="caras sobre el cosmos">4</button><button data-e="5" title="chino, visto desde arriba">5</button><button data-e="6" title="plano (2D), desde arriba">6</button><button data-e="7" title="plano con profundidad: sube del fondo">7</button><button data-e="8" title="el pez: sube en una punta, recorre la pantalla, se hunde en la otra">8</button></div>
+  <div id="estilos"><button data-e="1" title="chino (long)">1</button><button data-e="2" title="japonés (ryū)">2</button><button data-e="3" title="caras">3</button><button data-e="4" title="caras sobre el cosmos">4</button><button data-e="5" title="chino, visto desde arriba">5</button><button data-e="6" title="plano (2D), desde arriba">6</button><button data-e="7" title="plano con profundidad: sube del fondo">7</button><button data-e="8" title="el pez: sube en una punta, recorre la pantalla, se hunde en la otra">8</button><button id="btn-color" title="diseño: cabeza y color (C)">diseño</button></div>
+  <div id="color">
+    <h3>Diseño <button id="color-x" title="cerrar (C)">×</button></h3>
+    <div class="acciones" style="margin-top:0"><button id="btn-entero" title="E">ver entero, quieto en el centro</button></div>
+    <h4>Cabeza</h4>
+    <div id="cabezas"><button data-c="nueva">nueva</button><button data-c="antes">antes</button></div>
+    <label class="deslizador">ojos <input id="ojos" type="range" min="0.8" max="2.2" step="0.05"><span id="ojos-v"></span></label>
+    <h4>Alas</h4>
+    <div id="alas"><button data-a="escamas">de escamas</button><button data-a="dragon">de dragón</button><button data-a="fuego">de fuego</button><button data-a="sin">sin alas</button></div>
+    <h4>Color · propuestas</h4>
+    <div id="presets"></div>
+    <h4>Color · a mano</h4>
+    <div id="campos"></div>
+    <div class="acciones"><button id="color-azar">al azar</button><button id="color-orig">original</button><button id="color-link">copiar enlace</button></div>
+    <div id="color-msg"></div>
+  </div>
   <iframe id="caras" title="caras" tabindex="-1"></iframe>
   <div id="ui">
-    <b>espacio</b> pausa (<b>← →</b> cuadro a cuadro) · <b>1</b> <b>2</b> <b>3</b> <b>4</b> <b>5</b> <b>6</b> <b>7</b> <b>8</b> dragón chino / japonés / caras / caras sobre el cosmos / chino desde arriba / plano / plano desde el fondo / el pez · <b>O</b> contorno de la mesa · <b>P</b> platos de prueba · <b>G</b> grabar un bucle (.webm) · <b>H</b> ocultar esto · <b>F</b> pantalla completa
+    <b>espacio</b> pausa (<b>← →</b> cuadro a cuadro) · <b>1</b> <b>2</b> <b>3</b> <b>4</b> <b>5</b> <b>6</b> <b>7</b> <b>8</b> dragón chino / japonés / caras / caras sobre el cosmos / chino desde arriba / plano / plano desde el fondo / el pez · <b>O</b> contorno de la mesa · <b>P</b> platos de prueba · <b>G</b> grabar un bucle (.webm) · <b>C</b> diseño (plano) · <b>E</b> verlo entero · <b>H</b> ocultar esto · <b>F</b> pantalla completa
     <div id="msg"></div>
   </div>
   <script>
     import * as THREE from 'three';
     import { DragonCuerpo, LARGO, type Estilo } from '../cronovisor/dragon/dragon3d';
     import { DragonPlano } from '../cronovisor/dragon/dragon2d';
+    import { CLAVES, PRESETS, aplicar, paletaActual, aTexto, deTexto } from '../cronovisor/dragon/paletas';
+    import { guardado as disenoGuardado, guardar as guardarDiseno } from '../cronovisor/dragon/diseno';
     THREE.ColorManagement.enabled = false; // como el Cronovisor: los mismos colores
 
     const Q = new URLSearchParams(location.search);
+    // la cabeza del dragón plano (ver ponerCabeza, en el panel de diseño)
+    // el diseño: el de la dirección; si no trae ninguno, el último que se dejó aquí (dragon/diseno.ts: lo usan también el
+    // noren y los elementos)
+    const previo = ['paleta', 'cabeza', 'ojos', 'alas'].some(k => Q.has(k)) ? null : disenoGuardado();
+    const cab = { forma: (previo ? previo.cabeza : Q.get('cabeza') === 'antes' ? 'antes' : 'nueva') as 'nueva' | 'antes', ojos: previo ? previo.ojos : Number(Q.get('ojos')) || 0,
+      alas: (previo ? previo.alas : ['dragon', 'fuego', 'sin'].includes(Q.get('alas') ?? '') ? Q.get('alas') : 'escamas') as 'escamas' | 'dragon' | 'fuego' | 'sin' };
+    if(!cab.ojos) cab.ojos = cab.forma === 'antes' ? 1 : 1.35;
+    const recordar = () => guardarDiseno({ paleta: aTexto(paletaActual()), cabeza: cab.forma, ojos: cab.ojos, alas: cab.alas });
     const [MESA_W, MESA_H] = (Q.get('mesa') || '180x90').split('x').map(Number);
     // la pasada: 14 s, o la de `?seg=`; el plano desde el fondo (7) tiene una coreografía más larga: 26 s
     const SEG = Number(Q.get('seg')) || 0;
@@ -151,7 +214,18 @@ import Cabecera from '../components/CabeceraMesa.astro';
     // 6: el dragón plano, dibujado en 2D en su propio canvas (se arma la primera vez)
     const planoCv = document.getElementById('plano') as HTMLCanvasElement, pctx = planoCv.getContext('2d')!;
     let plano: DragonPlano | null = null;
+    // la barra de arriba: las piezas elegidas (data-estilo) cambian de variante aquí mismo, sin recargar, y se marcan;
+    // "Dragón" queda marcado con cualquier otra variante
+    const navElegidas = document.querySelectorAll<HTMLAnchorElement>('.cabecera a[data-estilo]');
+    const navDragon = document.querySelector<HTMLAnchorElement>('.cabecera a[href^="/dragon/"]:not([data-estilo])');
+    navElegidas.forEach(a => a.addEventListener('click', ev => { ev.preventDefault(); elegir(a.dataset.estilo!); }));
+    function marcarNav(n: string){
+      let alguna = false;
+      navElegidas.forEach(a => { const on = a.dataset.estilo === n; a.classList.toggle('on', on); alguna ||= on; });
+      navDragon?.classList.toggle('on', !alguna);
+    }
     function elegir(n: string){
+      marcarNav(n);
       modoCaras = n === '3' || n === '4';
       document.body.classList.toggle('modo-caras', modoCaras);
       modoPlano = n === '6' || n === '7' || n === '8';
@@ -160,7 +234,8 @@ import Cabecera from '../components/CabeceraMesa.astro';
       if((window as any).__mesa) (window as any).__mesa.PERIODO = PERIODO;
       if(modoPlano){
         plano = n === '7' ? (hondo ??= new DragonPlano(mesa.w, mesa.h, undefined, true)) : n === '8' ? (pez ??= new DragonPlano(mesa.w, mesa.h, mesa.w*.7, 'pez')) : (llano ??= new DragonPlano(mesa.w, mesa.h));
-        document.querySelectorAll<HTMLButtonElement>('#estilos button').forEach(b => b.classList.toggle('on', b.dataset.e === n));
+        plano.cabezaForma = cab.forma; plano.ojos = cab.ojos; plano.alaForma = cab.alas;
+        document.querySelectorAll<HTMLButtonElement>('#estilos button[data-e]').forEach(b => b.classList.toggle('on', b.dataset.e === n));
         const u = new URL(location.href); u.searchParams.set('estilo', n); history.replaceState(null, '', u);
         return;
       }
@@ -168,7 +243,7 @@ import Cabecera from '../components/CabeceraMesa.astro';
         // 3 las caras sobre negro, 4 sobre el cosmos (/caras/?cosmos); se carga al elegirla
         const src = n === '4' ? '/caras/?cosmos' : '/caras/';
         if(caras.getAttribute('src') !== src) caras.src = src;
-        document.querySelectorAll<HTMLButtonElement>('#estilos button').forEach(b => b.classList.toggle('on', b.dataset.e === n));
+        document.querySelectorAll<HTMLButtonElement>('#estilos button[data-e]').forEach(b => b.classList.toggle('on', b.dataset.e === n));
         const u = new URL(location.href); u.searchParams.set('estilo', n); history.replaceState(null, '', u);
         return;
       }
@@ -177,22 +252,155 @@ import Cabecera from '../components/CabeceraMesa.astro';
       dragon = hechos[e] ??= new DragonCuerpo(e);
       V = e === 'cenital' ? (vistas.arriba ??= montarVista(true)) : (vistas.tres ??= montarVista(false));
       scene.add(dragon.mesh);
-      document.querySelectorAll<HTMLButtonElement>('#estilos button').forEach(b => b.classList.toggle('on', b.dataset.e === n));
+      document.querySelectorAll<HTMLButtonElement>('#estilos button[data-e]').forEach(b => b.classList.toggle('on', b.dataset.e === n));
       const u = new URL(location.href); u.searchParams.set('estilo', n); history.replaceState(null, '', u);
       if((window as any).__mesa) (window as any).__mesa.dragon = dragon;
     }
     elegir(ESTILO[Q.get('estilo') ?? ''] || ['3', '4', '6', '7', '8'].includes(Q.get('estilo') ?? '') ? Q.get('estilo')! : '1');
-    document.querySelectorAll<HTMLButtonElement>('#estilos button').forEach(b => b.addEventListener('click', () => elegir(b.dataset.e!)));
+    document.querySelectorAll<HTMLButtonElement>('#estilos button[data-e]').forEach(b => b.addEventListener('click', () => elegir(b.dataset.e!)));   // [data-e]: no el botón de color
+
+    // ── el configurador de color (Eze, 2026-12-04, para mostrarle otras posibilidades al cliente): propuestas hechas y los
+    // nueve colores a mano; cambia la paleta del dragón plano en vivo (paletas.ts). Queda en la dirección (?paleta=), así
+    // el enlace copiado abre el dragón con esos colores. C lo abre y lo cierra; H lo oculta con el resto
+    const presetsEl = document.getElementById('presets')!, camposEl = document.getElementById('campos')!, colorMsg = document.getElementById('color-msg')!;
+    for(const pre of PRESETS){
+      const b = document.createElement('button'); b.dataset.id = pre.id;
+      const tira = document.createElement('i');
+      for(const k of ['pata', 'rojoOsc', 'rojo', 'naranja', 'claro', 'oro']){ const t = document.createElement('s'); t.style.background = pre.p[k]; tira.append(t); }
+      b.append(tira, pre.nombre); b.addEventListener('click', () => ponerPaleta(pre.p));
+      presetsEl.append(b);
+    }
+    const entradas: Record<string, { color: HTMLInputElement; texto: HTMLInputElement }> = {};
+    for(const c of CLAVES){
+      const fila = document.createElement('label'); fila.className = 'campo';
+      const color = document.createElement('input'); color.type = 'color';
+      const txt = document.createElement('div'); txt.innerHTML = `<b>${c.nombre}</b><small>${c.papel}</small>`;
+      const texto = document.createElement('input'); texto.type = 'text'; texto.maxLength = 7; texto.spellcheck = false;
+      color.addEventListener('input', () => ponerPaleta({ [c.k]: color.value }));
+      texto.addEventListener('change', () => { const v = texto.value.trim().replace(/^#?/, '#'); if(/^#[0-9a-f]{6}$/i.test(v)) ponerPaleta({ [c.k]: v.toLowerCase() }); else texto.value = paletaActual()[c.k]; });
+      fila.append(color, txt, texto); camposEl.append(fila);
+      entradas[c.k] = { color, texto };
+    }
+    function ponerPaleta(p: Record<string, string>){
+      const a = aplicar(p);
+      for(const c of CLAVES){ entradas[c.k].color.value = a[c.k]; entradas[c.k].texto.value = a[c.k]; }
+      const id = aTexto(a);
+      presetsEl.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+      const u = new URL(location.href);
+      if(id === 'fuego') u.searchParams.delete('paleta'); else u.searchParams.set('paleta', id);
+      history.replaceState(null, '', u);
+      colorMsg.textContent = '';
+      recordar();
+      if(pausa !== null) dibujar(pausa);   // en pausa también se ve el cambio
+    }
+    // la cabeza (Eze, 2026-12-04): la nueva o la de antes, y el tamaño de los ojos; en la dirección (?cabeza=antes, ?ojos=1.6)
+    // y para los tres dragones planos
+    const ojosEl = document.getElementById('ojos') as HTMLInputElement, ojosV = document.getElementById('ojos-v')!;
+    function ponerCabeza(){
+      for(const d of [llano, hondo, pez]) if(d){ d.cabezaForma = cab.forma; d.ojos = cab.ojos; d.alaForma = cab.alas; }
+      document.querySelectorAll<HTMLButtonElement>('#alas button').forEach(b => b.classList.toggle('on', b.dataset.a === cab.alas));
+      ojosEl.value = String(cab.ojos); ojosV.textContent = cab.ojos.toFixed(2);
+      document.querySelectorAll<HTMLButtonElement>('#cabezas button').forEach(b => b.classList.toggle('on', b.dataset.c === cab.forma));
+      const u = new URL(location.href);
+      if(cab.forma === 'nueva') u.searchParams.delete('cabeza'); else u.searchParams.set('cabeza', cab.forma);
+      if(cab.ojos === (cab.forma === 'antes' ? 1 : 1.35)) u.searchParams.delete('ojos'); else u.searchParams.set('ojos', String(cab.ojos));
+      if(cab.alas === 'escamas') u.searchParams.delete('alas'); else u.searchParams.set('alas', cab.alas);
+      history.replaceState(null, '', u);
+      recordar();
+      if(pausa !== null) dibujar(pausa);
+    }
+    document.querySelectorAll<HTMLButtonElement>('#cabezas button').forEach(b => b.addEventListener('click', () => {
+      cab.forma = b.dataset.c as 'nueva' | 'antes'; cab.ojos = cab.forma === 'antes' ? 1 : 1.35; ponerCabeza();
+    }));
+    ojosEl.addEventListener('input', () => { cab.ojos = Number(ojosEl.value); ponerCabeza(); });
+    document.querySelectorAll<HTMLButtonElement>('#alas button').forEach(b => b.addEventListener('click', () => { cab.alas = b.dataset.a as typeof cab.alas; ponerCabeza(); }));
+    // al azar: un tono cualquiera, con la estructura de la original (claro / medio / oscuro / piel muy oscura)
+    const hsl = (h: number, s: number, l: number) => {
+      s /= 100; l /= 100; const f = (n: number) => { const k = (n + h/30) % 12, a = s*Math.min(l, 1 - l); return l - a*Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+      return '#' + [f(0), f(8), f(4)].map(v => Math.round(v*255).toString(16).padStart(2, '0')).join('');
+    };
+    document.getElementById('color-azar')!.addEventListener('click', () => {
+      const h = Math.random()*360, h2 = (h + 20 + Math.random()*40) % 360, acento = (h + 150 + Math.random()*60) % 360;
+      ponerPaleta({ rojo: hsl(h, 72, 52), rojoOsc: hsl(h, 68, 36), naranja: hsl(h2, 85, 62), pata: hsl(h, 60, 20), claro: hsl(h2, 95, 78),
+        oro: hsl(Math.random() < .5 ? 46 : acento, 95, 60), borde: hsl(h2, 100, 95), perla: hsl(h2, 100, 94), fondo: '#000000' });
+    });
+    document.getElementById('color-orig')!.addEventListener('click', () => ponerPaleta(PRESETS[0].p));
+    document.getElementById('color-link')!.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(location.href); colorMsg.textContent = 'enlace copiado: abre el dragón con estos colores'; }
+      catch { colorMsg.textContent = location.href; }
+    });
+    const abrirColor = () => document.body.classList.toggle('color-abierto');
+    document.getElementById('btn-entero')!.addEventListener('click', () => verEntero());
+    document.getElementById('btn-color')!.addEventListener('click', abrirColor);
+    document.getElementById('color-x')!.addEventListener('click', abrirColor);
 
     let contorno = false, platos = false, grabando: { rec: MediaRecorder; desde: number } | null = null;
     const t0 = performance.now();
     // pausa: el reloj se detiene (y sigue desde ahí al reanudar); en pausa, ← → mueven un cuadro (1/30 s)
     let pausa: number | null = null, corrido = 0;
     const reloj = (now: number) => pausa ?? now - t0 - corrido;
+    // la paleta de la dirección (después de `pausa`, que ponerPaleta mira)
+    ponerPaleta(deTexto(Q.get('paleta')) ?? deTexto(previo?.paleta ?? null) ?? PRESETS[0].p);
+    if(Q.has('paleta')) document.body.classList.add('color-abierto');
+    ponerCabeza();
+    // ── ver entero (Eze, 2026-12-04: "verlo estático, que salga entero: las alas salen cortadas"). La mesa es más baja que
+    // la envergadura, así que en la pasada las alas se cortan. Aquí se busca el momento de la pasada en que el dragón está
+    // más centrado (dibujándolo chico fuera de pantalla y midiendo lo que ocupa) y se lo achica para que quepa en el
+    // cuadro con margen. Se recalcula si cambia la cabeza, las alas o la variante (`clave`).
+    let entero = false;
+    const medidor = document.createElement('canvas'), mctx = medidor.getContext('2d', { willReadFrequently: true })!;
+    let enteroCache: { clave: string; u: number; s: number; x: number; y: number } | null = null;
+    function medir(d: DragonPlano, u: number, t: number){
+      const k = .2, ox = mesa.w, oy = mesa.h*1.5;   // de -1 a 2 anchos de mesa, de -1,5 a 2,5 altos
+      medidor.width = Math.round(mesa.w*3*k); medidor.height = Math.round(mesa.h*4*k);
+      mctx.setTransform(k, 0, 0, k, ox*k, oy*k); d.draw(mctx, u, t);
+      const px = mctx.getImageData(0, 0, medidor.width, medidor.height).data, w = medidor.width;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for(let i = 3; i < px.length; i += 4) if(px[i] > 40){ const p = (i - 3)/4, x = p % w, y = (p - x)/w; if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }
+      if(x0 === Infinity) return null;
+      return { x0: x0/k - ox, y0: y0/k - oy, x1: (x1 + 1)/k - ox, y1: (y1 + 1)/k - oy };   // en coordenadas de la mesa
+    }
+    function poseEntera(d: DragonPlano){
+      const clave = [plano === llano ? 6 : plano === hondo ? 7 : 8, cab.forma, cab.ojos, cab.alas].join('|');
+      if(enteroCache?.clave === clave) return enteroCache;
+      const t0 = 3.3;   // un instante fijo del reloj para medir (la forma cambia poco con el tiempo)
+      let mejor: { u: number; c: NonNullable<ReturnType<typeof medir>>; err: number } | null = null;
+      for(let u = .2; u <= .8; u += .02){
+        const c = medir(d, u, t0); if(!c) continue;
+        const err = Math.abs((c.x0 + c.x1)/2 - mesa.w/2) + Math.abs((c.y0 + c.y1)/2 - mesa.h/2)*.5;
+        if(!mejor || err < mejor.err) mejor = { u, c, err };
+      }
+      if(!mejor) return enteroCache = { clave, u: .5, s: 1, x: mesa.x, y: mesa.y };
+      const { c } = mejor, bw = c.x1 - c.x0, bh = c.y1 - c.y0;
+      const s = Math.min(W*.86/bw, H*.8/bh);   // (con el panel abierto el canvas entero se achica a su izquierda: cabe igual)
+      // el centro de lo medido, al centro del cuadro
+      const x = W/2 - (c.x0 + bw/2)*s, y = H/2 - (c.y0 + bh/2)*s;
+      return enteroCache = { clave, u: mejor.u, s, x, y };
+    }
+    function verEntero(v = !entero){
+      entero = v;
+      document.body.classList.toggle('entero', entero);
+      document.getElementById('btn-entero')?.classList.toggle('on', entero);
+      const u = new URL(location.href); if(entero) u.searchParams.set('entero', '1'); else u.searchParams.delete('entero'); history.replaceState(null, '', u);
+      if(pausa !== null) dibujar(pausa);
+    }
+    // ?entero=1 en la dirección: después de declarar `entero` y lo suyo (llamarlo antes rompía la página al cargar)
+    if(Q.get('entero') === '1') verEntero(true);
+
     function dibujar(t: number){
       const u = (t % PERIODO)/PERIODO;
+      if(modoPlano && plano && entero){
+        // entero: quieto en el medio, achicado lo justo para que entre todo (alas y cola); sigue vivo (llamas, aleteo, la
+        // onda del cuerpo) salvo en pausa
+        const e = poseEntera(plano);
+        pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.fillStyle = paletaActual().fondo; pctx.fillRect(0, 0, W, H);
+        pctx.setTransform(e.s, 0, 0, e.s, e.x, e.y);
+        plano.draw(pctx, e.u, t/1000);
+        pctx.setTransform(1, 0, 0, 1, 0, 0);
+        return;
+      }
       if(modoPlano && plano){
-        pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.fillStyle = '#000'; pctx.fillRect(0, 0, W, H);
+        pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.fillStyle = paletaActual().fondo; pctx.fillRect(0, 0, W, H);
         pctx.save(); pctx.beginPath(); pctx.rect(mesa.x, mesa.y, mesa.w, mesa.h); pctx.clip(); pctx.translate(mesa.x, mesa.y);
         plano.draw(pctx, u, t/1000);
         pctx.restore();
@@ -247,7 +455,10 @@ import Cabecera from '../components/CabeceraMesa.astro';
       msg.textContent = `grabando una pasada (${PERIODO/1000} s)…`;
     }
     addEventListener('keydown', e => {
+      if((e.target as HTMLElement).closest?.('#color input')) return;   // escribiendo un color
       const key = e.key.toLowerCase();
+      if(key === 'c' && modoPlano){ abrirColor(); return; }
+      if(key === 'e' && modoPlano){ verEntero(); return; }
       if(key === '1' || key === '2' || key === '3' || key === '4' || key === '5' || key === '6' || key === '7' || key === '8'){ elegir(key); return; }
       if(key === 'h'){ document.body.classList.toggle('clean'); caras.contentDocument?.body.classList.toggle('clean', document.body.classList.contains('clean')); return; }
       if(key === 'f'){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); return; }
