@@ -227,14 +227,33 @@ export function addText(texto, fecha, root = PUBLIC_ROOT) {
   });
 }
 
+// The VPS has no working IPv6 and the network blips now and then ("fetch failed"
+// once, 2026-11-23): retry a few times with a timeout, and keep the real cause.
+async function retrying(what, fn) {
+  let last;
+  for (let i = 0; i < 3; i++) {
+    try { return await fn(AbortSignal.timeout(20000)); }
+    catch (e) {
+      last = e;
+      console.error(`[telegram] ${what} try ${i + 1}:`, e.message, e.cause?.code || e.cause?.message || '');
+      if (i < 2) await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+    }
+  }
+  throw last;
+}
+
 async function telegramFile(fileId) {
   if (!TELEGRAM_TOKEN) throw new Error('TELEGRAM_TOKEN is not set');
-  const r = await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/getFile?file_id=${encodeURIComponent(fileId)}`);
-  const j = await r.json();
+  const j = await retrying('getFile', async (signal) => {
+    const r = await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/getFile?file_id=${encodeURIComponent(fileId)}`, { signal });
+    return r.json();
+  });
   if (!j.ok) throw new Error('telegram getFile failed');
-  const f = await fetch(`https://api.telegram.org/file/bot${TELEGRAM_TOKEN}/${j.result.file_path}`);
-  if (!f.ok) throw new Error('telegram download failed');
-  return Buffer.from(await f.arrayBuffer());
+  return retrying('download', async (signal) => {
+    const f = await fetch(`https://api.telegram.org/file/bot${TELEGRAM_TOKEN}/${j.result.file_path}`, { signal });
+    if (!f.ok) throw new Error('telegram download failed');
+    return Buffer.from(await f.arrayBuffer());
+  });
 }
 
 const SITE = 'https://ezeangeloni.xyz/';
