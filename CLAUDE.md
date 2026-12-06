@@ -340,6 +340,16 @@ loop and the frame-by-frame video are exact; the table is empty at both ends of 
 (`body.modo-plano` hides the WebGL one; G records it; its hiding rule must out-weigh `#stage canvas`, hence
 `#stage #plano`: before 2026-12-06 it never hid, and after a flat variant its last frame stayed frozen over the 3D
 ones, which seemed not to load). ~0.5 ms a frame.
+**The /dragon/ interface, redone** (2026-12-06, Eze: keep only 6 and 3; the `diseño` button among the numbers was bad
+UX): a bottom bar (`#barra`) with only **Dragón** (6) and **Caras** (3), a `?` for the keys (`#ayuda`, instead of the
+long help line over everything), `▶ presentar` (interface out + fullscreen; leaving fullscreen brings it back), and
+the pause state. The design is part of the flat dragon: a panel fixed on the right (`#color`), always open with a flat
+variant, in tabs **Colores** (the proposals; the nine colours by hand folded in a `details`) · **Alas** · **Cabeza**
+(the last tab remembered, `dragon-pestana`), and at its foot the view (en movimiento / entero, E) and «copiar enlace»;
+C or `plegar` folds it (`panel-cerrado`; a `diseño ‹` button in the bar opens it again). The stage leaves the top and
+bottom bars and the panel free (`body:not(.clean)`); H or presentar give it the whole screen. Without `?estilo` it
+opens the flat dragon. 1, 2, 5, 7 and 8 are off the bar and the keyboard but still open by address, from the archive
+on /leo/ (then the bar shows "Archivo · …"). `mesa-usb.mjs` hides the new interface and sets `clean`.
 **Colour configurator** (2026-12-04, Eze: to show the client other colour possibilities for the 6): on /dragon/ with a
 flat dragon (6, 7, 8), the `color` button or C opens `#color`: ten proposals (`PRESETS` in
 `src/cronovisor/dragon/paletas.ts`: fuego (the original, exact), brasas, bermellón y oro, oro imperial, laca negra y oro,

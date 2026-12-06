@@ -24,8 +24,9 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage();
 await page.evaluateOnNewDocument(() => {
   const css = document.createElement('style');
-  css.textContent = '#ui,#estilos,.cabecera,astro-dev-toolbar{display:none!important}';
-  document.addEventListener('DOMContentLoaded', () => document.head.append(css));
+  css.textContent = '#barra,#color,#ayuda,#msg,.cabecera,astro-dev-toolbar{display:none!important}';
+  // `clean`: la interfaz fuera y el escenario a toda la pantalla (sin ella deja libres las barras y el panel de diseño)
+  document.addEventListener('DOMContentLoaded', () => { document.head.append(css); document.body.classList.add('clean'); });
 });
 await page.goto(`${BASE}/dragon/?mesa=${MESA}&seg=${SEG}&estilo=${ESTILO}${PALETA}`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__mesa, { timeout: 20000 });

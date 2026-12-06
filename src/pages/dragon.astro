@@ -25,31 +25,60 @@ import Cabecera from '../components/CabeceraMesa.astro';
     html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font: 12px/1.4 ui-monospace, monospace; color: #888; }
     #stage { position: fixed; inset: 0; }
     #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
-    #ui { position: fixed; left: 12px; bottom: 10px; pointer-events: none; transition: opacity .4s; }
-    #ui b { color: #ccc; font-weight: 400; }
-    body.clean #ui, body.clean #estilos { opacity: 0; pointer-events: none; }
-    body.pausa #estilos::after { content: 'pausa'; align-self: center; margin-left: 10px; color: #ccc; letter-spacing: .1em; }
-    #estilos { position: fixed; left: 12px; bottom: 34px; display: flex; gap: 6px; transition: opacity .4s; }
-    #estilos button { font: inherit; width: 30px; height: 30px; border: 1px solid #444; background: #000; color: #888; cursor: pointer; }
-    #estilos button.on { border-color: #ccc; color: #fff; }
-    #estilos { z-index: 3; } #ui { z-index: 3; }
+    /* la barra de abajo (Eze, 2026-12-06: sólo el dragón y las caras; la ayuda en un botón, no un texto sobre todo) */
+    #barra { position: fixed; left: 0; right: 0; bottom: 0; height: 52px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; gap: 10px;
+      background: rgba(11,9,8,.94); border-top: 1px solid #2a241f; z-index: 5; transition: opacity .4s; }
+    #variantes { display: flex; gap: 6px; }
+    #variantes button, #barra .accion { font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; color: #8d857b; border: 1px solid #2f2924; padding: 8px 12px 7px; cursor: pointer; }
+    #variantes button:hover, #barra .accion:hover { color: #f0ede8; border-color: #5a4a36; }
+    #variantes button.on { color: #0b0908; background: #e8b04a; border-color: #e8b04a; }
+    #variantes button.archivo { display: none; }
+    #variantes button.archivo.on { display: block; background: none; color: #e8b04a; }
+    #barra .hueco { flex: 1; }
+    #barra .estado { color: #e8b04a; letter-spacing: .14em; text-transform: uppercase; font-size: 10px; display: none; }
+    body.pausa #barra .estado { display: block; }
+    #barra #presentar { color: #e8b04a; border-color: #e8b04a; }
+    #barra #presentar:hover { background: #e8b04a; color: #0b0908; }
+    #ayuda { position: fixed; right: 16px; bottom: 62px; width: 420px; z-index: 6; display: none; background: rgba(8,7,6,.97); border: 1px solid #2f2924; padding: 14px 16px; color: #9d958b; line-height: 1.9; }
+    body.ayuda #ayuda { display: block; }
+    #ayuda b { display: inline-block; min-width: 22px; padding: 0 5px; margin-right: 6px; border: 1px solid #3a332d; color: #f0ede8; font-weight: 400; text-align: center; line-height: 1.5; }
+    #msg { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 6; color: #e8b04a; pointer-events: none; }
+    body.clean #barra, body.clean #ayuda { opacity: 0; pointer-events: none; }
+    /* el escenario deja libres la barra de arriba y la de abajo (con la interfaz oculta, H o presentar, toda la pantalla) */
+    body:not(.clean) #stage { top: 42px; bottom: 52px; }
+    body:not(.clean) #caras { top: 42px; height: calc(100% - 94px); }   /* (un iframe no se estira con top y bottom) */
     /* las caras: encima del dragón, sin tomar el ratón ni el teclado (las teclas se las pasa esta página) */
     #caras { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 2; pointer-events: none; display: none; background: #000; }
     body.modo-caras #caras { display: block; }
     /* el dragón plano (6): su propio canvas 2D, el de WebGL se oculta */
-    /* el configurador de color (C), sólo con el dragón plano */
-    #btn-color { display: none; width: auto !important; padding: 0 10px; margin-left: 8px; letter-spacing: .08em; }
-    body.modo-plano #btn-color { display: block; }
-    body.color-abierto #btn-color { border-color: #e8b04a; color: #e8b04a; }
-    #color { position: fixed; right: 12px; top: 50px; bottom: 12px; width: 280px; overflow-y: auto; z-index: 4; display: none;
-      background: rgba(8,7,6,.92); border: 1px solid #2f2924; padding: 14px 14px 16px; color: #b8b0a6; transition: opacity .4s; }
-    body.modo-plano.color-abierto #color { display: block; }
-    /* con el panel abierto, el dragón se dibuja en lo que queda a la izquierda: que nada quede tapado mientras se elige */
-    body.modo-plano.color-abierto #stage { right: 306px; top: 40px; }
+    /* el diseño: parte del dragón (Eze, 2026-12-06: el botón "diseño" entre los números no era buena UX), un panel fijo a
+       la derecha, siempre abierto con el dragón plano, en pestañas; C lo pliega. El dragón se dibuja en lo que queda */
+    #color { position: fixed; right: 0; top: 42px; bottom: 52px; width: 310px; box-sizing: border-box; z-index: 4; display: none; flex-direction: column;
+      background: #0b0908; border-left: 1px solid #2a241f; color: #b8b0a6; transition: opacity .4s; }
+    body.modo-plano:not(.panel-cerrado) #color { display: flex; }
+    body.modo-plano:not(.panel-cerrado):not(.clean) #stage { right: 310px; }
     body.clean #color { opacity: 0; pointer-events: none; }
-    #color h3 { margin: 0 0 10px; font: italic 300 24px/1 Georgia, serif; color: #f0ede8; display: flex; justify-content: space-between; align-items: baseline; }
-    #color h3 button { font: 16px ui-monospace, monospace; background: none; border: 0; color: #888; cursor: pointer; }
-    #color h4 { font: 10px ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: #6f685f; margin: 16px 0 8px; }
+    #color header { padding: 16px 18px 0; }
+    #color h3 { margin: 0 0 12px; font: italic 300 26px/1 Georgia, serif; color: #f0ede8; display: flex; justify-content: space-between; align-items: baseline; }
+    #color h3 button { font: 11px ui-monospace, monospace; letter-spacing: .1em; background: none; border: 0; color: #6f685f; cursor: pointer; }
+    #color h3 button:hover { color: #f0ede8; }
+    #pestanas { display: flex; border-bottom: 1px solid #2a241f; }
+    #pestanas button { flex: 1; font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; border: 0; border-bottom: 2px solid transparent; color: #8d857b; padding: 10px 0 9px; cursor: pointer; }
+    #pestanas button:hover { color: #f0ede8; }
+    #pestanas button.on { color: #f0ede8; border-bottom-color: #e8b04a; }
+    #color .cuerpo { flex: 1; overflow-y: auto; padding: 16px 18px; }
+    #color .hoja { display: none; } #color .hoja.on { display: block; }
+    #color .pie { border-top: 1px solid #2a241f; padding: 12px 18px 14px; }
+    #color h4 { font: 10px ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: #6f685f; margin: 0 0 10px; }
+    #color .pie h4 { margin-bottom: 8px; }
+    #vista { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    #vista button { font: 11px ui-monospace, monospace; background: #000; color: #b8b0a6; border: 1px solid #2f2924; padding: 7px 6px; cursor: pointer; }
+    #vista button.on { border-color: #e8b04a; color: #f0ede8; }
+    #color details { margin-top: 18px; }
+    #color summary { cursor: pointer; font: 10px ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: #8d857b; }
+    #color summary:hover { color: #f0ede8; }
+    #color details[open] summary { margin-bottom: 10px; }
+    #color .nota { font-size: 11px; color: #6f685f; margin: 10px 0 0; line-height: 1.5; }
     #presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     #presets button { font: 10.5px/1.25 ui-monospace, monospace; text-align: left; background: #000; color: #b8b0a6; border: 1px solid #2f2924; padding: 5px 6px 6px; cursor: pointer; }
     #presets button:hover { border-color: #6f685f; }
@@ -66,12 +95,12 @@ import Cabecera from '../components/CabeceraMesa.astro';
     .acciones button:hover { border-color: #e8b04a; color: #f0ede8; }
     .acciones button.on { border-color: #e8b04a; background: #e8b04a; color: #0b0908; }
     #alas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    #alas button { font: 11px ui-monospace, monospace; background: #000; color: #b8b0a6; border: 1px solid #2f2924; padding: 6px; cursor: pointer; }
+    #alas button { font: 11px ui-monospace, monospace; background: #000; color: #b8b0a6; border: 1px solid #2f2924; padding: 12px 6px; cursor: pointer; }
     #alas button.on { border-color: #e8b04a; color: #f0ede8; }
     #cabezas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    #cabezas button { font: 11px ui-monospace, monospace; background: #000; color: #b8b0a6; border: 1px solid #2f2924; padding: 6px; cursor: pointer; }
+    #cabezas button { font: 11px ui-monospace, monospace; background: #000; color: #b8b0a6; border: 1px solid #2f2924; padding: 12px 6px; cursor: pointer; }
     #cabezas button.on { border-color: #e8b04a; color: #f0ede8; }
-    .deslizador { display: grid; grid-template-columns: 40px 1fr 36px; gap: 8px; align-items: center; margin-top: 10px; color: #ddd5ca; }
+    .deslizador { display: grid; grid-template-columns: 40px 1fr 36px; gap: 8px; align-items: center; margin-top: 18px; color: #ddd5ca; }
     .deslizador input { width: 100%; accent-color: #e8b04a; }
     .deslizador span { color: #8d857b; text-align: right; }
     #color-msg { min-height: 1.3em; margin-top: 8px; color: #e8b04a; }
@@ -85,27 +114,57 @@ import Cabecera from '../components/CabeceraMesa.astro';
 <body>
   <Cabecera actual="dragon" fija />
   <div id="stage"><canvas id="c" width="1920" height="1080"></canvas><canvas id="plano" width="1920" height="1080"></canvas><canvas id="over" width="1920" height="1080"></canvas></div>
-  <div id="estilos"><button data-e="1" title="chino (long)">1</button><button data-e="2" title="japonés (ryū)">2</button><button data-e="3" title="caras">3</button><button data-e="5" title="chino, visto desde arriba">5</button><button data-e="6" title="plano (2D), desde arriba">6</button><button data-e="7" title="plano con profundidad: sube del fondo">7</button><button data-e="8" title="el pez: sube en una punta, recorre la pantalla, se hunde en la otra">8</button><button id="btn-color" title="diseño: cabeza y color (C)">diseño</button></div>
   <div id="color">
-    <h3>Diseño <button id="color-x" title="cerrar (C)">×</button></h3>
-    <div class="acciones" style="margin-top:0"><button id="btn-entero" title="E">ver entero, quieto en el centro</button></div>
-    <h4>Cabeza</h4>
-    <div id="cabezas"><button data-c="nueva">nueva</button><button data-c="antes">antes</button></div>
-    <label class="deslizador">ojos <input id="ojos" type="range" min="0.8" max="2.2" step="0.05"><span id="ojos-v"></span></label>
-    <h4>Alas</h4>
-    <div id="alas"><button data-a="escamas">de escamas</button><button data-a="dragon">de dragón</button><button data-a="fuego">de fuego</button><button data-a="sin">sin alas</button></div>
-    <h4>Color · propuestas</h4>
-    <div id="presets"></div>
-    <h4>Color · a mano</h4>
-    <div id="campos"></div>
-    <div class="acciones"><button id="color-azar">al azar</button><button id="color-orig">original</button><button id="color-link">copiar enlace</button></div>
-    <div id="color-msg"></div>
+    <header>
+      <h3>Diseño <button id="color-x" title="plegar el panel (C)">plegar ›</button></h3>
+      <nav id="pestanas"><button data-p="colores">Colores</button><button data-p="alas">Alas</button><button data-p="cabeza">Cabeza</button></nav>
+    </header>
+    <div class="cuerpo">
+      <section class="hoja" data-p="colores">
+        <h4>Propuestas</h4>
+        <div id="presets"></div>
+        <details><summary>Elegir cada color a mano</summary>
+          <div id="campos"></div>
+          <div class="acciones"><button id="color-azar">al azar</button><button id="color-orig">original</button></div>
+        </details>
+      </section>
+      <section class="hoja" data-p="alas">
+        <h4>Las alas</h4>
+        <div id="alas"><button data-a="escamas">de escamas</button><button data-a="dragon">de dragón</button><button data-a="fuego">de fuego</button><button data-a="sin">sin alas</button></div>
+        <p class="nota">Para ver las alas enteras, elige abajo «entero».</p>
+      </section>
+      <section class="hoja" data-p="cabeza">
+        <h4>La cabeza</h4>
+        <div id="cabezas"><button data-c="nueva">nueva</button><button data-c="antes">antes</button></div>
+        <label class="deslizador">ojos <input id="ojos" type="range" min="0.8" max="2.2" step="0.05"><span id="ojos-v"></span></label>
+      </section>
+    </div>
+    <div class="pie">
+      <h4>Vista</h4>
+      <div id="vista"><button data-v="mueve" title="E">en movimiento</button><button data-v="entero" title="E">entero</button></div>
+      <div class="acciones" style="margin-top:0"><button id="color-link">copiar enlace con este diseño</button></div>
+      <div id="color-msg"></div>
+    </div>
   </div>
   <iframe id="caras" title="caras" tabindex="-1"></iframe>
-  <div id="ui">
-    <b>espacio</b> pausa (<b>← →</b> cuadro a cuadro) · <b>1</b> <b>2</b> <b>3</b> <b>5</b> <b>6</b> <b>7</b> <b>8</b> dragón chino / japonés / caras / chino desde arriba / plano / plano desde el fondo / el pez · <b>O</b> contorno de la mesa · <b>P</b> platos de prueba · <b>G</b> grabar un bucle (.webm) · <b>C</b> diseño (plano) · <b>E</b> verlo entero · <b>H</b> ocultar esto · <b>F</b> pantalla completa
-    <div id="msg"></div>
+  <div id="barra">
+    <div id="variantes"><button data-e="6">Dragón</button><button data-e="3">Caras</button><button data-e="1" class="archivo">Archivo · chino 3D</button><button data-e="2" class="archivo">Archivo · japonés 3D</button><button data-e="5" class="archivo">Archivo · 3D desde arriba</button><button data-e="7" class="archivo">Archivo · espiral</button><button data-e="8" class="archivo">Archivo · el pez</button></div>
+    <span class="hueco"></span>
+    <span class="estado">pausa</span>
+    <button class="accion" id="btn-panel" title="mostrar el diseño (C)" style="display:none">diseño ‹</button>
+    <button class="accion" id="btn-ayuda" title="teclas">?</button>
+    <button class="accion" id="presentar" title="sólo el dragón, a pantalla completa (Esc para salir)">▶ presentar</button>
   </div>
+  <div id="ayuda">
+    <div><b>espacio</b>pausa · en pausa <b>←</b><b>→</b>cuadro a cuadro</div>
+    <div><b>6</b>dragón · <b>3</b>caras</div>
+    <div><b>C</b>plegar / mostrar el diseño</div>
+    <div><b>E</b>entero / en movimiento</div>
+    <div><b>H</b>ocultar la interfaz · <b>F</b>pantalla completa</div>
+    <div><b>G</b>grabar una pasada (.webm)</div>
+    <div><b>O</b>contorno de la mesa · <b>P</b>platos de prueba</div>
+  </div>
+  <div id="msg"></div>
   <script>
     import * as THREE from 'three';
     import { DragonCuerpo, LARGO, type Estilo } from '../cronovisor/dragon/dragon3d';
@@ -237,7 +296,7 @@ import Cabecera from '../components/CabeceraMesa.astro';
       if(modoPlano){
         plano = n === '7' ? (hondo ??= new DragonPlano(mesa.w, mesa.h, undefined, true)) : n === '8' ? (pez ??= new DragonPlano(mesa.w, mesa.h, mesa.w*.7, 'pez')) : (llano ??= new DragonPlano(mesa.w, mesa.h));
         plano.cabezaForma = cab.forma; plano.ojos = cab.ojos; plano.alaForma = cab.alas;
-        document.querySelectorAll<HTMLButtonElement>('#estilos button[data-e]').forEach(b => b.classList.toggle('on', b.dataset.e === n));
+        document.querySelectorAll<HTMLButtonElement>('#variantes button[data-e]').forEach(b => b.classList.toggle('on', b.dataset.e === n));
         const u = new URL(location.href); u.searchParams.set('estilo', n); history.replaceState(null, '', u);
         return;
       }
@@ -245,7 +304,7 @@ import Cabecera from '../components/CabeceraMesa.astro';
         // 3 las caras sobre negro; se carga al elegirla
         const src = '/caras/';
         if(caras.getAttribute('src') !== src) caras.src = src;
-        document.querySelectorAll<HTMLButtonElement>('#estilos button[data-e]').forEach(b => b.classList.toggle('on', b.dataset.e === n));
+        document.querySelectorAll<HTMLButtonElement>('#variantes button[data-e]').forEach(b => b.classList.toggle('on', b.dataset.e === n));
         const u = new URL(location.href); u.searchParams.set('estilo', n); history.replaceState(null, '', u);
         return;
       }
@@ -254,12 +313,13 @@ import Cabecera from '../components/CabeceraMesa.astro';
       dragon = hechos[e] ??= new DragonCuerpo(e);
       V = e === 'cenital' ? (vistas.arriba ??= montarVista(true)) : (vistas.tres ??= montarVista(false));
       scene.add(dragon.mesh);
-      document.querySelectorAll<HTMLButtonElement>('#estilos button[data-e]').forEach(b => b.classList.toggle('on', b.dataset.e === n));
+      document.querySelectorAll<HTMLButtonElement>('#variantes button[data-e]').forEach(b => b.classList.toggle('on', b.dataset.e === n));
       const u = new URL(location.href); u.searchParams.set('estilo', n); history.replaceState(null, '', u);
       if((window as any).__mesa) (window as any).__mesa.dragon = dragon;
     }
-    elegir(ESTILO[Q.get('estilo') ?? ''] || ['3', '6', '7', '8'].includes(Q.get('estilo') ?? '') ? Q.get('estilo')! : '1');
-    document.querySelectorAll<HTMLButtonElement>('#estilos button[data-e]').forEach(b => b.addEventListener('click', () => elegir(b.dataset.e!)));   // [data-e]: no el botón de color
+    // (sin ?estilo, el dragón plano: el 1, 2, 5, 7 y 8 sólo se abren con la dirección, desde el archivo de /leo/)
+    elegir(ESTILO[Q.get('estilo') ?? ''] || ['3', '6', '7', '8'].includes(Q.get('estilo') ?? '') ? Q.get('estilo')! : '6');
+    document.querySelectorAll<HTMLButtonElement>('#variantes button[data-e]').forEach(b => b.addEventListener('click', () => elegir(b.dataset.e!)));
 
     // ── el configurador de color (Eze, 2026-12-04, para mostrarle otras posibilidades al cliente): propuestas hechas y los
     // nueve colores a mano; cambia la paleta del dragón plano en vivo (paletas.ts). Queda en la dirección (?paleta=), así
@@ -331,10 +391,25 @@ import Cabecera from '../components/CabeceraMesa.astro';
       try { await navigator.clipboard.writeText(location.href); colorMsg.textContent = 'enlace copiado: abre el dragón con estos colores'; }
       catch { colorMsg.textContent = location.href; }
     });
-    const abrirColor = () => document.body.classList.toggle('color-abierto');
-    document.getElementById('btn-entero')!.addEventListener('click', () => verEntero());
-    document.getElementById('btn-color')!.addEventListener('click', abrirColor);
+    // el panel: plegarlo (C) deja el dragón a todo el ancho; un botón en la barra lo vuelve a abrir
+    const abrirColor = () => { const c = document.body.classList.toggle('panel-cerrado'); (document.getElementById('btn-panel') as HTMLElement).style.display = c ? '' : 'none'; };
     document.getElementById('color-x')!.addEventListener('click', abrirColor);
+    document.getElementById('btn-panel')!.addEventListener('click', abrirColor);
+    // las pestañas (se recuerda la última)
+    const pestana = (p: string) => {
+      document.querySelectorAll<HTMLElement>('#pestanas button, #color .hoja').forEach(e => e.classList.toggle('on', e.dataset.p === p));
+      try { localStorage.setItem('dragon-pestana', p); } catch {}
+    };
+    document.querySelectorAll<HTMLButtonElement>('#pestanas button').forEach(b => b.addEventListener('click', () => pestana(b.dataset.p!)));
+    pestana((() => { try { return localStorage.getItem('dragon-pestana'); } catch { return null; } })() ?? 'colores');
+    document.querySelectorAll<HTMLButtonElement>('#vista button').forEach(b => b.addEventListener('click', () => verEntero(b.dataset.v === 'entero')));
+    // la ayuda de las teclas y presentar (la interfaz fuera y pantalla completa; al salir de ella vuelve)
+    document.getElementById('btn-ayuda')!.addEventListener('click', () => document.body.classList.toggle('ayuda'));
+    document.getElementById('presentar')!.addEventListener('click', () => {
+      document.body.classList.add('clean'); document.body.classList.remove('ayuda');
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    });
+    document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement) document.body.classList.remove('clean'); });
 
     let contorno = false, platos = false, grabando: { rec: MediaRecorder; desde: number } | null = null;
     const t0 = performance.now();
@@ -343,7 +418,6 @@ import Cabecera from '../components/CabeceraMesa.astro';
     const reloj = (now: number) => pausa ?? now - t0 - corrido;
     // la paleta de la dirección (después de `pausa`, que ponerPaleta mira)
     ponerPaleta(deTexto(Q.get('paleta')) ?? deTexto(previo?.paleta ?? null) ?? PRESETS[0].p);
-    if(Q.has('paleta')) document.body.classList.add('color-abierto');
     ponerCabeza();
     // ── ver entero (Eze, 2026-12-04: "verlo estático, que salga entero: las alas salen cortadas"). La mesa es más baja que
     // la envergadura, así que en la pasada las alas se cortan. Aquí se busca el momento de la pasada en que el dragón está
@@ -382,12 +456,12 @@ import Cabecera from '../components/CabeceraMesa.astro';
     function verEntero(v = !entero){
       entero = v;
       document.body.classList.toggle('entero', entero);
-      document.getElementById('btn-entero')?.classList.toggle('on', entero);
+      document.querySelectorAll<HTMLButtonElement>('#vista button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'entero') === entero));
       const u = new URL(location.href); if(entero) u.searchParams.set('entero', '1'); else u.searchParams.delete('entero'); history.replaceState(null, '', u);
       if(pausa !== null) dibujar(pausa);
     }
     // ?entero=1 en la dirección: después de declarar `entero` y lo suyo (llamarlo antes rompía la página al cargar)
-    if(Q.get('entero') === '1') verEntero(true);
+    verEntero(Q.get('entero') === '1');   // (también marca el botón de la vista)
 
     function dibujar(t: number){
       const u = (t % PERIODO)/PERIODO;
@@ -458,10 +532,12 @@ import Cabecera from '../components/CabeceraMesa.astro';
     }
     addEventListener('keydown', e => {
       if((e.target as HTMLElement).closest?.('#color input')) return;   // escribiendo un color
+      if(e.key === 'Escape' && document.body.classList.contains('ayuda')){ document.body.classList.remove('ayuda'); return; }
       const key = e.key.toLowerCase();
       if(key === 'c' && modoPlano){ abrirColor(); return; }
       if(key === 'e' && modoPlano){ verEntero(); return; }
-      if(key === '1' || key === '2' || key === '3' || key === '5' || key === '6' || key === '7' || key === '8'){ elegir(key); return; }
+      if(key === '3' || key === '6'){ elegir(key); return; }   // (1, 2, 5, 7 y 8, quitados del teclado el 2026-12-06)
+      if(e.key === '?'){ document.body.classList.toggle('ayuda'); return; }
       if(key === 'h'){ document.body.classList.toggle('clean'); caras.contentDocument?.body.classList.toggle('clean', document.body.classList.contains('clean')); return; }
       if(key === 'f'){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); return; }
       if(modoCaras){
