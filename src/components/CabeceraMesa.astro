@@ -26,7 +26,11 @@ const enlaces = [
   .cabecera { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase;
     position: sticky; top: 0; z-index: 20; background: rgba(11,9,8,.92); backdrop-filter: blur(6px); border-bottom: 1px solid #2a241f; padding: 12px 0 10px; }
   .cabecera.fija { position: fixed; left: 0; right: 0; padding: 10px 16px 9px; transition: opacity .4s; }
-  .cabecera a { color: #8d857b; text-decoration: none; }
+  /* (Eze, 2026-12-06: a veces el clic "no entraba y mostraba el link": si el ratón se mueve unos píxeles al hacer clic,
+     el navegador empieza a arrastrar el enlace en vez de abrirlo; medido, con 3 px ya no navegaba. Los enlaces del
+     proyecto no se arrastran, y los de la barra tienen la misma zona de clic que los recuadrados) */
+  body a { -webkit-user-drag: none; user-drag: none; }
+  .cabecera a { color: #8d857b; text-decoration: none; padding: 4px 4px 3px; margin: 0 -4px; border: 1px solid transparent; }
   .cabecera a:hover { color: #f0ede8; }
   .cabecera a.on { color: #e8b04a; }
   .cabecera a.avance { color: #f0ede8; }

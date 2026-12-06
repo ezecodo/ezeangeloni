@@ -514,7 +514,7 @@ reaches all that's done, plus an elements section): cards with thumbnails for th
 6), the 3D dragon (5, 1, 2), the faces (3, 4), the style guide and the elements. Thumbnails in
 `public/leo/miniaturas/*.jpg` (this ffmpeg has no WebP encoder), shot with Puppeteer from each page (the dragons at a
 fixed point of their pass through `__mesa.dibujar`). A shared navigation bar (`src/components/CabeceraMesa.astro`, **Dragón plano · Caras** | Mesa · Simulador · Dragón · Guía de estilo · Elementos · Escenas; the first two are what the client chose on 2026-12-04, the table having fallen through: the flat dragon 6 for their web and the faces for the wall, now the main work; framed and first, also as "Lo elegido" at the top of /leo/; on /dragon/ they switch variant in place through `data-estilo`, without reloading, and `marcarNav` lights the one on screen)
-is always in view (Eze: to jump between the modules): sticky at the top of the /leo/ pages, fixed at the top of
+is always in view (Eze: to jump between the modules; its links can't be dragged, `-webkit-user-drag: none` on every link of these pages, and have a 22 px hit area: a click that moved 3 px started a link drag and didn't navigate, Eze's "it shows the link but doesn't go in", measured and fixed 2026-12-06): sticky at the top of the /leo/ pages, fixed at the top of
 `/barra/` (its panels moved down to 50 px) and `/dragon/`, where H hides it with the rest of the interface (it's what
 goes to the projector) and `tools/video/mesa-usb.mjs` hides it from recordings.
 
