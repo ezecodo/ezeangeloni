@@ -1,5 +1,5 @@
 ---
-// La barra de navegación del proyecto de la mesa: Dragón plano · Caras · Noren | Mesa · Simulador · Dragón · Guía de estilo · Elementos · Escenas. Siempre a la
+// La barra de navegación del proyecto: Avance | Dragón plano · Caras · Noren | Elementos · Escenas · Guía de estilo · La mesa. Siempre a la
 // vista (Eze: poder saltar entre los módulos): en las páginas que scrollean, pegada arriba (`sticky`); en las de pantalla
 // completa (el simulador, /dragon/), fija arriba (`fija`). En /dragon/ se oculta con H junto con el resto de la interfaz
 // (es lo que va al proyector), y las herramientas de video la esconden.
@@ -9,12 +9,15 @@
 const { actual = '', fija = false } = Astro.props;
 // El noren (2026-12-04, el elemento visual del dueño) también va arriba: su plataforma, /mesa/noren/, sin data-estilo
 const elegidas = [['6', '/dragon/?estilo=6', 'Dragón plano'], ['3', '/dragon/?estilo=3', 'Caras'], ['', '/mesa/noren/', 'Noren']];
+// (2026-12-05, Eze: la página de entrada es el avance para el dueño; la mesa, que ya no va, al final)
 const enlaces = [
-  ['inicio', '/mesa/', 'Mesa'], ['simulador', '/barra/', 'Simulador'], ['dragon', '/dragon/?estilo=8', 'Dragón'],
-  ['estilo', '/mesa/estilo/', 'Guía de estilo'], ['elementos', '/mesa/elementos/', 'Elementos'], ['escenas', '/mesa/escenas/', 'Escenas'],
+  ['elementos', '/mesa/elementos/', 'Elementos'], ['escenas', '/mesa/escenas/', 'Escenas'], ['estilo', '/mesa/estilo/', 'Guía de estilo'],
+  ['simulador', '/barra/', 'La mesa'],
 ];
 ---
 <nav class:list={['cabecera', { fija }]}>
+  <a href="/mesa/" class:list={['avance', { on: actual === 'inicio' }]}>Avance</a>
+  <span class="sep"></span>
   {elegidas.map(([e, href, texto]) => e ? <a href={href} class="elegida" data-estilo={e}>{texto}</a> : <a href={href} class:list={['elegida', { on: actual === 'noren' }]}>{texto}</a>)}
   <span class="sep"></span>
   {enlaces.map(([id, href, texto]) => <a href={href} class={id === actual ? 'on' : ''}>{texto}</a>)}
@@ -26,6 +29,8 @@ const enlaces = [
   .cabecera a { color: #8d857b; text-decoration: none; }
   .cabecera a:hover { color: #f0ede8; }
   .cabecera a.on { color: #e8b04a; }
+  .cabecera a.avance { color: #f0ede8; }
+  .cabecera a.avance.on { color: #e8b04a; }
   .cabecera a.elegida { color: #f0ede8; border: 1px solid #5a4a36; padding: 4px 9px 3px; }
   .cabecera a.elegida:hover { border-color: #e8b04a; }
   .cabecera a.elegida.on { color: #0b0908; background: #e8b04a; border-color: #e8b04a; }

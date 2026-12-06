@@ -19,11 +19,17 @@ export interface Caras {
 let cargando: Promise<Caras> | null = null;
 export function cargarCaras(): Promise<Caras> {
   return cargando ??= (async () => {
-    const datos: Caras['datos'] = await (await fetch('/caras/morph.json')).json();
+    const texto = await (await fetch('/caras/morph.json', { cache: 'no-cache' })).text();
+    const datos: Caras['datos'] = JSON.parse(texto);
+    // las imágenes se sirven como inmutables (un año en caché) y se llaman igual aunque cambien (cara0…: al dejar sólo
+    // las caras asiáticas se renumeraron y el navegador mezclaba las fotos viejas con los puntos nuevos): su dirección
+    // lleva una huella de morph.json, que cambia cada vez que se rehacen
+    let h = 0; for(let i = 0; i < texto.length; i++) h = (h*31 + texto.charCodeAt(i)) | 0;
+    const v = (h >>> 0).toString(36);
     const cargador = new THREE.TextureLoader();
-    const texturas = await Promise.all(datos.formas.map((_, k) => cargador.loadAsync(`/caras/cara${k}.jpg`)));
+    const texturas = await Promise.all(datos.formas.map((_, k) => cargador.loadAsync(`/caras/cara${k}.jpg?v=${v}`)));
     // la máscara de cada cara (pintada y difuminada en tools/caras/preparar.py), pegada a su imagen
-    const mascaras = await Promise.all(datos.formas.map((_, k) => cargador.loadAsync(`/caras/cara${k}-m.png`)));
+    const mascaras = await Promise.all(datos.formas.map((_, k) => cargador.loadAsync(`/caras/cara${k}-m.png?v=${v}`)));
     texturas.forEach(t => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; }); // sin conversión de color: el shader saca la imagen tal cual
     return { datos, texturas, mascaras };
   })();

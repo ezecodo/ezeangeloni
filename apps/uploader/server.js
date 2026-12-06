@@ -10,6 +10,7 @@ import * as xibalba from './xibalba.js';
 import * as threads from './threads.js';
 import * as games from './games.js';
 import { attachSky, iceServers } from './sky.js';
+import * as mesa from './mesa.js';
 import { addPhoto, addText, removeItem, editItem, fromTelegram, ensureImagesDir, monthLabel, backfillThumbs } from './frases.js';
 
 // === Config ===
@@ -797,6 +798,17 @@ app.post('/api/frases/telegram', express.json({ limit: '1mb' }), checkAuth, asyn
     res.status(500).type('text/plain').send('⚠️ No pude guardarla: ' + e.message);
   }
 });
+
+// === the restaurant project's door (mesa.js): /entrada/ posts the password; nginx asks `check` (auth_request) ===
+app.post('/api/frases/mesa/entrar', express.json({ limit: '2kb' }), (req, res) => {
+  const ip = req.ip || 'unknown';
+  if (!checkRateLimit(ip)) return res.status(429).json({ error: 'demasiados intentos, prueba en unos minutos' });
+  if (!mesa.passwordOk(req.body?.clave)) { recordFailure(ip); return res.status(401).json({ error: 'contraseña incorrecta' }); }
+  res.setHeader('Set-Cookie', mesa.cookieFor());
+  res.json({ ok: true });
+});
+app.post('/api/frases/mesa/salir', (_req, res) => { res.setHeader('Set-Cookie', mesa.cookieGone()); res.json({ ok: true }); });
+app.get('/api/frases/mesa/check', (req, res) => res.status(mesa.valid(req.headers.cookie) ? 204 : 401).end());
 
 app.use((err, _req, res, _next) => {
   console.error('[uploader error]', err.message);

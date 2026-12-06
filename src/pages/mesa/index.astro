@@ -1,38 +1,37 @@
 ---
 /**
- * La entrada al proyecto de la mesa para el restaurante (Eze, 2026-11-27): desde una sola página se llega a todo lo
- * hecho (el simulador de la barra, las variantes del dragón, las caras, la guía de estilo) y al apartado de elementos.
- * Las miniaturas, en public/mesa/miniaturas/ (capturas de cada página). Unlisted y sin indexar.
+ * El avance del proyecto para el dueño del restaurante (Eze, 2026-12-05: "esto se lo tengo que pasar o mostrar por zoom
+ * al dueño para que vea el progreso; así como está es confuso"). Antes era una grilla de fichas con todo al mismo nivel
+ * (la mesa, que ya no va, al lado de lo elegido). Ahora cuenta el proyecto de arriba abajo, en vivo, con la jerarquía de
+ * lo que importa: el dragón (con sus colores y alas para probar ahí mismo: el dueño puede tocarlos), el noren, las
+ * caras, los elementos que se combinan, los próximos pasos, y al final las exploraciones anteriores (la mesa la última).
+ * Las herramientas (/dragon/, /mesa/noren/, /mesa/elementos/…) no cambian: esta página las enlaza.
+ *
+ * Todo lo que se mueve se dibuja con el mismo código que las herramientas, y sólo lo que está a la vista
+ * (IntersectionObserver). P (o el botón "presentar") la muestra capítulo a capítulo a pantalla completa, para compartir
+ * pantalla en una llamada: ← → / espacio para avanzar, Esc para salir.
  */
 import Cabecera from '../../components/CabeceraMesa.astro';
-const fichas = [
-  // lo que eligió el cliente (2026-12-04): con esto se trabaja ahora; lo demás sigue abajo
-  { grupo: 'Lo elegido', items: [
-    { href: '/dragon/?estilo=6', img: 'dragon-6', titulo: 'Dragón plano (6)', texto: 'El dragón gráfico visto desde arriba, cruzando en una S tranquila. El que más gustó.' },
-    { href: '/dragon/?estilo=3', img: 'caras', titulo: 'Caras', texto: 'Rostros asiáticos que se transforman uno en otro, para la pared.' },
-  ]},
-  { grupo: 'La mesa', items: [
-    { href: '/barra/', img: 'simulador', titulo: 'Simulador de la barra', texto: 'La barra de 250 cm con la pantalla LG en el medio, madera, vidrio templado, alturas, isla o patas, y el dragón corriendo en la pantalla. Con la hoja de pros y contras.' },
-  ]},
-  { grupo: 'El dragón plano', items: [
-    { href: '/dragon/?estilo=8', img: 'dragon-8', titulo: 'Desde el fondo (8)', texto: 'Entra por un extremo subiendo desde el fondo, recorre la pantalla rozando el vidrio y se zambulle en el otro.' },
-    { href: '/dragon/?estilo=7', img: 'dragon-7', titulo: 'Espiral (7)', texto: 'Sube del abismo en espiral, cruza la mesa y se hunde.' },
-    { href: '/dragon/?estilo=6', img: 'dragon-6', titulo: 'Plano (6)', texto: 'El dragón gráfico visto desde arriba, cruzando la mesa en una S tranquila.' },
-  ]},
-  { grupo: 'El dragón en 3D', items: [
-    { href: '/dragon/?estilo=5', img: 'dragon-5', titulo: 'Desde arriba (5)', texto: 'El dragón chino en 3D, ancho, visto en cenital.' },
-    { href: '/dragon/?estilo=1', img: 'dragon-1', titulo: 'Chino (1)', texto: 'El long en 3D, de tres cuartos.' },
-    { href: '/dragon/?estilo=2', img: 'dragon-2', titulo: 'Japonés (2)', texto: 'El ryū en 3D: tres garras, más delgado.' },
-  ]},
-  { grupo: 'Caras', items: [
-    { href: '/dragon/?estilo=3', img: 'caras', titulo: 'Caras que mutan (3)', texto: 'Rostros que se transforman uno en otro.' },
-    { href: '/dragon/?estilo=4', img: 'caras-cosmos', titulo: 'Caras sobre el cosmos (4)', texto: 'Las mismas caras sobre un cosmos animado.' },
-  ]},
-  { grupo: 'Diseño', items: [
-    { href: '/mesa/estilo/', img: 'estilo', titulo: 'Guía de estilo', texto: 'Las reglas gráficas del dragón: paleta, la llama, contorno, escamas, ojos y profundidad. La base de los elementos.' },
-    { href: '/mesa/elementos/', img: 'elementos', titulo: 'Elementos', texto: 'Las piezas que acompañan al dragón, en su mismo lenguaje, cada una animada.' },
-    { href: '/mesa/escenas/', img: 'escenas', titulo: 'Escenas', texto: 'Los elementos combinados en cuadros de una noche japonesa, y la función completa que corre toda la noche.' },
-  ]},
+const FECHA = '5 de diciembre de 2026';
+// los próximos pasos: un borrador para hablar con el dueño (Eze lo corrige aquí)
+const pasos = [
+  { t: 'El dragón', d: 'Elegir los colores y las alas definitivos (se pueden probar aquí arriba) y afinar los últimos detalles de la cabeza.' },
+  { t: 'El noren', d: 'Definir qué lleva la tela: el nombre o el emblema (mon) del restaurante, y las composiciones que más te gusten para cada momento.' },
+  { t: 'Las caras', d: 'Decidir el lugar en la pared, el tamaño y si se proyecta o va en pantalla; y si queremos más rostros.' },
+  { t: 'La web', d: 'Llevar el dragón a la web del restaurante: dónde aparece y cómo se mueve.' },
+  { t: 'Lo que necesitamos de ti', d: 'El nombre y el logo o emblema, las medidas de la entrada y de la pared, qué equipo hay (proyector o pantalla) y la fecha de apertura.' },
+];
+// lo explorado antes: se conserva, al final y en pequeño; la mesa la última
+const archivo = [
+  { href: '/dragon/?estilo=8', img: 'dragon-8', titulo: 'El dragón que sube del fondo', texto: 'Sube por un extremo como un pez, recorre rozando la superficie y se zambulle.' },
+  { href: '/dragon/?estilo=7', img: 'dragon-7', titulo: 'El dragón en espiral', texto: 'Sube del abismo en espiral, cruza y se hunde.' },
+  { href: '/dragon/?estilo=4', img: 'caras-cosmos', titulo: 'Las caras sobre un cosmos', texto: 'Los mismos rostros sobre un cielo animado.' },
+  { href: '/dragon/?estilo=5', img: 'dragon-5', titulo: 'El dragón en 3D, desde arriba', texto: 'El dragón chino modelado en 3D, visto en cenital.' },
+  { href: '/dragon/?estilo=1', img: 'dragon-1', titulo: 'El dragón chino en 3D', texto: 'De tres cuartos, cruzando en diagonal.' },
+  { href: '/dragon/?estilo=2', img: 'dragon-2', titulo: 'El dragón japonés en 3D', texto: 'El ryū: más delgado, tres garras.' },
+  { href: '/mesa/escenas/', img: 'escenas', titulo: 'Escenas', texto: 'Los elementos combinados en cuadros de una noche japonesa, y la función completa.' },
+  { href: '/mesa/estilo/', img: 'estilo', titulo: 'Guía de estilo', texto: 'Las reglas gráficas del dragón: paleta, la llama, el contorno, los ojos, la profundidad.' },
+  { href: '/barra/', img: 'simulador', titulo: 'La mesa con pantalla', texto: 'La primera idea: una barra con la pantalla bajo el vidrio. Simulador con medidas, maderas y alturas.' },
 ];
 ---
 <!doctype html>
@@ -41,40 +40,300 @@ const fichas = [
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>La mesa · el proyecto</title>
+  <title>Dragón · Noren · Caras · avance</title>
   <style is:global>
-    html, body { margin: 0; background: #0b0908; color: #cfc8bf; font: 13px/1.55 ui-monospace, monospace; }
-    main { max-width: 1180px; margin: 0 auto; padding: 28px 22px 80px; }
-    h1 { font: italic 300 52px/1.05 Georgia, serif; color: #f0ede8; margin: 18px 0 6px; }
-    h2 { font: 11px ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: #8d857b; margin: 40px 0 12px; }
-    .sub { color: #8d857b; max-width: 760px; }
-    .grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
-    a.ficha { display: block; text-decoration: none; color: inherit; border: 1px solid #2a241f; background: #000; transition: border-color .2s; }
-    a.ficha:hover { border-color: #e8b04a; }
-    a.ficha img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #000; }
-    a.ficha div { padding: 10px 12px 12px; border-top: 1px solid #2a241f; background: #0b0908; }
-    a.ficha b { display: block; font: italic 300 22px/1.2 Georgia, serif; color: #f0ede8; margin-bottom: 4px; }
-    a.ficha span { color: #9d958b; }
+    html, body { margin: 0; background: #0b0908; color: #cfc8bf; font: 14px/1.6 ui-monospace, monospace; }
+    .ancho { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+    .barra-nav { position: sticky; top: 0; z-index: 30; background: rgba(11,9,8,.92); backdrop-filter: blur(6px); }
+    .barra-nav .ancho { display: flex; align-items: center; gap: 16px; }
+    .barra-nav .cabecera { position: static; border: 0; flex: 1; background: none; backdrop-filter: none; }
+    #presentar { font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; color: #e8b04a; border: 1px solid #e8b04a; padding: 5px 10px 4px; cursor: pointer; white-space: nowrap; }
+    #presentar:hover { background: #e8b04a; color: #0b0908; }
+    .linea { border-bottom: 1px solid #2a241f; }
+
+    section { padding: 72px 0; border-bottom: 1px solid #1d1915; }
+    .kicker { font: 11px ui-monospace, monospace; letter-spacing: .18em; text-transform: uppercase; color: #e8b04a; margin: 0 0 10px; }
+    h1, h2 { font-family: Georgia, serif; font-style: italic; font-weight: 300; color: #f0ede8; margin: 0; }
+    h1 { font-size: clamp(44px, 7vw, 92px); line-height: 1; }
+    h2 { font-size: clamp(34px, 4.4vw, 58px); line-height: 1.05; margin-bottom: 14px; }
+    .lead { font: 300 20px/1.5 Georgia, serif; color: #bdb5aa; max-width: 760px; margin: 0 0 28px; }
+    a.abrir { color: #e8b04a; text-decoration: none; font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; border-bottom: 1px solid #5a4a36; padding-bottom: 2px; }
+    a.abrir:hover { border-color: #e8b04a; }
+    canvas.vivo { display: block; width: 100%; background: #000; }
+
+    /* portada: el dragón cruzando a lo ancho */
+    #portada { padding: 56px 0 0; }
+    #portada canvas { height: min(60vh, 600px); background: transparent; }
+    #portada .texto p { color: #9d958b; margin: 12px 0 0; }
+
+    /* un escenario con su panel */
+    .escenario { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
+    .escenario canvas { aspect-ratio: 16/9; border: 1px solid #2a241f; }
+    .panel h3 { font: 10px ui-monospace, monospace; letter-spacing: .18em; text-transform: uppercase; color: #8d857b; margin: 0 0 10px; font-weight: 400; }
+    .panel .grupo { margin-bottom: 24px; }
+    .opciones { display: flex; flex-wrap: wrap; gap: 6px; }
+    .opciones button { font: 12px ui-monospace, monospace; color: #cfc8bf; background: #14110f; border: 1px solid #2a241f; padding: 7px 10px 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+    .opciones button:hover { border-color: #8d7350; }
+    .opciones button.on { border-color: #e8b04a; color: #f0ede8; background: #241c14; }
+    .muestra { display: inline-flex; }
+    .muestra i { width: 9px; height: 14px; display: block; }
+    .lista button { width: 100%; justify-content: flex-start; text-align: left; }
+    .nota { color: #8d857b; font-size: 12px; margin: 14px 0 0; }
+
+    /* los elementos */
+    .familia { margin: 34px 0 0; }
+    .familia h3 { font: 10px ui-monospace, monospace; letter-spacing: .18em; text-transform: uppercase; color: #8d857b; margin: 0 0 10px; font-weight: 400; }
+    .grilla-el { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+    a.el { display: block; text-decoration: none; color: #9d958b; font-size: 12px; }
+    a.el canvas { display: block; width: 100%; aspect-ratio: 4/3; background: #000; border: 1px solid #2a241f; transition: border-color .2s; }
+    a.el:hover canvas { border-color: #e8b04a; }
+    a.el span { display: block; padding: 6px 2px 4px; color: #cfc8bf; }
+    a.el small { display: block; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: #6d665e; }
+    .grilla-el { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+
+    /* próximos pasos */
+    ol.pasos { list-style: none; padding: 0; margin: 0; counter-reset: p; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+    ol.pasos li { counter-increment: p; border: 1px solid #2a241f; padding: 18px 20px; background: #0f0c0a; }
+    ol.pasos li b { display: block; font: italic 300 24px/1.2 Georgia, serif; color: #f0ede8; margin-bottom: 6px; }
+    ol.pasos li b::before { content: counter(p) '  '; font: 11px ui-monospace, monospace; color: #e8b04a; vertical-align: middle; }
+    ol.pasos li.pedido { border-color: #5a4a36; }
+
+    /* archivo */
+    .grilla-ar { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    a.ar { display: block; text-decoration: none; color: inherit; border: 1px solid #221d19; background: #000; opacity: .8; transition: opacity .2s, border-color .2s; }
+    a.ar:hover { opacity: 1; border-color: #8d7350; }
+    a.ar img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; }
+    a.ar div { padding: 8px 10px 10px; background: #0b0908; font-size: 12px; color: #8d857b; }
+    a.ar b { display: block; font: italic 300 18px/1.2 Georgia, serif; color: #d8d2c9; margin-bottom: 3px; }
+    footer { padding: 40px 0 70px; color: #6d665e; font-size: 12px; }
+
+    @media (max-width: 900px){ .escenario { grid-template-columns: 1fr; } }
+
+    /* presentar: un capítulo por pantalla */
+    body.presentar .barra-nav, body.presentar footer, body.presentar .solo-pagina { display: none; }
+    html.presentando { scroll-snap-type: y mandatory; }
+    body.presentar section { min-height: 100vh; box-sizing: border-box; scroll-snap-align: start; display: flex; flex-direction: column; justify-content: center; padding: 40px 0; }
+    body.presentar #portada canvas { height: 64vh; }
+    body.presentar .escenario canvas { max-height: 74vh; object-fit: contain; }
+    #salir { display: none; position: fixed; right: 16px; bottom: 14px; z-index: 40; font: 10px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: #6d665e; }
+    body.presentar #salir { display: block; }
   </style>
 </head>
 <body>
-  <main>
-    <Cabecera actual="inicio" />
-    <h1>La mesa</h1>
-    <p class="sub">El proyecto de la barra con pantalla para el restaurante: el simulador, las animaciones del dragón, las caras, y el diseño de los elementos que vendrán.</p>
-    {fichas.map(g => (
-      <>
-        <h2>{g.grupo}</h2>
-        <div class="grilla">
-          {g.items.map(i => (
-            <a class="ficha" href={i.href}>
-              <img src={`/mesa/miniaturas/${i.img}.jpg`} alt="" loading="lazy">
-              <div><b>{i.titulo}</b><span>{i.texto}</span></div>
-            </a>
-          ))}
-        </div>
-      </>
-    ))}
-  </main>
+  <div class="barra-nav linea"><div class="ancho"><Cabecera actual="inicio" /><button id="presentar" title="Un capítulo por pantalla, para compartir pantalla (P)">▶ presentar</button></div></div>
+
+  <section id="portada">
+    <div class="texto"><div class="ancho">
+      <p class="kicker">Avance del proyecto · {FECHA}</p>
+      <h1>El dragón, el noren y las caras</h1>
+      <p>Todo lo que se ve en esta página se mueve en vivo, con el mismo código que irá al restaurante.</p>
+    </div></div>
+    <canvas class="vivo" data-vivo="portada"></canvas>
+  </section>
+
+  <section id="dragon"><div class="ancho">
+    <p class="kicker">1 · El dragón</p>
+    <h2>Un dragón de fuego, visto desde arriba</h2>
+    <p class="lead">El dragón que elegiste: gráfico, visto desde arriba, con un pelaje de llamas y la perla que persigue. Prueba aquí mismo los colores y las alas; lo que elijas lo llevan también el noren y los elementos.</p>
+    <div class="escenario">
+      <canvas class="vivo" data-vivo="dragon"></canvas>
+      <div class="panel">
+        <div class="grupo"><h3>Colores</h3><div class="opciones" id="op-paleta"></div></div>
+        <div class="grupo"><h3>Alas</h3><div class="opciones" id="op-alas"></div></div>
+        <div class="grupo"><h3>Movimiento</h3><div class="opciones" id="op-mov"></div></div>
+        <a class="abrir" id="abrir-dragon" href="/dragon/?estilo=6">Abrir el dragón en grande ↗</a>
+        <p class="nota">En grande tiene más opciones (forma de la cabeza, tamaño de los ojos, colores a mano).</p>
+      </div>
+    </div>
+  </div></section>
+
+  <section id="noren"><div class="ancho">
+    <p class="kicker">2 · El noren</p>
+    <h2>La cortina de la entrada, como una pantalla</h2>
+    <p class="lead">La tela del noren, en paños que se mecen con la brisa, lleva teñido lo que se compone encima: el dragón, las caras, los elementos. O el noren cuelga delante y la escena vive detrás. Cada composición es una combinación de capas.</p>
+    <div class="escenario">
+      <canvas class="vivo" data-vivo="noren"></canvas>
+      <div class="panel">
+        <div class="grupo"><h3>Composiciones</h3><div class="opciones lista" id="op-noren"></div></div>
+        <a class="abrir" id="abrir-noren" href="/mesa/noren/">Abrir en el editor de composiciones ↗</a>
+        <p class="nota">En el editor se combinan los elementos en capas: posición, tamaño, transparencia, velocidad.</p>
+      </div>
+    </div>
+  </div></section>
+
+  <section id="caras"><div class="ancho">
+    <p class="kicker">3 · Las caras</p>
+    <h2>Rostros que se transforman, para la pared</h2>
+    <p class="lead">Nueve rostros asiáticos (generados, no son personas reales) que se transforman lentamente uno en otro y se funden en la oscuridad. Un bucle de 36 segundos.</p>
+    <div class="escenario">
+      <canvas class="vivo" data-vivo="caras"></canvas>
+      <div class="panel">
+        <a class="abrir" href="/caras/">Abrir a pantalla completa ↗</a>
+        <p class="nota">También pueden ir teñidas en el noren: mira «Rostros en la tela» en el capítulo anterior.</p>
+      </div>
+    </div>
+  </div></section>
+
+  <section id="elementos"><div class="ancho">
+    <p class="kicker">4 · Los elementos</p>
+    <h2>Un mismo lenguaje para todo</h2>
+    <p class="lead">Las piezas que acompañan al dragón, todas con sus mismas reglas: la paleta de fuego, la llama, el contorno oscuro. Cada una está animada y se combina con las demás. Pasa el ratón por encima para verlas moverse.</p>
+    <div id="familias"></div>
+    <p class="nota solo-pagina" style="margin-top:28px"><a class="abrir" href="/mesa/elementos/">Ver los elementos uno a uno ↗</a>&nbsp;&nbsp;&nbsp;<a class="abrir" href="/mesa/escenas/">Ver las escenas ↗</a></p>
+  </div></section>
+
+  <section id="pasos"><div class="ancho">
+    <p class="kicker">5 · Próximos pasos</p>
+    <h2>Lo que viene</h2>
+    <ol class="pasos">
+      {pasos.map((p, i) => <li class={i === pasos.length - 1 ? 'pedido' : ''}><b>{p.t}</b>{p.d}</li>)}
+    </ol>
+  </div></section>
+
+  <section id="archivo" class="solo-pagina"><div class="ancho">
+    <p class="kicker">Exploraciones anteriores</p>
+    <p class="lead" style="font-size:17px">Lo que probamos por el camino, por si sirve más adelante.</p>
+    <div class="grilla-ar">
+      {archivo.map(a => <a class="ar" href={a.href}><img src={`/mesa/miniaturas/${a.img}.jpg?v=20261204`} alt="" loading="lazy"><div><b>{a.titulo}</b>{a.texto}</div></a>)}
+    </div>
+  </div></section>
+
+  <footer><div class="ancho">Avance · {FECHA}</div></footer>
+  <div id="salir">Esc para salir · ← → para avanzar</div>
+
+  <script>
+    import { ELEMENTOS, FOTO, type Elemento } from '../../cronovisor/elementos';
+    import { E } from '../../cronovisor/escenas/capas';
+    import { COMPOSICIONES, dibujarComposicion, aTexto as compTexto, type Composicion } from '../../cronovisor/noren/plataforma';
+    import { diseno, usar, guardar, aTexto as disenoTexto, type Alas } from '../../cronovisor/dragon/diseno';
+    import { PRESETS } from '../../cronovisor/dragon/paletas';
+
+    const $ = (id: string) => document.getElementById(id)!;
+    const DPR = Math.min(1.5, devicePixelRatio || 1);
+    type Dibujo = (g: CanvasRenderingContext2D, w: number, h: number, t: number) => void;
+
+    // ── lo que se dibuja en vivo: sólo lo que está a la vista
+    const vivos: { cv: HTMLCanvasElement; g: CanvasRenderingContext2D; dibujar: Dibujo; visto: boolean; max: number }[] = [];
+    const io = new IntersectionObserver(es => { for(const e of es){ const v = vivos.find(v => v.cv === e.target); if(v) v.visto = e.isIntersecting; } });
+    function vivo(nombre: string, dibujar: Dibujo, max = 1600){
+      const cv = document.querySelector(`canvas[data-vivo="${nombre}"]`) as HTMLCanvasElement;
+      const v = { cv, g: cv.getContext('2d')!, dibujar, visto: false, max };
+      vivos.push(v); io.observe(cv); return v;
+    }
+    function medir(cv: HTMLCanvasElement, max: number){
+      const r = cv.getBoundingClientRect(), k = Math.min(DPR, max/Math.max(1, r.width));
+      const w = Math.max(2, Math.round(r.width*k)), h = Math.max(2, Math.round(r.height*k));
+      if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+    }
+    function limpio(g: CanvasRenderingContext2D, w: number, h: number){
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.shadowBlur = 0;
+      g.lineJoin = 'round'; g.lineCap = 'round'; g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    }
+
+    // ── el dragón: el diseño que se prueba aquí es el mismo que usan el noren y los elementos (dragon/diseno.ts)
+    let movimiento: 'entero' | 'paso' = 'entero';
+    vivo('portada', (g, w, h, t) => E('dragon-paso').dibujar(g, w, h, t));
+    vivo('dragon', (g, w, h, t) => E(movimiento === 'entero' ? 'dragon-entero' : 'dragon-paso').dibujar(g, w, h, t), 1400);
+
+    const ALAS: [Alas, string][] = [['escamas', 'Escamas'], ['dragon', 'De dragón'], ['fuego', 'De fuego'], ['sin', 'Sin alas']];
+    function cambiar(o: Partial<ReturnType<typeof diseno>>){
+      const d = { ...diseno(), ...o }; usar(d); guardar(d);
+      const q = new URLSearchParams(location.search); q.set('dragon', disenoTexto(d));
+      history.replaceState(null, '', `${location.pathname}?${q}${location.hash}`);
+      pintarDragon();
+    }
+    function boton(html: string, on: boolean, f: () => void){
+      const b = document.createElement('button'); b.innerHTML = html; b.classList.toggle('on', on); b.onclick = f; return b;
+    }
+    function pintarDragon(){
+      const d = diseno();
+      $('op-paleta').replaceChildren(...PRESETS.map(p => boton(
+        `<span class="muestra">${['rojo', 'naranja', 'oro'].map(k => `<i style="background:${p.p[k]}"></i>`).join('')}</span>${p.nombre.replace(' (original)', '')}`,
+        d.paleta === p.id, () => cambiar({ paleta: p.id }))));
+      $('op-alas').replaceChildren(...ALAS.map(([a, n]) => boton(n, d.alas === a, () => cambiar({ alas: a }))));
+      $('op-mov').replaceChildren(boton('Entero, en su sitio', movimiento === 'entero', () => { movimiento = 'entero'; pintarDragon(); }),
+        boton('Cruzando', movimiento === 'paso', () => { movimiento = 'paso'; pintarDragon(); }));
+      const q = new URLSearchParams({ estilo: '6', paleta: d.paleta, alas: d.alas, cabeza: d.cabeza, ojos: String(d.ojos) });
+      ($('abrir-dragon') as HTMLAnchorElement).href = `/dragon/?${q}`;
+      pintarNoren();
+    }
+
+    // ── el noren: unas composiciones elegidas, de las que trae el editor
+    const ELEGIDAS = ['El dragón en el noren', 'El dragón tras el noren', 'Rostros en la tela', 'Fuego y tinta', 'Grullas al amanecer', 'Noche de festival'];
+    const comps = ELEGIDAS.map(n => COMPOSICIONES.find(c => c.nombre === n)).filter(Boolean) as Composicion[];
+    let comp = comps[0];
+    vivo('noren', (g, w, h, t) => dibujarComposicion(g, w, h, t, comp), 1400);
+    function pintarNoren(){
+      $('op-noren').replaceChildren(...comps.map(c => boton(c.nombre, c === comp, () => { comp = c; pintarNoren(); })));
+      const conDragon = comp.capas.some(c => c.id.startsWith('dragon'));
+      ($('abrir-noren') as HTMLAnchorElement).href = `/mesa/noren/?c=${compTexto(comp)}${conDragon ? '&dragon=' + encodeURIComponent(disenoTexto(diseno())) : ''}`;
+    }
+
+    // ── las caras
+    vivo('caras', (g, w, h, t) => E('caras').dibujar(g, w, h, t), 1280);
+
+    pintarDragon();
+
+    // ── los elementos, por familia: quietos en su mejor segundo (dibujados de a uno cuando aparecen); el que está bajo
+    // el ratón, en movimiento
+    const FUERA = (e: Elemento) => /^(Noren|Dragón|Caras)/.test(e.grupo ?? '');
+    const familias = new Map<string, Elemento[]>();
+    for(const e of ELEMENTOS) if(!FUERA(e)) familias.set(e.grupo ?? '', [...(familias.get(e.grupo ?? '') ?? []), e]);
+    const fichas: { e: Elemento; cv: HTMLCanvasElement; g: CanvasRenderingContext2D; hecho: boolean; visto: boolean; t0: number }[] = [];
+    let encima: typeof fichas[number] | null = null;
+    const io2 = new IntersectionObserver(es => { for(const x of es){ const f = fichas.find(f => f.cv === x.target); if(f) f.visto = x.isIntersecting; } }, { rootMargin: '200px' });
+    const grilla = document.createElement('div'); grilla.className = 'grilla-el'; $('familias').append(grilla);
+    for(const [, els] of familias){
+      for(const e of els){
+        const a = document.createElement('a'); a.className = 'el'; a.href = `/mesa/elementos/#${e.id}`;
+        const cv = document.createElement('canvas'); cv.width = 400; cv.height = 300;
+        const sp = document.createElement('span'); sp.innerHTML = `<small>${(e.grupo ?? '').replace(/\s*\(.*\)/, '')}</small>${e.nombre}`;
+        a.append(cv, sp); grilla.append(a);
+        const f = { e, cv, g: cv.getContext('2d')!, hecho: false, visto: false, t0: 0 };
+        fichas.push(f); io2.observe(cv);
+        a.onmouseenter = () => { encima = f; f.t0 = performance.now()/1000 - (FOTO[e.id] ?? 0); };
+        a.onmouseleave = () => { if(encima === f){ encima = null; f.hecho = false; } };
+      }
+    }
+
+    // ── un solo bucle
+    const t0 = performance.now();
+    function cuadro(now: number){
+      const t = (now - t0)/1000;
+      for(const v of vivos){
+        if(!v.visto) continue;
+        medir(v.cv, v.max); limpio(v.g, v.cv.width, v.cv.height);
+        v.dibujar(v.g, v.cv.width, v.cv.height, t);
+      }
+      if(encima){ const f = encima; limpio(f.g, 400, 300); f.e.dibujar(f.g, 400, 300, now/1000 - f.t0); }
+      // un elemento quieto por cuadro, de los que están a la vista
+      const f = fichas.find(f => f.visto && !f.hecho && f !== encima);
+      if(f){ limpio(f.g, 400, 300); f.e.dibujar(f.g, 400, 300, FOTO[f.e.id] ?? 0); f.hecho = true; }
+      requestAnimationFrame(cuadro);
+    }
+    requestAnimationFrame(cuadro);
+
+    // ── presentar: un capítulo por pantalla
+    const capitulos = () => [...document.querySelectorAll('section')].filter(s => getComputedStyle(s).display !== 'none');
+    function presentar(si: boolean){
+      document.body.classList.toggle('presentar', si); document.documentElement.classList.toggle('presentando', si);
+      if(si){ document.documentElement.requestFullscreen?.().catch(() => {}); capitulos()[0].scrollIntoView(); }
+      else if(document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    }
+    $('presentar').onclick = () => presentar(true);
+    document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement && document.body.classList.contains('presentar')) presentar(false); });
+    addEventListener('keydown', ev => {
+      if(ev.target instanceof HTMLInputElement) return;
+      const pres = document.body.classList.contains('presentar');
+      if(ev.key === 'p' || ev.key === 'P'){ presentar(!pres); return; }
+      if(!pres) return;
+      if(ev.key === 'Escape'){ presentar(false); return; }
+      const d = ['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(ev.key) ? 1 : ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(ev.key) ? -1 : 0;
+      if(!d) return; ev.preventDefault();
+      const cs = capitulos(), y = scrollY + innerHeight/2;
+      const i = cs.findIndex(s => s.offsetTop <= y && s.offsetTop + s.offsetHeight > y);
+      cs[Math.max(0, Math.min(cs.length - 1, i + d))].scrollIntoView({ behavior: 'smooth' });
+    });
+  </script>
 </body>
 </html>

@@ -474,7 +474,27 @@ one wider, deeper, lower back). A sketch to discuss, not a fabrication drawing.
 
 ## The table project's pages and the style (2026-11-27)
 
-**`/mesa/`** (`src/pages/mesa/index.astro`, noindex) is the entry to everything for the restaurant (Eze: one page that
+**Behind a password** (2026-12-06, Eze chose "pretty and safe"): `/mesa/` (everything under it), `/dragon/` and
+`/barra/` are served only with the `mesa` cookie. nginx asks the uploader first (`auth_request` to
+`/api/frases/mesa/check`, the block in `apps/uploader/nginx-mesa.conf`, `^~` so the image regex doesn't let /mesa/'s
+pictures past) and sends anyone without it to **`/entrada/`** (`src/pages/entrada.astro`, public: a small fire drawn
+with the style's `llama`, "Pasa, por favor", the password; back to where they were going, `?a=`). `apps/uploader/mesa.js`:
+one shared password `MESA_PASSWORD` in .env (Eze's UPLOAD_PASSWORD opens it too), `POST /api/frases/mesa/entrar`
+rate-limited like the admin, a 60-day HttpOnly cookie holding its expiry signed with a key made from both passwords
+(change either and every session closes; nothing stored). `/caras/` stays public (the galaxy's "Caras" work embeds
+it). The bundled JS under `/_astro/` is public as always: the pages and pictures are what's protected.
+**`/mesa/` is now the progress page for the owner** (2026-12-05, Eze: to send him or show him over Zoom; the grid of
+cards was confusing, the dropped table next to what was chosen): one page telling the project top to bottom, everything
+live with the tools' own code, drawn only while on screen: a cover with the dragon crossing, **1 · the dragon** (whole or
+crossing, with the colour presets and wings as buttons the owner can touch himself; they go through `dragon/diseno.ts`,
+so the noren and elements follow, and into the URL as `?dragon=`; a link opens /dragon/ with that design), **2 · the
+noren** (six chosen starter compositions, link into the editor), **3 · the faces**, **4 · the elements** (one gallery,
+each drawn still at its `FOTO` second, one per frame as it scrolls in; the one under the mouse animates), **5 · next
+steps** (a draft, `pasos` at the top of the file, for Eze to correct), and "exploraciones anteriores" small at the end,
+the table last. P or `▶ presentar`: one chapter per screen, fullscreen, ← → / space, Esc. The nav bar: Avance | Dragón
+plano · Caras · Noren | Elementos · Escenas · Guía de estilo · La mesa. Face images, the faces' cover and the
+thumbnails carry a version in their URL (nginx serves images immutable for a year; renumbered faces kept the old photos
+in browsers). Before that, the page was the entry to everything for the restaurant (Eze: one page that
 reaches all that's done, plus an elements section): cards with thumbnails for the bar simulator, the flat dragon (8, 7,
 6), the 3D dragon (5, 1, 2), the faces (3, 4), the style guide and the elements. Thumbnails in
 `public/mesa/miniaturas/*.jpg` (this ffmpeg has no WebP encoder), shot with Puppeteer from each page (the dragons at a
