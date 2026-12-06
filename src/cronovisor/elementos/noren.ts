@@ -95,7 +95,7 @@ function paño(w: number, h: number){
 function luzChica(){ if(!lienzoLuz){ lienzoLuz = document.createElement('canvas'); lienzoLuz.width = SX; lienzoLuz.height = SY; } return lienzoLuz; }
 
 // la separación entre paños, en fracción del ancho del noren (era .012; Eze, 2026-12-04: "un pelín más pequeña")
-const RENDIJA = .007;
+export const RENDIJA = .007;
 
 // Los pliegues de un paño: la tela no es plana, ondula en profundidad (z) a lo ancho. `z(s, q)` en px, s el ancho de tela
 // desde el borde izquierdo (0..pw), q la altura (0 arriba, 1 abajo); arriba, la manga apenas fruncida; hacia abajo,

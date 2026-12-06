@@ -28,7 +28,7 @@ export interface Capa {
   espejo: boolean;
   oculta?: boolean;
 }
-export interface Composicion { nombre: string; manera: Manera; tela: string; paños: number; frente: 'ryu' | 'mon'; capas: Capa[] }
+export interface Composicion { nombre: string; manera: Manera; tela: string; paños: number; frente: 'ryu' | 'mon'; capas: Capa[]; vista?: 'plano' | '3d' }
 
 export const capaNueva = (id: string, o: Partial<Capa> = {}): Capa => ({ id, x: .5, y: .5, s: 1, a: 1, v: 1, d: 0, fondo: false, espejo: false, ...o });
 
@@ -108,6 +108,14 @@ function telaViva(W: number, H: number, tela: Tela, clave: string, t: number, ca
   return cv;
 }
 
+// la tela de una composición, plana y ya teñida con sus capas (para el noren en 3D, `noren3d.ts`): en la tela, la
+// composición sobre la tela elegida; detrás, el noren corto (龍 o el emblema), sin capas
+export function telaDe(c: Composicion, W: number, H: number, t: number): { lienzo: HTMLCanvasElement; tela: Tela } {
+  if(c.manera === 'tela'){ const tela = telaPlana(c.tela, c.paños); return { lienzo: telaViva(W, H, tela, `${c.tela}|${c.paños}`, t, c.capas), tela }; }
+  const tela = c.frente === 'mon' ? telaMon : telaRyu;
+  return { lienzo: diseno(c.frente === 'mon' ? 'mon-corto' : 'ryu-corto', W, H, tela), tela };
+}
+
 export function dibujarComposicion(g: CanvasRenderingContext2D, w: number, h: number, t: number, c: Composicion){
   const { noren: N } = geometria(c.manera, w, h);
   g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
@@ -136,14 +144,14 @@ export function norenDetras(g: CanvasRenderingContext2D, w: number, h: number, t
 
 // en la dirección: la composición entera, compacta (JSON en base64url)
 export function aTexto(c: Composicion){
-  const corta = { n: c.nombre, m: c.manera, t: c.tela, p: c.paños, f: c.frente,
+  const corta = { n: c.nombre, m: c.manera, t: c.tela, p: c.paños, f: c.frente, ...(c.vista === '3d' ? { v: 3 } : {}),
     c: c.capas.map(k => [k.id, +k.x.toFixed(3), +k.y.toFixed(3), +k.s.toFixed(3), +k.a.toFixed(2), +k.v.toFixed(2), +k.d.toFixed(1), +k.fondo, +k.espejo, +!!k.oculta]) };
   return btoa(unescape(encodeURIComponent(JSON.stringify(corta)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 export function deTexto(s: string): Composicion | null {
   try {
     const o = JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
-    return { nombre: String(o.n ?? ''), manera: o.m === 'detras' ? 'detras' : 'tela', tela: String(o.t ?? 'noche'), paños: Math.min(5, Math.max(2, +o.p || 4)), frente: o.f === 'mon' ? 'mon' : 'ryu',
+    return { nombre: String(o.n ?? ''), manera: o.m === 'detras' ? 'detras' : 'tela', tela: String(o.t ?? 'noche'), paños: Math.min(5, Math.max(2, +o.p || 4)), frente: o.f === 'mon' ? 'mon' : 'ryu', vista: o.v === 3 ? '3d' : 'plano',
       capas: (o.c ?? []).map((k: any[]) => ({ id: String(k[0]), x: +k[1], y: +k[2], s: +k[3], a: +k[4], v: +k[5], d: +k[6], fondo: !!k[7], espejo: !!k[8], oculta: !!k[9] })) };
   } catch { return null; }
 }
@@ -160,6 +168,8 @@ export const COMPOSICIONES: Composicion[] = [
   { nombre: 'Rostros en la tela', manera: 'tela', tela: 'negro', paños: 3, frente: 'ryu', capas: [ K('caras') ] },
   { nombre: 'Rostros tras el noren', manera: 'detras', tela: 'noche', paños: 4, frente: 'ryu', capas: [
     K('caras', { s: .7, y: .64 }) ] },
+  // la geisha (Eze, 2026-12-06): con 3 paños las rendijas caen a los lados de la cara (con 2 o 4, una le partía la nariz)
+  { nombre: 'La geisha', manera: 'tela', tela: 'rojo', paños: 3, frente: 'ryu', capas: [ K('geisha', { fondo: true }) ] },
   { nombre: 'Estanque en flor', manera: 'tela', tela: 'noche', paños: 4, frente: 'ryu', capas: [
     K('koi-estanque', { s: 1.05 }), K('sakura', { a: .9 }) ] },
   { nombre: 'Fuego y tinta', manera: 'tela', tela: 'negro', paños: 3, frente: 'ryu', capas: [

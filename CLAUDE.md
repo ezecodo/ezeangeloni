@@ -567,6 +567,20 @@ Elements are 2D and static for now (Eze: design first); each keeps its planned m
   load it draws black; `listo()` (optional on `Elemento`) tells the noren library's thumbnails to wait. Two starters in
   the noren editor: **Rostros en la tela** (black cloth, 3 panels: the slits fall beside the face; with 2 they cut the
   nose) and **Rostros tras el noren** (smaller and lower, `s` .7 `y` .64, so the noren doesn't hide the eyes). 60 fps.
+- **Geisha** (`geisha.ts`, group "Geisha"; Eze, 2026-12-06, after a photo of a noren printed with a Japanese woman in
+  engraving / tattoo style): an illustration made by Eze with Gemini from our own prompt (not a real person, not a copy
+  of that noren's design: modern ukiyo-e / tattoo art, red, cream and black, no text so the kanji can be ours),
+  vectorised by parts with `tools/geisha/preparar.py` (source `tools/geisha/geisha.jpg`, ×2, quantised to five inks,
+  connected components: the biggest is the figure, the branch is the second plus the pieces near it, small loose ones
+  are petals; each part traced ink by ink with potrace) into `public/leo/geisha/geisha.json` (~1 MB, under /leo/, so
+  behind the project password). **Animated**: the branch sways from where it enters on the left, the 16 loose petals
+  (and two copies of each, starting from the branch) fall in a loop turning and flipping, she blinks (a skin-coloured
+  lid comes down the eye's shape, measured by hand in `OJOS`; one blink every 6.1 s, a double one every third). The
+  figure and the branch are painted once per size and only copied (~0.1 ms a frame); petals are sprites. Anchored to
+  the bottom edge (the figure is cut at the chest). Pending: the hair ornaments swaying, a subtle breath. Starter
+  **La geisha** in the noren editor (red cloth, 3 panels: the slits fall beside her face). She wears an off-shoulder
+  kimono; Eze decides whether that suits the restaurant's door (a closed-kimono version can be asked from Gemini and
+  run through the same script).
 - **Wagara** (`wagara.ts`, group "Patrones tradicionales (wagara)"; planned: pulse or change colour to the restaurant's
   music): **Seigaiha** (fans of concentric rings, deep red outside to pale gold inside, rows overlapping like tiles, cream
   rim on the outer ring's upper left; **animated**, the first element to move, 2026-11-27: a broad swell crosses the
@@ -807,6 +821,29 @@ a few per idle moment, with search. Keys: A add, D duplicate, ⌫ delete, [ ] or
 fullscreen, ⌘Z / ⇧⌘Z. The whole composition is in the URL (`?c=`, base64url JSON, `aTexto`/`deTexto`), so a link
 sends it to the client. 60 fps at 1600×900 in headless Chrome. Two noren scenes remain in /leo/escenas/
 (`NOREN_ESCENAS`, not in the función).
+
+**The noren in 3D** (2026-12-06, Eze, after a photo of a real noren: "are there 3D noren to download?"; the ones on
+CGTrader/RenderHub are static cloth with a baked print, so we made our own): `src/cronovisor/noren/noren3d.ts`, a
+**plano · 3D** switch in the noren editor (`comp.vista`, `v: 3` in the `?c=` link; three.js loads only when 3D is
+chosen). A bamboo rod with nodes, each panel's sleeve wrapping over the rod (pinned), and the panels are **simulated
+cloth** (Eze: "more natural, more faithful"; the first version, waves computed from the clock, looked right but not
+like cloth): `Paño`, a 22 × 40 Verlet grid per panel with position-based distance constraints (threads, diagonals,
+soft bending), gravity, a hem three times heavier, air drag, a long-range constraint so no point hangs further from
+the rod than the cloth above it (no stretching with few iterations), and a wind that pushes by how the cloth faces it
+(`viento`: mostly front to back, a slow breath, gusts crossing left to right, eddies; `ajustes.viento` .15: at .8 the hem swung up to .34 of the noren's width and Eze found it "abusive, like a gale"; .15 measures typical .016, max .078, the same as the wave version he liked; dev hook `window.__n3d`). The cloth
+**remembers its hanging folds**: it starts with gentle waves (deeper towards the hem) and the horizontal threads and
+the horizontal bending take their rest lengths from that shape, so with a gentle wind it isn't flat as a board (it was,
+measured: fold depth .004 of the width; now ~.007 at the hem) without needing more cloth than the rod (extra cloth,
+`HOLGURA` 1.035, made the panels flare and overlap). Each panel is kept inside its own lane (they don't collide). Stepped at 1/120 s from the editor's
+clock (paused, it holds; a jump resumes from there), settled 3 s on build. It's stateful, so not an exact loop (only
+matters for recording a video). Measured: a frame costs the same as the flat view (~13 ms with the dragon composition,
+which is most of it). Valleys darkened through vertex colours, Lambert light from a lamp front-left. The cloth's texture is the very canvas the flat noren cuts into panels
+(`telaDe` in `plataforma.ts`), redrawn every frame, so any composition works in both views. In the cloth: the
+restaurant's warm light behind (a glowing plane, seen through the slits and under the hem); behind the noren: the
+composition on a plane facing the camera (so it covers even when turned) with a shadow under the short noren. Drawn on
+its own WebGL canvas and copied into the editor's 2D canvas, so fullscreen and links are unchanged. In 3D, dragging the
+canvas turns the view (yaw ±.7, pitch −.25..+.35; double-click: front again); layers are moved in the flat view.
+Geometry rebuilt on the CPU each frame (≤ 5 panels × 41 × 73 points); 60 fps at 1600×900 in headless Chrome.
 
 ## Morphing faces (for the restaurant client, 2026-11-25)
 

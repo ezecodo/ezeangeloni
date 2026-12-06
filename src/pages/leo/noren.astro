@@ -83,6 +83,7 @@ import Cabecera from '../../components/CabeceraMesa.astro';
     #sel .esq { position: absolute; right: -7px; bottom: -7px; width: 12px; height: 12px; background: var(--oro); border: 1px solid #0b0908; pointer-events: auto; cursor: nwse-resize; }
     #sel .et { position: absolute; left: -1px; top: -22px; background: var(--oro); color: #0b0908; font-size: 10px; letter-spacing: .08em; padding: 2px 6px; white-space: nowrap; text-transform: uppercase; }
     .pie { padding: 8px 18px 12px; color: #4d473f; font-size: 11px; }
+    body.en3d #lienzo { cursor: grab; } body.en3d #lienzo:active { cursor: grabbing; }
     .pie b { color: #8d857b; font-weight: normal; border: 1px solid #3a322b; padding: 0 4px; }
 
     .prop { padding: 0 18px 20px; }
@@ -137,6 +138,7 @@ import Cabecera from '../../components/CabeceraMesa.astro';
 
     <main class="centro">
       <div class="barra">
+        <div class="seg" id="vistas" title="plano, o la tela en 3D (arrastra para girarla; doble clic, de frente)"><button data-v="plano">plano</button><button data-v="3d">3D</button></div>
         <div class="seg" id="maneras"><button data-m="tela">en la tela</button><button data-m="detras">detrás del noren</button></div>
         <span class="grupo-tela"><span class="et">tela</span><span id="telas" style="display:flex;gap:6px"></span>
           <span class="et">paños</span><div class="seg" id="panos"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button></div></span>
@@ -276,12 +278,14 @@ import Cabecera from '../../components/CabeceraMesa.astro';
     $('telas').innerHTML = TELAS.map(t => `<button class="swatch" data-t="${t.id}" title="${t.nombre}" style="background:linear-gradient(${t.fondo[0]}, ${t.fondo[1]})"></button>`).join('');
     const grupoBotones = (id: string, attr: string, f: (v: string) => void) => $(id).querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => { f(b.dataset[attr]!); fijar(); });
     grupoBotones('maneras', 'm', v => comp.manera = v as Composicion['manera']);
+    grupoBotones('vistas', 'v', v => comp.vista = v as 'plano' | '3d');
     grupoBotones('telas', 't', v => comp.tela = v);
     grupoBotones('panos', 'n', v => comp.paños = +v);
     grupoBotones('frentes', 'f', v => comp.frente = v as 'ryu' | 'mon');
     const marcar = (id: string, attr: string, v: string) => $(id).querySelectorAll<HTMLButtonElement>('button').forEach(b => b.classList.toggle('on', b.dataset[attr] === v));
     function pintarBarra(){
       document.body.classList.toggle('tela', comp.manera === 'tela'); document.body.classList.toggle('detras', comp.manera === 'detras');
+      marcar('vistas', 'v', comp.vista === '3d' ? '3d' : 'plano'); document.body.classList.toggle('en3d', comp.vista === '3d');
       marcar('maneras', 'm', comp.manera); marcar('telas', 't', comp.tela); marcar('panos', 'n', String(comp.paños)); marcar('frentes', 'f', comp.frente);
       $('pausa').textContent = pausa ? '▶' : '❚❚';
       ($('deshacer') as HTMLButtonElement).disabled = historia.length < 2; ($('rehacer') as HTMLButtonElement).disabled = !futuro.length;
@@ -388,7 +392,7 @@ import Cabecera from '../../components/CabeceraMesa.astro';
       if(i >= 0) v[i] = copia(comp); else v.push(copia(comp));
       ponerGuardadas(v); fijar(); $('guardar').textContent = 'guardada'; setTimeout(() => $('guardar').textContent = 'guardar', 1300);
     };
-    $('nueva').onclick = () => cargar({ nombre: '', manera: comp.manera, tela: comp.tela, paños: comp.paños, frente: comp.frente, capas: [] });
+    $('nueva').onclick = () => cargar({ nombre: '', manera: comp.manera, tela: comp.tela, paños: comp.paños, frente: comp.frente, vista: comp.vista, capas: [] });
     $('deshacer').onclick = deshacer; $('rehacer').onclick = rehacer;
     $('copiar').onclick = async () => { await navigator.clipboard.writeText(location.href); $('copiar').textContent = 'copiado'; setTimeout(() => $('copiar').textContent = 'enlace', 1300); };
     let pausa = false, tiempo = 0, antes = performance.now();
@@ -410,7 +414,11 @@ import Cabecera from '../../components/CabeceraMesa.astro';
       gesto = { modo, x0: x, y0: y, cx: c.x, cy: c.y, s0: c.s, movido: false, d0: Math.max(10, Math.hypot(x - cx, y - cy)) };
       lienzo.setPointerCapture(ev.pointerId);
     }
+    // en 3D, arrastrar gira la vista (las capas se mueven en la vista plana); doble clic, de frente otra vez
+    let giro: { x: number; y: number; yaw: number; pitch: number } | null = null;
+    lienzo.addEventListener('dblclick', () => { if(comp.vista === '3d' && n3d){ n3d.orbita.yaw = 0; n3d.orbita.pitch = 0; } });
     lienzo.addEventListener('pointerdown', ev => {
+      if(comp.vista === '3d'){ if(n3d){ giro = { x: ev.clientX, y: ev.clientY, yaw: n3d.orbita.yaw, pitch: n3d.orbita.pitch }; lienzo.setPointerCapture(ev.pointerId); } return; }
       const [x, y] = enLienzo(ev);
       // primero la elegida, si el clic cae en ella; si no, la de más al frente que lo contenga
       if(sel >= 0 && comp.capas[sel] && !comp.capas[sel].oculta && dentro(comp.capas[sel], x, y)){ empezar(ev, 'mover'); return; }
@@ -419,6 +427,8 @@ import Cabecera from '../../components/CabeceraMesa.astro';
     });
     $('esq').addEventListener('pointerdown', ev => { ev.stopPropagation(); if(sel < 0) return; empezar(ev, 'escalar'); });
     lienzo.addEventListener('pointermove', ev => {
+      if(giro && n3d){ const k = 1/lienzo.clientWidth; n3d.orbita.yaw = Math.max(-.7, Math.min(.7, giro.yaw - (ev.clientX - giro.x)*k*2)); n3d.orbita.pitch = Math.max(-.25, Math.min(.35, giro.pitch + (ev.clientY - giro.y)*k*1.5)); return; }
+      if(comp.vista === '3d') return;
       const [x, y] = enLienzo(ev);
       if(!gesto){ lienzo.classList.toggle('mueve', sel >= 0 && !!comp.capas[sel] && dentro(comp.capas[sel], x, y)); return; }
       const c = comp.capas[sel]; if(!c) return;
@@ -435,6 +445,7 @@ import Cabecera from '../../components/CabeceraMesa.astro';
       pintarDerVivo();
     });
     lienzo.addEventListener('pointerup', ev => {
+      giro = null;
       if(!gesto) return;
       const [x, y] = enLienzo(ev), g0 = gesto; gesto = null;
       if(g0.movido){ fijar(); return; }
@@ -448,7 +459,7 @@ import Cabecera from '../../components/CabeceraMesa.astro';
     $('esq').addEventListener('pointerup', ev => lienzo.dispatchEvent(new PointerEvent('pointerup', ev)));
     let ruedaFin = 0;
     lienzo.addEventListener('wheel', ev => {
-      const c = comp.capas[sel]; if(!c) return;
+      const c = comp.capas[sel]; if(!c || comp.vista === '3d') return;
       ev.preventDefault();
       c.s = Math.max(.1, Math.min(2.5, c.s*Math.exp(-ev.deltaY*.0015)));
       pintarDerVivo(); clearTimeout(ruedaFin); ruedaFin = window.setTimeout(fijar, 350);
@@ -485,14 +496,20 @@ import Cabecera from '../../components/CabeceraMesa.astro';
 
     // ── el cuadro: la composición, y el marco de la capa elegida encima (en píxeles de la página)
     const marco = $('sel'), selEt = $('sel-et');
+    // el motor 3D se carga sólo al elegir la vista 3D (three.js no pesa en la vista plana)
+    let n3d: typeof import('../../cronovisor/noren/noren3d') | null = null, pidiendo = false;
+    const cargar3d = () => { if(pidiendo) return; pidiendo = true; import('../../cronovisor/noren/noren3d').then(m => { n3d = m; }); };
     function cuadro(now: number){
       if(!pausa) tiempo += Math.min(.1, (now - antes)/1000);
       antes = now;
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.shadowBlur = 0; g.filter = 'none';
       g.lineJoin = 'round'; g.lineCap = 'round';
-      dibujarComposicion(g, W, H, tiempo, comp);
+      if(comp.vista === '3d'){
+        if(n3d) n3d.dibujar3D(g, W, H, tiempo, comp);
+        else { cargar3d(); dibujarComposicion(g, W, H, tiempo, comp); }
+      } else dibujarComposicion(g, W, H, tiempo, comp);
       const c = comp.capas[sel];
-      if(c && !document.fullscreenElement){
+      if(c && !document.fullscreenElement && comp.vista !== '3d'){
         const b = caja(c), k = lienzo.clientWidth/W;
         marco.style.display = 'block';
         marco.style.left = `${b.x*k}px`; marco.style.top = `${b.y*k}px`; marco.style.width = `${b.w*k}px`; marco.style.height = `${b.h*k}px`;
