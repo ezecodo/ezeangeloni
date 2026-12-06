@@ -59,6 +59,22 @@ for k, sl in enumerate(ndimage.find_objects(lab)):
 # lo que el umbral dejó fuera de toda pieza (bordes finos) va con la figura si está dentro de ella
 parte[(parte == 0) & dentroFigura & (q != 0)] = 1
 
+# los colgantes del pelo (dos tiras de flores que cuelgan del peine, a la izquierda de la cara): se separan de la figura
+# para mecerlos. Son lo claro (crema y rojo) dentro de su caja, con un poco de margen para llevarse su contorno; el hueco
+# que dejan en la figura se rellena con la tinta más cercana de fuera (pelo o fondo), así al moverse no queda un agujero
+COLGANTES = (560, 182, 617, 370)   # x0, y0, x1, y1 en la imagen original
+EJE = (588, 180)                    # de donde cuelgan (bajo la flor del peine)
+X0, Y0, X1, Y1 = (v*S for v in COLGANTES)
+caja = np.zeros(q.shape, bool); caja[Y0:Y1, X0:X1] = True
+claro = caja & ((q == nombres.index('crema')) | (q == nombres.index('rojo')))
+colg = ndimage.binary_dilation(claro, iterations=2*S) & caja & (q != 0)
+fuera = ~colg
+_, (iy, ix) = ndimage.distance_transform_edt(colg, return_indices=True)
+qc = q.copy()                                   # los colgantes, con sus tintas
+q = q.copy(); q[colg] = q[iy[colg], ix[colg]]   # la figura, sin ellos
+parte[colg] = parte[iy[colg], ix[colg]]
+parte[(parte == 0) & dentroFigura & (q != 0)] = 1
+
 def trazar(mascara):
     """vectoriza una máscara con potrace; devuelve el d (o None si está vacía)"""
     if not mascara.any(): return None
@@ -69,16 +85,18 @@ def trazar(mascara):
     ds = re.findall(r'<path d="([^"]+)"', svg)
     return ' '.join(x.replace('\n', ' ') for x in ds) or None
 
-def capas(sel):
+def capas(sel, tq=None):
+    tq = q if tq is None else tq
     out = []
     for t in range(1, len(nombres)):
-        d = trazar(sel & (q == t))
+        d = trazar(sel & (tq == t))
         if d: out.append({'tinta': nombres[t], 'd': d})
     return out
 
 datos = {
   'ancho': W, 'alto': H, 'S': S, 'tintas': {k: '#%02x%02x%02x' % v for k, v in TINTAS.items()}, 'ojos': OJOS,
   'figura': capas(parte == 1),
+  'colgante': capas(colg, qc), 'colganteEje': list(EJE),
   'rama': capas(parte == 2),
   'petalos': [],
 }

@@ -97,9 +97,6 @@ import Cabecera from '../components/CabeceraMesa.astro';
     #alas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     #alas button { font: 11px ui-monospace, monospace; background: #000; color: #b8b0a6; border: 1px solid #2f2924; padding: 12px 6px; cursor: pointer; }
     #alas button.on { border-color: #e8b04a; color: #f0ede8; }
-    #cabezas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    #cabezas button { font: 11px ui-monospace, monospace; background: #000; color: #b8b0a6; border: 1px solid #2f2924; padding: 12px 6px; cursor: pointer; }
-    #cabezas button.on { border-color: #e8b04a; color: #f0ede8; }
     .deslizador { display: grid; grid-template-columns: 40px 1fr 36px; gap: 8px; align-items: center; margin-top: 18px; color: #ddd5ca; }
     .deslizador input { width: 100%; accent-color: #e8b04a; }
     .deslizador span { color: #8d857b; text-align: right; }
@@ -135,7 +132,6 @@ import Cabecera from '../components/CabeceraMesa.astro';
       </section>
       <section class="hoja" data-p="cabeza">
         <h4>La cabeza</h4>
-        <div id="cabezas"><button data-c="nueva">nueva</button><button data-c="antes">antes</button></div>
         <label class="deslizador">ojos <input id="ojos" type="range" min="0.8" max="2.2" step="0.05"><span id="ojos-v"></span></label>
       </section>
     </div>
@@ -178,7 +174,8 @@ import Cabecera from '../components/CabeceraMesa.astro';
     // el diseño: el de la dirección; si no trae ninguno, el último que se dejó aquí (dragon/diseno.ts: lo usan también el
     // noren y los elementos)
     const previo = ['paleta', 'cabeza', 'ojos', 'alas'].some(k => Q.has(k)) ? null : disenoGuardado();
-    const cab = { forma: (previo ? previo.cabeza : Q.get('cabeza') === 'antes' ? 'antes' : 'nueva') as 'nueva' | 'antes', ojos: previo ? previo.ojos : Number(Q.get('ojos')) || 0,
+    // (la cabeza de antes ya no se elige, Eze 2026-12-06: siempre la nueva, aunque un enlace viejo diga ?cabeza=antes)
+    const cab = { forma: 'nueva' as 'nueva' | 'antes', ojos: previo ? previo.ojos : Number(Q.get('ojos')) || 0,
       alas: (previo ? previo.alas : ['dragon', 'fuego', 'sin'].includes(Q.get('alas') ?? '') ? Q.get('alas') : 'escamas') as 'escamas' | 'dragon' | 'fuego' | 'sin' };
     if(!cab.ojos) cab.ojos = cab.forma === 'antes' ? 1 : 1.35;
     const recordar = () => guardarDiseno({ paleta: aTexto(paletaActual()), cabeza: cab.forma, ojos: cab.ojos, alas: cab.alas });

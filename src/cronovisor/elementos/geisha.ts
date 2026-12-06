@@ -17,7 +17,7 @@ interface Capa { tinta: string; d: string }
 interface Datos {
   ancho: number; alto: number; S: number; tintas: Record<string, string>;
   ojos: { arriba: number[][]; abajo: number[][] }[];
-  figura: Capa[]; rama: Capa[]; ramaCaja: number[];
+  figura: Capa[]; rama: Capa[]; ramaCaja: number[]; colgante: Capa[]; colganteEje: number[];
   petalos: { x: number; y: number; r: number; capas: Capa[] }[];
 }
 let datos: Datos | null = null, fallo = false, pidiendo = false;
@@ -40,7 +40,8 @@ function pintar(g: CanvasRenderingContext2D, d: Datos, capas: Capa[]){
 }
 
 // lo que se pinta una vez por tamaño
-let cacheK = -1, figuraCv: HTMLCanvasElement | null = null, ramaCv: HTMLCanvasElement | null = null, sprites: HTMLCanvasElement[] = [];
+let cacheK = -1, figuraCv: HTMLCanvasElement | null = null, ramaCv: HTMLCanvasElement | null = null, colganteCv: HTMLCanvasElement | null = null, sprites: HTMLCanvasElement[] = [];
+let sombraFig: HTMLCanvasElement | null = null, sombraRama: HTMLCanvasElement | null = null, borrosos: HTMLCanvasElement[] = [];
 function lienzo(w: number, h: number){ const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; }
 function cachear(d: Datos, k: number){
   if(Math.abs(k - cacheK) < 1e-4) return;
@@ -49,24 +50,137 @@ function cachear(d: Datos, k: number){
   let g = figuraCv.getContext('2d')!; g.scale(k, k); pintar(g, d, d.figura);
   ramaCv = lienzo(d.ancho*k, d.alto*k);
   g = ramaCv.getContext('2d')!; g.scale(k, k); pintar(g, d, d.rama);
+  colganteCv = lienzo(d.ancho*k, d.alto*k);
+  g = colganteCv.getContext('2d')!; g.scale(k, k); pintar(g, d, d.colgante);
   sprites = d.petalos.map(p => {
     const lado = (p.r*2 + 6)*k, c = lienzo(lado, lado), cg = c.getContext('2d')!;
     cg.translate(lado/2, lado/2); cg.scale(k, k); cg.translate(-p.x, -p.y); pintar(cg, d, p.capas);
     return c;
   });
+  // para la profundidad: las sombras (la silueta, oscura y difusa) y los pétalos desenfocados (los que pasan cerca)
+  const sombra = (src: HTMLCanvasElement, r: number) => {
+    const c = lienzo(src.width, src.height), cg = c.getContext('2d')!;
+    cg.filter = `blur(${Math.max(1, r*k)}px)`; cg.drawImage(src, 0, 0); cg.filter = 'none';
+    cg.globalCompositeOperation = 'source-in'; cg.fillStyle = 'rgba(30,4,3,.55)'; cg.fillRect(0, 0, c.width, c.height);
+    return c;
+  };
+  { const f = lienzo(figuraCv.width, figuraCv.height), fg = f.getContext('2d')!; fg.drawImage(figuraCv, 0, 0); fg.drawImage(colganteCv, 0, 0); sombraFig = sombra(f, 9); }
+  sombraRama = sombra(ramaCv, 6);
+  borrosos = sprites.map(sp => { const m = Math.ceil(sp.width*.4), c = lienzo(sp.width + 2*m, sp.height + 2*m), cg = c.getContext('2d')!; cg.filter = `blur(${Math.max(1, sp.width*.07)}px)`; cg.drawImage(sp, m, m); return c; });
 }
 
 const azar = (i: number) => { const x = Math.sin(i*127.1 + 311.7)*43758.5453; return x - Math.floor(x); };
 const frac = (x: number) => x - Math.floor(x);
 
-// el parpadeo: 0 abierto, 1 cerrado. Uno cada 6.1 s (cierra en .1 s, abre en .17) y, una vez de cada tres, dos seguidos
-function parpado(t: number){
-  const P = 6.1, u = frac(t/P + .37)*P, vez = Math.floor(t/P + .37);
-  const un = (x: number) => x < 0 ? 0 : x < .1 ? x/.1 : x < .27 ? 1 - (x - .1)/.17 : 0;
-  return Math.max(un(u), vez % 3 === 0 ? un(u - .42) : 0);
+// ── el ritmo de ella (Eze, 2026-12-06: el parpadeo solo se quedaba corto; eligió respiración, colgantes, parpadeo
+// irregular, un guiño de vez en cuando y una ráfaga de pétalos cada tanto). Todo sale del reloj, sin estado.
+
+// un párpado que cierra en `c` s, se queda `q` y abre en `a`: 0 abierto, 1 cerrado, a `x` s de su comienzo
+const cierre = (x: number, c: number, q: number, a: number) => x < 0 ? 0 : x < c ? x/c : x < c + q ? 1 : x < c + q + a ? 1 - (x - c - q)/a : 0;
+
+// el guiño: uno cada 37 s, con el ojo izquierdo de ella (el de la derecha en la imagen), más lento que un parpadeo
+const GUINO = 37;
+const guinoEn = (i: number) => i*GUINO + 21 + 6*azar(i + 900);
+function guino(t: number){
+  const i = Math.floor(t/GUINO);
+  return Math.max(cierre(t - guinoEn(i), .16, .38, .3), cierre(t - guinoEn(i - 1), .16, .38, .3));
 }
 
-function dibujar(ctx: CanvasRenderingContext2D, w: number, h: number, t: number){
+// el parpadeo, irregular como el de una persona: uno en cada tramo de 4.3 s, en un momento al azar del tramo; uno de
+// cada tres o cuatro, doble; ninguno cerca del guiño
+function parpado(t: number){
+  const T = 4.3, i = Math.floor(t/T);
+  let b = 0;
+  for(const j of [i - 1, i]){
+    const en = j*T + T*.85*azar(j + 300);
+    const cerca = Math.abs(en - guinoEn(Math.round((en - 21)/GUINO))) < 2;
+    if(cerca) continue;
+    b = Math.max(b, cierre(t - en, .09, .03, .16));
+    if(azar(j + 31) < .28) b = Math.max(b, cierre(t - en - .38, .09, .03, .16));
+  }
+  return b;
+}
+
+// la respiración: 0 vacía, 1 llena; entra más despacio de lo que sale, ~4.7 s
+function aliento(t: number){
+  const u = frac(t/4.7);
+  return u < .45 ? .5 - .5*Math.cos(Math.PI*u/.45) : .5 + .5*Math.cos(Math.PI*(u - .45)/.55);
+}
+
+// la ráfaga: cada ~28 s pasa un golpe de viento de unos 5 s (0 nada, 1 en lo más fuerte)
+const RAFAGA = 28;
+const rafagaEn = (g: number) => g*RAFAGA + 9 + 10*azar(g + 500);
+function rafaga(t: number){
+  const g = Math.floor(t/RAFAGA);
+  let r = 0;
+  for(const h of [g - 1, g]){ const x = (t - rafagaEn(h))/5; if(x > 0 && x < 1) r = Math.max(r, Math.sin(Math.PI*x)**2*(x < .25 ? 1 : 1)); }
+  return r;
+}
+
+// el párpado sobre los ojos (b: cuánto cierra cada ojo), en coordenadas de la imagen
+function parpados(ctx: CanvasRenderingContext2D, d: Datos, b: number[]){
+  d.ojos.forEach((o, n) => {
+    const c = b[n]; if(c <= 0) return;
+    const borde = o.arriba.map((p, i) => [p[0], p[1] + (o.abajo[i][1] - p[1])*c]);
+    ctx.beginPath();
+    o.arriba.forEach(([x, y], i) => i ? ctx.lineTo(x, y - 2.5) : ctx.moveTo(x, y - 2.5));
+    for(let i = borde.length - 1; i >= 0; i--) ctx.lineTo(borde[i][0], borde[i][1]);
+    ctx.closePath(); ctx.fillStyle = d.tintas.crema; ctx.fill();
+    ctx.beginPath(); borde.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.strokeStyle = d.tintas.negro; ctx.lineWidth = 1.2 + 1.6*c; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+  });
+}
+
+// un pétalo en el instante t: posición en la imagen, giro, vuelta (escala en x) y, con profundidad, su distancia z
+// (1 = el plano de la geisha; menos, más cerca). Los de la ráfaga (`extra`) sólo viven unos segundos tras su ráfaga
+type Petalo = { j: number; x: number; y: number; z: number; giro: number; vuelta: number; alfa: number };
+function petalo(d: Datos, j: number, t: number, hondo: boolean, viento: number): Petalo {
+  const n = d.petalos.length, p = d.petalos[j % n], copia = j >= n, s = azar(j + 1);
+  const alto = d.alto + 120, deriva = d.ancho*.22, P = 15 + 9*azar(j + 40);
+  let xa: number, u: number;
+  if(!copia){ const u0 = (p.y + 60)/alto; u = frac(t/P + u0); xa = p.x - u0*deriva; }
+  else { u = frac(t/P + azar(j + 7)); xa = 30 + azar(j + 13)*(hondo ? d.ancho*.75 : d.ramaCaja[2] - 30); }
+  const z = !hondo ? 1 : copia ? .38 + 1.5*azar(j + 77) : .8 + .5*azar(j + 77);
+  return {
+    j, z, alfa: 1,
+    x: xa + u*deriva + 14*Math.sin(t*(.6 + .5*s) + j*2.1) + 6*Math.sin(t*1.7 + j) + 40*viento*(.6 + .8*s),
+    y: -60 + u*alto,
+    giro: t*(.3 + .5*s)*(s > .5 ? 1 : -1) + j + viento*2*s,
+    vuelta: Math.cos(t*(.9 + .8*azar(j + 3)) + j*1.3)*.85 + (s > .5 ? .15 : -.15),
+  };
+}
+// los pétalos que arranca una ráfaga: salen de la rama, vuelan rápido a la derecha y caen; ~7 s de vida
+const EXTRA = 26;
+function deRafaga(d: Datos, t: number, hondo: boolean): Petalo[] {
+  const out: Petalo[] = [], g = Math.floor(t/RAFAGA), [rx0, ry0, rx1, ry1] = d.ramaCaja;
+  for(const h of [g - 1, g]) for(let i = 0; i < EXTRA; i++){
+    const id = h*97 + i, edad = t - rafagaEn(h) - .3 - 2.2*azar(id + 11);
+    if(edad < 0 || edad > 7) continue;
+    const s = azar(id + 5);
+    out.push({
+      j: Math.floor(azar(id + 3)*d.petalos.length) + d.petalos.length*2,   // (el índice sólo elige su forma)
+      x: rx0 + 40 + azar(id + 1)*(rx1 - rx0 - 40) + edad*(70 + 60*s) + 18*Math.sin(edad*2.3 + id),
+      y: ry0 + 30 + azar(id + 2)*(ry1 - ry0 - 60) + edad*(28 + 20*s) + 6*edad*edad,
+      z: hondo ? .42 + 1.3*azar(id + 8) : 1,
+      giro: edad*(2 + 3*s)*(s > .5 ? 1 : -1) + id, vuelta: Math.cos(edad*(3 + 2*s) + id),
+      alfa: Math.min(1, edad*3, (7 - edad)*.8),
+    });
+  }
+  return out;
+}
+
+// El diorama (Eze, 2026-12-06: "¿se puede hacer 3D?"; eligió la profundidad por capas, que conserva el grabado): la
+// cámara deriva despacio (un bucle de 24 s) y cada capa se corre según su distancia: el fondo y las sombras atrás
+// (z 1.7), la geisha (1), la rama delante (.72), los pétalos repartidos entre .38 y 1.9 (los lejanos, más chicos y
+// apagados; los cercanos, grandes y desenfocados). La cámara sólo se va a la derecha y abajo del reposo: la rama sale
+// por el borde izquierdo y de arriba, y si se corriera hacia el otro lado dejaría a la vista dónde termina.
+const ZFONDO = 1.7, ZRAMA = .72, VUELTA = 24;
+function camara(t: number){
+  const a = t*Math.PI*2/VUELTA;
+  return { x: 34 + 30*Math.sin(a) + 4*Math.sin(3*a + 1), y: 16 + 14*Math.sin(2*a + .6) };
+}
+
+function dibujarGeisha(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hondo: boolean){
   preparar();
   ctx.fillStyle = datos?.tintas.fondo ?? '#961e1a'; ctx.fillRect(0, 0, w, h);
   const d = datos; if(!d) return;
@@ -75,50 +189,68 @@ function dibujar(ctx: CanvasRenderingContext2D, w: number, h: number, t: number)
   const k = Math.min(w/d.ancho, h/d.alto), ox = (w - d.ancho*k)/2, oy = h - d.alto*k;
   cachear(d, k);
   ctx.save(); ctx.translate(ox, oy);
-  // la rama, meciéndose desde donde entra por la izquierda
+  const cam = hondo ? camara(t) : { x: 0, y: 0 };
+  const corre = (z: number) => [-cam.x*(1/z - 1)*k, -cam.y*(1/z - 1)*k];   // el corrimiento de una capa a la distancia z
+  const viento = rafaga(t);
+  // la rama se mece siempre un poco, y con la ráfaga se agita y se dobla hacia la derecha
   const [x0, y0] = d.ramaCaja, px = x0*k, py = (y0 + 40)*k;
-  const ang = .012*Math.sin(t*.7) + .006*Math.sin(t*1.83 + 1) + .003*Math.sin(t*3.1);
-  ctx.save(); ctx.translate(px, py); ctx.rotate(ang); ctx.translate(-px, -py); ctx.drawImage(ramaCv!, 0, 0); ctx.restore();
-  ctx.drawImage(figuraCv!, 0, 0);
-  // los párpados
-  const b = parpado(t);
-  if(b > 0){
-    ctx.save(); ctx.scale(k, k);
-    for(const o of d.ojos){
-      const borde = o.arriba.map((p, i) => [p[0], p[1] + (o.abajo[i][1] - p[1])*b]);
-      ctx.beginPath();
-      o.arriba.forEach(([x, y], i) => i ? ctx.lineTo(x, y - 2.5) : ctx.moveTo(x, y - 2.5));
-      for(let i = borde.length - 1; i >= 0; i--) ctx.lineTo(borde[i][0], borde[i][1]);
-      ctx.closePath(); ctx.fillStyle = d.tintas.crema; ctx.fill();
-      ctx.beginPath(); borde.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-      ctx.strokeStyle = d.tintas.negro; ctx.lineWidth = 1.2 + 1.6*b; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
-    }
+  const ang = .012*Math.sin(t*.7) + .006*Math.sin(t*1.83 + 1) + .003*Math.sin(t*3.1)
+    + viento*(.02 + .018*Math.sin(t*4.3) + .01*Math.sin(t*7.1 + 1));
+  const rama = (img: HTMLCanvasElement, dx: number, dy: number) => { ctx.save(); ctx.translate(px + dx, py + dy); ctx.rotate(ang); ctx.translate(-px, -py); ctx.drawImage(img, 0, 0); ctx.restore(); };
+  // ella: la respiración la ensancha y la alza apenas desde el borde de abajo (el pecho; la cabeza sube con él); los
+  // colgantes cuelgan del peine y se mecen, más con la ráfaga; y los párpados
+  const a = aliento(t), cx = d.colganteEje[0]*k, bot = d.alto*k;
+  const conAliento = (f: () => void) => { ctx.save(); ctx.translate(735*k, bot); ctx.scale(1 + .0025*a, 1 + .0055*a); ctx.translate(-735*k, -bot); f(); ctx.restore(); };
+  // (como mucho ~.065 rad: con .13 se veía detrás el relleno del hueco que dejan en la figura)
+  const angC = .022*Math.sin(t*1.05 + .4) + .01*Math.sin(t*2.3) + viento*(.02*Math.sin(t*5.2) + .013);
+  const ella = () => conAliento(() => {
+    ctx.drawImage(figuraCv!, 0, 0);
+    const ey = d.colganteEje[1]*k;
+    ctx.save(); ctx.translate(cx, ey); ctx.rotate(angC); ctx.translate(-cx, -ey); ctx.drawImage(colganteCv!, 0, 0); ctx.restore();
+    ctx.save(); ctx.scale(k, k); parpados(ctx, d, [parpado(t), Math.max(parpado(t), guino(t))]); ctx.restore();
+  });
+  const n = d.petalos.length;
+  const todos = [...Array.from({ length: n*3 }, (_, j) => petalo(d, j, t, hondo, viento)), ...deRafaga(d, t, hondo)];
+  const unPetalo = (q: Petalo) => {
+    const [dx, dy] = corre(q.z), cerca = q.z < .62, sp = (cerca ? borrosos : sprites)[q.j % n], e = 1/q.z;
+    ctx.save(); ctx.translate(q.x*k + dx, q.y*k + dy); ctx.rotate(q.giro); ctx.scale(q.vuelta*e, e);
+    ctx.globalAlpha = q.alfa*(q.z > 1.15 ? Math.max(.35, 1.45 - q.z*.55) : 1);     // los lejanos se apagan en el rojo
+    ctx.drawImage(sp, -sp.width/2, -sp.height/2);
     ctx.restore();
-  }
-  // los pétalos: los de la imagen (en su sitio en t = 0) y dos copias de cada uno que salen de la rama
-  const n = d.petalos.length, alto = d.alto + 80, deriva = d.ancho*.22;
-  for(let j = 0; j < n*3; j++){
-    const p = d.petalos[j % n], copia = j >= n, s = azar(j + 1);
-    const P = 15 + 9*azar(j + 40);
-    let xa: number, u: number;
-    if(!copia){ const u0 = (p.y + 40)/alto; u = frac(t/P + u0); xa = p.x - u0*deriva; }
-    else { u = frac(t/P + azar(j + 7)); xa = 30 + azar(j + 13)*(d.ramaCaja[2] - 30); }
-    const y = -40 + u*alto;
-    const x = xa + u*deriva + 14*Math.sin(t*(.6 + .5*s) + j*2.1) + 6*Math.sin(t*1.7 + j);
-    const sp = sprites[j % n], lado = sp.width;
-    ctx.save(); ctx.translate(x*k, y*k);
-    ctx.rotate(t*(.3 + .5*s)*(s > .5 ? 1 : -1) + j);
-    ctx.scale(Math.cos(t*(.9 + .8*azar(j + 3)) + j*1.3)*.85 + (s > .5 ? .15 : -.15), 1);
-    ctx.drawImage(sp, -lado/2, -lado/2);
-    ctx.restore();
+  };
+  if(hondo){
+    // las sombras sobre el fondo: la luz viene de arriba a la izquierda
+    const [fx, fy] = corre(ZFONDO);
+    conAliento(() => ctx.drawImage(sombraFig!, fx + 20*k, fy + 12*k));
+    rama(sombraRama!, fx + 34*k, fy + 22*k);
+    for(const q of todos) if(q.z > 1) unPetalo(q);
+    ella();
+    for(const q of todos) if(q.z <= 1 && q.z >= ZRAMA) unPetalo(q);
+    const [rx, ry] = corre(ZRAMA); rama(ramaCv!, rx, ry);
+    for(const q of todos) if(q.z < ZRAMA) unPetalo(q);
+  } else {
+    rama(ramaCv!, 0, 0);
+    ella();
+    for(const q of todos) unPetalo(q);
   }
   ctx.restore();
 }
 
+// (para probar: los momentos de cada cosa)
+export const momentos = { guinoEn, rafagaEn, parpado, guino, rafaga, aliento };
+
 export const geisha: Elemento & { listo(): boolean } = {
   id: 'geisha', grupo: GRUPO, nombre: 'Geisha · sakura',
   descripcion: 'Una geisha en grabado de tinta roja, crema y negra, con kanzashi y un tatuaje de crisantemo, bajo una rama de cerezo (ilustración hecha con IA a partir de un prompt nuestro, no es una persona real; vectorizada por partes).',
-  animacion: 'La rama se mece, los pétalos caen girando, ella parpadea. Pendiente: los colgantes del pelo meciéndose y una respiración sutil.',
-  dibujar,
+  animacion: 'Respira; los colgantes del pelo y la rama se mecen; parpadea de forma irregular y guiña un ojo cada tanto (37 s); cada ~28 s una ráfaga agita la rama y arranca una lluvia de pétalos.',
+  dibujar: (ctx, w, h, t) => dibujarGeisha(ctx, w, h, t, false),
+  listo: () => { preparar(); return !!datos || fallo; },
+};
+
+export const geishaHonda: Elemento & { listo(): boolean } = {
+  id: 'geisha-honda', grupo: GRUPO, nombre: 'Geisha · en profundidad',
+  descripcion: 'La misma geisha como un diorama: la rama delante, ella en medio y el fondo atrás, con sus sombras; los pétalos caen a distintas distancias (los lejanos, chicos y apagados; los cercanos, grandes y desenfocados).',
+  animacion: 'La cámara deriva despacio (un bucle de 24 s) y cada capa se corre según su distancia; ella respira, parpadea y guiña, los colgantes y la rama se mecen, y cada ~28 s una ráfaga de pétalos.',
+  dibujar: (ctx, w, h, t) => dibujarGeisha(ctx, w, h, t, true),
   listo: () => { preparar(); return !!datos || fallo; },
 };

@@ -366,7 +366,7 @@ random hue. While it's open the stage shrinks to the left of the panel (nothing 
 1 the old size). A Chinese dragon's head from above: wide cheeks, a gentle waist in the muzzle, a round lion nose with
 spiral nostrils, fewer and bigger scales shrinking towards the snout, a soft light between the eyes, a collar of flames
 over the nape hiding the join with the neck, two thin flame brows, deer antlers with two tines, cheek mane, whiskers
-ending in a curl. The muzzle (Eze: no corners, and bigger): longer and wider, the nose a quarter ellipse of dense points (tip at 1.32, half-width .33), the scale rows fading under a soft round pad (radial gradient to transparent: an outlined circle read as a clown's nose); the pearl 0.15 further ahead. Then no cream rim along the muzzle (Eze: it looked like a sticker; the dark edge, as on the rest of the head) and wider cheekbones to go with the bigger muzzle (half-width .53, the cheek mane following). The old one stays as `'antes'`. The colour panel became **Diseño** (button `diseño`, C): head
+ending in a curl. The muzzle (Eze: no corners, and bigger): longer and wider, the nose a quarter ellipse of dense points (tip at 1.32, half-width .33), the scale rows fading under a soft round pad (radial gradient to transparent: an outlined circle read as a clown's nose); the pearl 0.15 further ahead. Then no cream rim along the muzzle (Eze: it looked like a sticker; the dark edge, as on the rest of the head) and wider cheekbones to go with the bigger muzzle (half-width .53, the cheek mane following). The old one stays in the code as `'antes'` but is no longer offered (Eze, 2026-12-06: not needed): /dragon/'s Cabeza tab has only the eye slider, and a saved design or old link with `antes` gets the new head. The colour panel became **Diseño** (button `diseño`, C): head
 nueva/antes and an eye slider, in the URL as `?cabeza=antes`, `?ojos=1.6`. First proposal, still being shaped with Eze.
 **Wings to choose** (2026-12-04, Eze: the scale wings in rays read as a bird's; then, not convinced by my membrane
 either, "let the owner choose"): `alaForma` on `DragonPlano`, a group in the Diseño panel, `?alas=` in the URL:
@@ -577,8 +577,25 @@ Elements are 2D and static for now (Eze: design first); each keeps its planned m
   (and two copies of each, starting from the branch) fall in a loop turning and flipping, she blinks (a skin-coloured
   lid comes down the eye's shape, measured by hand in `OJOS`; one blink every 6.1 s, a double one every third). The
   figure and the branch are painted once per size and only copied (~0.1 ms a frame); petals are sprites. Anchored to
-  the bottom edge (the figure is cut at the chest). Pending: the hair ornaments swaying, a subtle breath. Starter
-  **La geisha** in the noren editor (red cloth, 3 panels: the slits fall beside her face). She wears an off-shoulder
+  the bottom edge (the figure is cut at the chest). **Geisha · en profundidad** (`geisha-honda`, Eze asked
+  for her in 3D and chose the layered diorama, which keeps the engraving, over a relief or a full 3D model): the camera
+  drifts in a 24 s loop and each layer shifts by its depth (`corre(z)`: background and shadows at 1.7, she at 1, the
+  branch in front at .72, petals spread from .38 to 1.9: far ones smaller and fading into the red, near ones big and
+  blurred, pre-blurred sprites); she and the branch cast soft shadows on the background (light from upper left), which
+  is what sells the depth. The camera only moves right of and below its rest: the branch enters from the left and top
+  edges, and moving the other way would show where it ends. ~0.1 ms a frame. **Her rhythm** (Eze asked for more than the
+  blink; he chose these, both versions): she breathes (`aliento`, ~4.7 s, the figure widened and raised a hair from the
+  bottom edge); the two strings of hanging flowers on her comb sway from it (`colgante`, separated by the script inside
+  `COLGANTES`, their hole in the figure filled with the nearest ink, so the swing stays ≤ ~.065 rad or the fill shows);
+  an irregular blink (one at a random moment of every 4.3 s, about one in four double; measured: 34 in 2 min, 1.3–9.8 s
+  apart); a wink with her left eye every 37 s (`guino`, slower, no blink near it); and every ~28 s a gust (`rafaga`,
+  ~5 s) shakes the branch, swings the ornaments and tears off 26 petals that fly right and fall (`deRafaga`).
+  `momentos` exports the timings for tests. Pending: a relief from a depth map if the diorama convinces. Her own page, **`/leo/geisha/`** (Eze:
+  "a section that says GEISHA, so the owner sees her big like the faces, the dragon and the noren"): full screen like
+  /dragon/, the project bar on top (Geisha is the fourth highlighted item), below only **En profundidad · Plana** (Eze took the note, pause
+  and present buttons out; keys 1 / 2, space pause, F fullscreen, H hides the interface; `?v=plana`); and chapter **4 · La geisha** on /leo/ (the elements are 5, the steps
+  6; she's left out of the elements gallery there, like the dragon and the faces). Starters
+  **La geisha** / **La geisha en profundidad** in the noren editor (red cloth, 3 panels: the slits fall beside her face). She wears an off-shoulder
   kimono; Eze decides whether that suits the restaurant's door (a closed-kimono version can be asked from Gemini and
   run through the same script).
 - **Wagara** (`wagara.ts`, group "Patrones tradicionales (wagara)"; planned: pulse or change colour to the restaurant's

@@ -23,7 +23,7 @@ export function deTexto(s: string | null | undefined): Diseno | null {
   if(!s) return null;
   const [paleta, cabeza, ojos, alas] = s.split('~');
   if(!paleta || !paletaDe(paleta)) return null;
-  return { paleta, cabeza: cabeza === 'antes' ? 'antes' : 'nueva', ojos: Math.min(2.2, Math.max(.8, +ojos || (cabeza === 'antes' ? 1 : 1.35))),
+  return { paleta, cabeza: 'nueva', ojos: Math.min(2.2, Math.max(.8, +ojos || 1.35)),   // (la de antes ya no se usa: Eze, 2026-12-06)
     alas: (['escamas', 'dragon', 'fuego', 'sin'] as const).includes(alas as Alas) ? alas as Alas : 'escamas' };
 }
 export function guardado(): Diseno | null { try { return deTexto(localStorage.getItem(CLAVE)); } catch { return null; } }

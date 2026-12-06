@@ -173,8 +173,21 @@ const archivo = [
     </div>
   </div></section>
 
+  <section id="geisha"><div class="ancho">
+    <p class="kicker">4 · La geisha</p>
+    <h2>Una geisha en grabado, con profundidad</h2>
+    <p class="lead">Una ilustración en tinta roja, crema y negra (hecha con IA a partir de un prompt nuestro, no es una persona real), convertida en vectores y animada por partes: la rama de cerezo se mece, los pétalos caen a distintas distancias, ella parpadea, y la cámara deriva despacio para que se sienta la profundidad.</p>
+    <div class="escenario">
+      <canvas class="vivo" data-vivo="geisha"></canvas>
+      <div class="panel">
+        <a class="abrir" href="/leo/geisha/">Abrir a pantalla completa ↗</a>
+        <p class="nota">También va teñida en el noren: «La geisha» y «La geisha en profundidad» en el editor del noren, en plano o en 3D.</p>
+      </div>
+    </div>
+  </div></section>
+
   <section id="elementos"><div class="ancho">
-    <p class="kicker">4 · Los elementos</p>
+    <p class="kicker">5 · Los elementos</p>
     <h2>Un mismo lenguaje para todo</h2>
     <p class="lead">Las piezas que acompañan al dragón, todas con sus mismas reglas: la paleta de fuego, la llama, el contorno oscuro. Cada una está animada y se combina con las demás. Pasa el ratón por encima para verlas moverse.</p>
     <div id="familias"></div>
@@ -182,7 +195,7 @@ const archivo = [
   </div></section>
 
   <section id="pasos"><div class="ancho">
-    <p class="kicker">5 · Próximos pasos</p>
+    <p class="kicker">6 · Próximos pasos</p>
     <h2>Lo que viene</h2>
     <ol class="pasos">
       {pasos.map((p, i) => <li class={i === pasos.length - 1 ? 'pedido' : ''}><b>{p.t}</b>{p.d}</li>)}
@@ -270,12 +283,13 @@ const archivo = [
 
     // ── las caras
     vivo('caras', (g, w, h, t) => E('caras').dibujar(g, w, h, t), 1280);
+    vivo('geisha', (g, w, h, t) => E('geisha-honda').dibujar(g, w, h, t), 1600);
 
     pintarDragon();
 
     // ── los elementos, por familia: quietos en su mejor segundo (dibujados de a uno cuando aparecen); el que está bajo
     // el ratón, en movimiento
-    const FUERA = (e: Elemento) => /^(Noren|Dragón|Caras)/.test(e.grupo ?? '');
+    const FUERA = (e: Elemento) => /^(Noren|Dragón|Caras|Geisha)/.test(e.grupo ?? '');
     const familias = new Map<string, Elemento[]>();
     for(const e of ELEMENTOS) if(!FUERA(e)) familias.set(e.grupo ?? '', [...(familias.get(e.grupo ?? '') ?? []), e]);
     const fichas: { e: Elemento; cv: HTMLCanvasElement; g: CanvasRenderingContext2D; hecho: boolean; visto: boolean; t0: number }[] = [];

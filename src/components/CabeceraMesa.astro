@@ -1,5 +1,5 @@
 ---
-// La barra de navegación del proyecto: Avance | Dragón plano · Caras · Noren | Elementos · Escenas · Guía de estilo · La mesa. Siempre a la
+// La barra de navegación del proyecto: Avance | Dragón plano · Caras · Noren · Geisha | Elementos · Escenas · Guía de estilo · La mesa. Siempre a la
 // vista (Eze: poder saltar entre los módulos): en las páginas que scrollean, pegada arriba (`sticky`); en las de pantalla
 // completa (el simulador, /dragon/), fija arriba (`fija`). En /dragon/ se oculta con H junto con el resto de la interfaz
 // (es lo que va al proyector), y las herramientas de video la esconden.
@@ -8,7 +8,8 @@
 // completa) y marca la que está a la vista.
 const { actual = '', fija = false } = Astro.props;
 // El noren (2026-12-04, el elemento visual del dueño) también va arriba: su plataforma, /leo/noren/, sin data-estilo
-const elegidas = [['6', '/dragon/?estilo=6', 'Dragón plano'], ['3', '/dragon/?estilo=3', 'Caras'], ['', '/leo/noren/', 'Noren']];
+// La geisha (2026-12-06, Eze: un apartado propio, para que el dueño la vea grande como el resto): /leo/geisha/
+const elegidas = [['6', '/dragon/?estilo=6', 'Dragón plano'], ['3', '/dragon/?estilo=3', 'Caras'], ['', '/leo/noren/', 'Noren', 'noren'], ['', '/leo/geisha/', 'Geisha', 'geisha']];
 // (2026-12-05, Eze: la página de entrada es el avance para el dueño; la mesa, que ya no va, al final)
 const enlaces = [
   ['elementos', '/leo/elementos/', 'Elementos'], ['escenas', '/leo/escenas/', 'Escenas'], ['estilo', '/leo/estilo/', 'Guía de estilo'],
@@ -18,7 +19,7 @@ const enlaces = [
 <nav class:list={['cabecera', { fija }]}>
   <a href="/leo/" class:list={['avance', { on: actual === 'inicio' }]}>Avance</a>
   <span class="sep"></span>
-  {elegidas.map(([e, href, texto]) => e ? <a href={href} class="elegida" data-estilo={e}>{texto}</a> : <a href={href} class:list={['elegida', { on: actual === 'noren' }]}>{texto}</a>)}
+  {elegidas.map(([e, href, texto, id]) => e ? <a href={href} class="elegida" data-estilo={e}>{texto}</a> : <a href={href} class:list={['elegida', { on: actual === id }]}>{texto}</a>)}
   <span class="sep"></span>
   {enlaces.map(([id, href, texto]) => <a href={href} class={id === actual ? 'on' : ''}>{texto}</a>)}
 </nav>

@@ -1,0 +1,85 @@
+---
+/**
+ * La geisha, grande (Eze, 2026-12-06: "un apartado que diga GEISHA, para que el dueño la vea así grande como las caras,
+ * el dragón y el noren"). La pieza a pantalla completa, como /dragon/: la barra del proyecto arriba, abajo las dos
+ * versiones (en profundidad, el diorama; plana); nada más (sin nota, pausa ni presentar: Eze los quitó).
+ * Los elementos son los de src/cronovisor/elementos/geisha.ts. Teclas: 1 / 2 las versiones, espacio pausa, F pantalla
+ * completa, H oculta la interfaz. `?v=plana` abre la plana. Bajo /leo/: detrás de la contraseña del proyecto.
+ */
+import Cabecera from '../../components/CabeceraMesa.astro';
+---
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Geisha</title>
+  <style is:global>
+    html, body { margin: 0; height: 100%; background: #0b0908; color: #cfc8bf; font: 13px/1.55 ui-monospace, monospace; overflow: hidden; }
+    #lienzo { position: fixed; left: 0; right: 0; top: 42px; bottom: 52px; width: 100%; height: calc(100% - 94px); display: block; background: #961e1a; }
+    body.limpio #lienzo { top: 0; bottom: 0; height: 100%; }
+    #barra { position: fixed; left: 0; right: 0; bottom: 0; height: 52px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; gap: 10px;
+      background: rgba(11,9,8,.94); border-top: 1px solid #2a241f; z-index: 5; transition: opacity .4s; }
+    #barra button { font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; color: #8d857b; border: 1px solid #2f2924; padding: 8px 12px 7px; cursor: pointer; }
+    #barra button:hover { color: #f0ede8; border-color: #5a4a36; }
+    #barra button.on { color: #0b0908; background: #e8b04a; border-color: #e8b04a; }
+    #barra .hueco { flex: 1; }
+    #barra .estado { color: #e8b04a; letter-spacing: .14em; text-transform: uppercase; font-size: 10px; display: none; }
+    body.pausa #barra .estado { display: block; }
+    body.limpio #barra { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <Cabecera actual="geisha" fija />
+  <canvas id="lienzo"></canvas>
+  <div id="barra">
+    <button data-v="honda" title="1">En profundidad</button>
+    <button data-v="plana" title="2">Plana</button>
+    <span class="hueco"></span>
+    <span class="estado">pausa</span>
+  </div>
+  <script>
+    import { geisha, geishaHonda } from '../../cronovisor/elementos/geisha';
+
+    const lienzo = document.getElementById('lienzo') as HTMLCanvasElement, g = lienzo.getContext('2d')!;
+    const Q = new URLSearchParams(location.search);
+    let version = Q.get('v') === 'plana' ? 'plana' : 'honda', pausa = false, tiempo = 0, antes = performance.now();
+
+    function elegir(v: string){
+      version = v;
+      document.querySelectorAll<HTMLButtonElement>('#barra button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+      const u = new URL(location.href); v === 'plana' ? u.searchParams.set('v', 'plana') : u.searchParams.delete('v'); history.replaceState(null, '', u);
+    }
+    document.querySelectorAll<HTMLButtonElement>('#barra button[data-v]').forEach(b => b.onclick = () => elegir(b.dataset.v!));
+    // (Eze, 2026-12-06: fuera la nota, la pausa y presentar de la barra; quedan las teclas: espacio, F, H)
+    const pausar = () => { pausa = !pausa; document.body.classList.toggle('pausa', pausa); };
+    document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement) document.body.classList.remove('limpio'); });
+    addEventListener('keydown', e => {
+      if(e.metaKey || e.ctrlKey) return;
+      if(e.key === '1') elegir('honda');
+      else if(e.key === '2') elegir('plana');
+      else if(e.key === ' '){ e.preventDefault(); pausar(); }
+      else if(e.key === 'h' || e.key === 'H') document.body.classList.toggle('limpio');
+      else if(e.key === 'f' || e.key === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+    });
+    elegir(version);
+
+    // el lienzo a la resolución de la pantalla (hasta ×2): son vectores, se ven nítidos a cualquier tamaño
+    function medir(){
+      const r = lienzo.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+      const w = Math.round(r.width*dpr), h = Math.round(r.height*dpr);
+      if(lienzo.width !== w || lienzo.height !== h){ lienzo.width = w; lienzo.height = h; }
+    }
+    function cuadro(now: number){
+      if(!pausa) tiempo += Math.min(.1, (now - antes)/1000);
+      antes = now;
+      medir();
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
+      (version === 'plana' ? geisha : geishaHonda).dibujar(g, lienzo.width, lienzo.height, tiempo);
+      requestAnimationFrame(cuadro);
+    }
+    requestAnimationFrame(cuadro);
+  </script>
+</body>
+</html>

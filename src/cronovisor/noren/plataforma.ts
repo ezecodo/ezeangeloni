@@ -170,6 +170,7 @@ export const COMPOSICIONES: Composicion[] = [
     K('caras', { s: .7, y: .64 }) ] },
   // la geisha (Eze, 2026-12-06): con 3 paños las rendijas caen a los lados de la cara (con 2 o 4, una le partía la nariz)
   { nombre: 'La geisha', manera: 'tela', tela: 'rojo', paños: 3, frente: 'ryu', capas: [ K('geisha', { fondo: true }) ] },
+  { nombre: 'La geisha en profundidad', manera: 'tela', tela: 'rojo', paños: 3, frente: 'ryu', capas: [ K('geisha-honda', { fondo: true }) ] },
   { nombre: 'Estanque en flor', manera: 'tela', tela: 'noche', paños: 4, frente: 'ryu', capas: [
     K('koi-estanque', { s: 1.05 }), K('sakura', { a: .9 }) ] },
   { nombre: 'Fuego y tinta', manera: 'tela', tela: 'negro', paños: 3, frente: 'ryu', capas: [
