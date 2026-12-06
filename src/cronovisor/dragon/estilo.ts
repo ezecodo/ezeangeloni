@@ -2,7 +2,7 @@
  * Las reglas gráficas del dragón plano (Eze, 2026-11-27: la base para diseñar los elementos que vendrán, en el mismo
  * lenguaje, y que se puedan animar con el mismo motor). Todo lo que define cómo se ve el dragón de las variantes 6, 7 y
  * 8 vive acá, y el dragón lo usa: la paleta, el contorno, la llama en S con su carácter estable, el ojo de reptil y la
- * oscuridad de la hondura. La guía visual, dibujada con este mismo código: /mesa/estilo/.
+ * oscuridad de la hondura. La guía visual, dibujada con este mismo código: /leo/estilo/.
  *
  * Las reglas, en palabras:
  * - Paleta cálida de fuego: rojos (vivo, oscuro, profundo), naranja y claro (dorado pálido), oro para ojos y acentos;

@@ -7,16 +7,16 @@
 // En /dragon/ llevan `data-estilo`: la página las intercepta y cambia de variante sin recargar (no sale de pantalla
 // completa) y marca la que está a la vista.
 const { actual = '', fija = false } = Astro.props;
-// El noren (2026-12-04, el elemento visual del dueño) también va arriba: su plataforma, /mesa/noren/, sin data-estilo
-const elegidas = [['6', '/dragon/?estilo=6', 'Dragón plano'], ['3', '/dragon/?estilo=3', 'Caras'], ['', '/mesa/noren/', 'Noren']];
+// El noren (2026-12-04, el elemento visual del dueño) también va arriba: su plataforma, /leo/noren/, sin data-estilo
+const elegidas = [['6', '/dragon/?estilo=6', 'Dragón plano'], ['3', '/dragon/?estilo=3', 'Caras'], ['', '/leo/noren/', 'Noren']];
 // (2026-12-05, Eze: la página de entrada es el avance para el dueño; la mesa, que ya no va, al final)
 const enlaces = [
-  ['elementos', '/mesa/elementos/', 'Elementos'], ['escenas', '/mesa/escenas/', 'Escenas'], ['estilo', '/mesa/estilo/', 'Guía de estilo'],
+  ['elementos', '/leo/elementos/', 'Elementos'], ['escenas', '/leo/escenas/', 'Escenas'], ['estilo', '/leo/estilo/', 'Guía de estilo'],
   ['simulador', '/barra/', 'La mesa'],
 ];
 ---
 <nav class:list={['cabecera', { fija }]}>
-  <a href="/mesa/" class:list={['avance', { on: actual === 'inicio' }]}>Avance</a>
+  <a href="/leo/" class:list={['avance', { on: actual === 'inicio' }]}>Avance</a>
   <span class="sep"></span>
   {elegidas.map(([e, href, texto]) => e ? <a href={href} class="elegida" data-estilo={e}>{texto}</a> : <a href={href} class:list={['elegida', { on: actual === 'noren' }]}>{texto}</a>)}
   <span class="sep"></span>

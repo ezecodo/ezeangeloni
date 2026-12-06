@@ -474,16 +474,19 @@ one wider, deeper, lower back). A sketch to discuss, not a fabrication drawing.
 
 ## The table project's pages and the style (2026-11-27)
 
-**Behind a password** (2026-12-06, Eze chose "pretty and safe"): `/mesa/` (everything under it), `/dragon/` and
+**At `/leo/`** (2026-12-06, Eze: the owner is called Leo; it was `/mesa/`, the table project where it all began):
+the pages and thumbnails live under `src/pages/leo/` and `public/leo/`; nginx sends old `/mesa/…` links on to `/leo/…`
+with their query. Internal names (the `mesa` cookie, `mesa.js`, `CabeceraMesa`, `MESA_PASSWORD`) stay.
+**Behind a password** (2026-12-06, Eze chose "pretty and safe"): `/leo/` (everything under it), `/dragon/` and
 `/barra/` are served only with the `mesa` cookie. nginx asks the uploader first (`auth_request` to
-`/api/frases/mesa/check`, the block in `apps/uploader/nginx-mesa.conf`, `^~` so the image regex doesn't let /mesa/'s
+`/api/frases/mesa/check`, the block in `apps/uploader/nginx-mesa.conf`, `^~` so the image regex doesn't let /leo/'s
 pictures past) and sends anyone without it to **`/entrada/`** (`src/pages/entrada.astro`, public: a small fire drawn
 with the style's `llama`, "Pasa, por favor", the password; back to where they were going, `?a=`). `apps/uploader/mesa.js`:
 one shared password `MESA_PASSWORD` in .env (Eze's UPLOAD_PASSWORD opens it too), `POST /api/frases/mesa/entrar`
 rate-limited like the admin, a 60-day HttpOnly cookie holding its expiry signed with a key made from both passwords
 (change either and every session closes; nothing stored). `/caras/` stays public (the galaxy's "Caras" work embeds
 it). The bundled JS under `/_astro/` is public as always: the pages and pictures are what's protected.
-**`/mesa/` is now the progress page for the owner** (2026-12-05, Eze: to send him or show him over Zoom; the grid of
+**`/leo/` is now the progress page for the owner** (2026-12-05, Eze: to send him or show him over Zoom; the grid of
 cards was confusing, the dropped table next to what was chosen): one page telling the project top to bottom, everything
 live with the tools' own code, drawn only while on screen: a cover with the dragon crossing, **1 · the dragon** (whole or
 crossing, with the colour presets and wings as buttons the owner can touch himself; they go through `dragon/diseno.ts`,
@@ -497,9 +500,9 @@ thumbnails carry a version in their URL (nginx serves images immutable for a yea
 in browsers). Before that, the page was the entry to everything for the restaurant (Eze: one page that
 reaches all that's done, plus an elements section): cards with thumbnails for the bar simulator, the flat dragon (8, 7,
 6), the 3D dragon (5, 1, 2), the faces (3, 4), the style guide and the elements. Thumbnails in
-`public/mesa/miniaturas/*.jpg` (this ffmpeg has no WebP encoder), shot with Puppeteer from each page (the dragons at a
-fixed point of their pass through `__mesa.dibujar`). A shared navigation bar (`src/components/CabeceraMesa.astro`, **Dragón plano · Caras** | Mesa · Simulador · Dragón · Guía de estilo · Elementos · Escenas; the first two are what the client chose on 2026-12-04, the table having fallen through: the flat dragon 6 for their web and the faces for the wall, now the main work; framed and first, also as "Lo elegido" at the top of /mesa/; on /dragon/ they switch variant in place through `data-estilo`, without reloading, and `marcarNav` lights the one on screen)
-is always in view (Eze: to jump between the modules): sticky at the top of the /mesa/ pages, fixed at the top of
+`public/leo/miniaturas/*.jpg` (this ffmpeg has no WebP encoder), shot with Puppeteer from each page (the dragons at a
+fixed point of their pass through `__mesa.dibujar`). A shared navigation bar (`src/components/CabeceraMesa.astro`, **Dragón plano · Caras** | Mesa · Simulador · Dragón · Guía de estilo · Elementos · Escenas; the first two are what the client chose on 2026-12-04, the table having fallen through: the flat dragon 6 for their web and the faces for the wall, now the main work; framed and first, also as "Lo elegido" at the top of /leo/; on /dragon/ they switch variant in place through `data-estilo`, without reloading, and `marcarNav` lights the one on screen)
+is always in view (Eze: to jump between the modules): sticky at the top of the /leo/ pages, fixed at the top of
 `/barra/` (its panels moved down to 50 px) and `/dragon/`, where H hides it with the rest of the interface (it's what
 goes to the projector) and `tools/video/mesa-usb.mjs` hides it from recordings.
 
@@ -508,11 +511,11 @@ designing the elements (Eze chose designing them here in code over Claude Design
 same engine): the palette (`C`, `PALETA` with each colour's role), `SOMBRA`, the flame `llama()` (the base shape, its
 character from its seed), the reptile eye `ojoReptil()`, depth as darkness (`Hondura`, `escalaHondura`, `luzHondura`),
 and the rules in words at the top. `DragonPlano` uses it; the refactor changed nothing on screen (6, 7, 8 compared pixel
-for pixel: 0 difference). **`/mesa/estilo/`** draws the guide live with that same code: the rules, the palette, free
+for pixel: 0 difference). **`/leo/estilo/`** draws the guide live with that same code: the rules, the palette, free
 flames / ribbons / regular ones, outline and light, a scale surface, the eye blinking, the same piece at five depths.
 
 **The elements** (`src/cronovisor/elementos/index.ts`, `ELEMENTOS`): each element has an id, a name, a line, and a
-stateless `dibujar(ctx, w, h, t)`, drawn with the style; **`/mesa/elementos/`** is a menu on the left (by group) and the chosen one large
+stateless `dibujar(ctx, w, h, t)`, drawn with the style; **`/leo/elementos/`** is a menu on the left (by group) and the chosen one large
 on the right with its description and planned movement, where its animation will play (only the chosen one is drawn;
 `#id` in the URL opens one, ↑ ↓ / j k walk the menu; Eze, 2026-11-27). An **animado / estático** switch (E; remembered in
 localStorage): static draws each element at its best second, `FOTO` in `elementos/index.ts` (the ensō written, the bowl
@@ -523,7 +526,7 @@ Elements are 2D and static for now (Eze: design first); each keeps its planned m
   less has his visual element, the noren). Dyed cloth panels on a bamboo rod, split into panels, the design crossing
   the slits; the restaurant's warm light behind, showing through the slits and under the hem. The flat noren is
   painted once per size (`diseno`, cached: dyed gradient, faint vertical grain, the sleeve with its seam, the emblem,
-  a little wear); only the breeze moves them (Eze, 2026-12-04: he disliked "someone walks in", the middle panels parting; removed, `entra` kept off in the platform). **Made realistic** the same day (Eze: it looked flat, "no sé cómo describirla"): each panel has real folds, a depth `z` across its width (`pliegue`: two waves plus a gathered sleeve, deeper towards the hem, drifting slowly, deepened by gusts), lit by a lamp front-left (diffuse from the fold's normal plus occlusion in the valleys), computed at 48 × 40 (`SX`, `SY`) and stretched over the panel; the panel is then drawn in cells (18 columns × H/6 rows), each column of cloth as wide on screen as its slope leaves it (cos of the angle), rescaled so every row keeps the panel's full width (Eze: narrowing with the folds, the bottom "lost its real width" and breathed), plus the breeze per row. Then a touch subtler (Eze, 2026-12-04): the breeze a third less (hem sway max ~83 → ~56 px per 1000 of height), the folds shallower and drifting slower, and the slits between panels narrower (`RENDIJA` .007 of the width, was .012). The cloth (`diseno`): uneven hand dye (soft blotches), the emblem slightly bled into it, stitched hems at the bottom and down each panel's sides, a fine weave and slubs (kept faint: stronger it read as a grid). The bamboo rod (`vara`) is drawn first so the sleeves hide it and it shows between panels and at the cut ends (round cylinder light, grain, nodes, iron hooks with rings). 60 fps on /mesa/noren/ and /mesa/elementos/ in headless Chrome; ~16–20 ms a frame at 960×640 when timed alone. Dragon-style dark shadow round each panel, a light rim on one side
+  a little wear); only the breeze moves them (Eze, 2026-12-04: he disliked "someone walks in", the middle panels parting; removed, `entra` kept off in the platform). **Made realistic** the same day (Eze: it looked flat, "no sé cómo describirla"): each panel has real folds, a depth `z` across its width (`pliegue`: two waves plus a gathered sleeve, deeper towards the hem, drifting slowly, deepened by gusts), lit by a lamp front-left (diffuse from the fold's normal plus occlusion in the valleys), computed at 48 × 40 (`SX`, `SY`) and stretched over the panel; the panel is then drawn in cells (18 columns × H/6 rows), each column of cloth as wide on screen as its slope leaves it (cos of the angle), rescaled so every row keeps the panel's full width (Eze: narrowing with the folds, the bottom "lost its real width" and breathed), plus the breeze per row. Then a touch subtler (Eze, 2026-12-04): the breeze a third less (hem sway max ~83 → ~56 px per 1000 of height), the folds shallower and drifting slower, and the slits between panels narrower (`RENDIJA` .007 of the width, was .012). The cloth (`diseno`): uneven hand dye (soft blotches), the emblem slightly bled into it, stitched hems at the bottom and down each panel's sides, a fine weave and slubs (kept faint: stronger it read as a grid). The bamboo rod (`vara`) is drawn first so the sleeves hide it and it shows between panels and at the cut ends (round cylinder light, grain, nodes, iron hooks with rings). 60 fps on /leo/noren/ and /leo/elementos/ in headless Chrome; ~16–20 ms a frame at 960×640 when timed alone. Dragon-style dark shadow round each panel, a light rim on one side
   only. The dyed emblem is light by noren tradition (an exception like the Daruma's face). **Noren · 龍** (ryū, dragon:
   four deep red panels, the kanji in cream across them, a cream line at the hem; every `CICLO` 12 s someone walks in:
   the middle panels part, the light shows, they fall back swaying) and **Noren · emblema** (two black panels, a gold mon
@@ -756,7 +759,7 @@ Elements are 2D and static for now (Eze: design first); each keeps its planned m
   pine-needle sparks at full (matsuba), calmer falling sparks (yanagi), fading, then the ball drops; each spark lives
   ~0.3 s and is reborn with another seed.
 
-**The scenes** (`src/cronovisor/escenas/index.ts`, **`/mesa/escenas/`**, 2026-11-27; Eze: a module where the
+**The scenes** (`src/cronovisor/escenas/index.ts`, **`/leo/escenas/`**, 2026-11-27; Eze: a module where the
 animations combine into scenes, "a tu criterio"): eight compositions of a Japanese night, each a few elements in layers
 (`capa`: an element drawn shifted and scaled, on its own clock, optionally through `sinFondo`, a Proxy of the context
 that ignores fillRect/clearRect covering the whole canvas, so the cranes come without their sky, the petals without
@@ -772,7 +775,7 @@ a progress bar of the function by scene, F fullscreen (only the canvas, as it wo
 
 **The noren as a platform: a composition editor** (2026-12-04; Eze asked, in steps: the noren "as a platform to show
 the animated elements", then a section of its own in the top menu, then "combine several elements… a much better UX/UI…
-set the index of the elements and build nice compositions"): **`/mesa/noren/`** (`src/pages/mesa/noren.astro`), the
+set the index of the elements and build nice compositions"): **`/leo/noren/`** (`src/pages/leo/noren.astro`), the
 third highlighted item in the top bar (Dragón plano · Caras · **Noren**). Engine: `src/cronovisor/noren/plataforma.ts`;
 the layering tools (`E`, `sinFondo`, `capa`, `velo`) live in `escenas/capas.ts`. A `Composicion` is a stack of `Capa`s
 (element id, centre `x`/`y` and size `s` as fractions of the zone, opacity `a`, clock speed `v` and offset `d`, with
@@ -790,7 +793,7 @@ the chosen layer's sliders (double-click resets) and actions (centre, duplicate,
 The library (`dialog`) shows every element (not the noren themselves) as a thumbnail drawn once at its `FOTO` second,
 a few per idle moment, with search. Keys: A add, D duplicate, ⌫ delete, [ ] order, arrows move, space pause, F
 fullscreen, ⌘Z / ⇧⌘Z. The whole composition is in the URL (`?c=`, base64url JSON, `aTexto`/`deTexto`), so a link
-sends it to the client. 60 fps at 1600×900 in headless Chrome. Two noren scenes remain in /mesa/escenas/
+sends it to the client. 60 fps at 1600×900 in headless Chrome. Two noren scenes remain in /leo/escenas/
 (`NOREN_ESCENAS`, not in the función).
 
 ## Morphing faces (for the restaurant client, 2026-11-25)

@@ -2,7 +2,7 @@
  * Los elementos de la mesa (Eze, 2026-11-27): piezas que acompañan al dragón, diseñadas con sus mismas reglas gráficas
  * (src/cronovisor/dragon/estilo.ts) y dibujadas con su mismo motor, para animarlas en una segunda etapa. Cada elemento
  * es un objeto con su nombre, una línea sobre él y `dibujar`: dibuja el elemento centrado en un lienzo de w × h, al
- * reloj t (segundos), sin estado (así el bucle y el video salen exactos). Se muestran en /mesa/elementos/.
+ * reloj t (segundos), sin estado (así el bucle y el video salen exactos). Se muestran en /leo/elementos/.
  * Para agregar uno: un archivo en esta carpeta que exporte su Elemento, y sumarlo a ELEMENTOS. Por ahora son
  * estáticos (Eze: el diseño primero); el movimiento previsto queda en `animacion`.
  */

@@ -1,5 +1,5 @@
 /*
- * El noren como plataforma (Eze, 2026-12-04). Página: /mesa/noren/, un editor de composiciones.
+ * El noren como plataforma (Eze, 2026-12-04). Página: /leo/noren/, un editor de composiciones.
  * Primero "que las cortinas sirvan de plataforma para mostrar los elementos animados", después una sección propia en
  * el menú de arriba y, por último, "combinar varios elementos… configurar el index de los elementos y armar
  * composiciones chulas". Una composición es una pila de capas (`Capa`: un elemento con su sitio, tamaño, opacidad,
@@ -126,7 +126,7 @@ export function dibujarComposicion(g: CanvasRenderingContext2D, w: number, h: nu
   noren(g, w, h, t, diseno(c.frente === 'mon' ? 'mon-corto' : 'ryu-corto', N.W, N.H, tela), tela, N.X, N.Y, N.W, N.H, (i, q) => brisa(i, q, t, N.H)*.7, false);
 }
 
-// para las escenas de /mesa/escenas/ (los primeros prototipos)
+// para las escenas de /leo/escenas/ (los primeros prototipos)
 export function norenVivo(g: CanvasRenderingContext2D, w: number, h: number, t: number, o: { ids: string[]; tela?: string; paños?: number }){
   dibujarComposicion(g, w, h, t, { nombre: '', manera: 'tela', tela: o.tela ?? 'noche', paños: o.paños ?? 4, frente: 'ryu', capas: o.ids.map(id => capaNueva(id)) });
 }

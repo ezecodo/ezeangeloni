@@ -1,6 +1,6 @@
 ---
 /**
- * La puerta del proyecto del restaurante (Eze, 2026-12-06): /mesa/, /dragon/ y /barra/ piden contraseña. nginx pregunta
+ * La puerta del proyecto del restaurante (Eze, 2026-12-06): /leo/, /dragon/ y /barra/ piden contraseña. nginx pregunta
  * al uploader (apps/uploader/mesa.js) antes de servirlas y, sin la cookie, manda aquí con `?a=` y la dirección que se
  * pedía. Esta página es pública: no muestra nada del proyecto, sólo una llama del estilo (la regla del fuego) y el campo.
  * La contraseña la comprueba el servidor, que deja una cookie de 60 días.
@@ -45,8 +45,8 @@
 
     // a dónde volver: lo que se pedía (nginx lo pone tal cual tras `a=`, con su propia consulta); sólo de este sitio
     const s = location.search, i = s.indexOf('a=');
-    let destino = i >= 0 ? decodeURIComponent(s.slice(i + 2)) : '/mesa/';
-    if(!destino.startsWith('/') || destino.startsWith('//')) destino = '/mesa/';
+    let destino = i >= 0 ? decodeURIComponent(s.slice(i + 2)) : '/leo/';
+    if(!destino.startsWith('/') || destino.startsWith('//')) destino = '/leo/';
 
     const f = document.getElementById('f') as HTMLFormElement, msg = document.getElementById('msg')!, b = document.getElementById('b') as HTMLButtonElement;
     const clave = document.getElementById('clave') as HTMLInputElement;

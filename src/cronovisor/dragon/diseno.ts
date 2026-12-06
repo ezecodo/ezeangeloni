@@ -2,7 +2,7 @@
  * El diseño del dragón plano, compartido entre módulos (Eze, 2026-12-04: "configuro el dragón en su simulador, le
  * cambio las alas, colores, etc., y luego voy al noren y que el dragón tome lo que se le ha atribuido"). /dragon/ lo
  * guarda en este navegador (localStorage `dragon-diseno`) cada vez que cambia y lo recupera al abrirse sin parámetros;
- * los elementos del dragón (elementos/dragon.ts, que usan el noren y /mesa/elementos/) lo leen y se actualizan en vivo
+ * los elementos del dragón (elementos/dragon.ts, que usan el noren y /leo/elementos/) lo leen y se actualizan en vivo
  * si /dragon/ está abierto en otra pestaña (evento `storage`). Un enlace puede traerlo (`?dragon=`), y manda sobre lo
  * guardado: así el enlace de una composición muestra al dueño ese mismo dragón.
  * Los colores se ponen en C sólo mientras se dibuja el dragón (`conPaleta`): el resto de los elementos sigue con la

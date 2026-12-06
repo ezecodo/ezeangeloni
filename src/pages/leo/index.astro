@@ -5,7 +5,7 @@
  * (la mesa, que ya no va, al lado de lo elegido). Ahora cuenta el proyecto de arriba abajo, en vivo, con la jerarquía de
  * lo que importa: el dragón (con sus colores y alas para probar ahí mismo: el dueño puede tocarlos), el noren, las
  * caras, los elementos que se combinan, los próximos pasos, y al final las exploraciones anteriores (la mesa la última).
- * Las herramientas (/dragon/, /mesa/noren/, /mesa/elementos/…) no cambian: esta página las enlaza.
+ * Las herramientas (/dragon/, /leo/noren/, /leo/elementos/…) no cambian: esta página las enlaza.
  *
  * Todo lo que se mueve se dibuja con el mismo código que las herramientas, y sólo lo que está a la vista
  * (IntersectionObserver). P (o el botón "presentar") la muestra capítulo a capítulo a pantalla completa, para compartir
@@ -29,8 +29,8 @@ const archivo = [
   { href: '/dragon/?estilo=5', img: 'dragon-5', titulo: 'El dragón en 3D, desde arriba', texto: 'El dragón chino modelado en 3D, visto en cenital.' },
   { href: '/dragon/?estilo=1', img: 'dragon-1', titulo: 'El dragón chino en 3D', texto: 'De tres cuartos, cruzando en diagonal.' },
   { href: '/dragon/?estilo=2', img: 'dragon-2', titulo: 'El dragón japonés en 3D', texto: 'El ryū: más delgado, tres garras.' },
-  { href: '/mesa/escenas/', img: 'escenas', titulo: 'Escenas', texto: 'Los elementos combinados en cuadros de una noche japonesa, y la función completa.' },
-  { href: '/mesa/estilo/', img: 'estilo', titulo: 'Guía de estilo', texto: 'Las reglas gráficas del dragón: paleta, la llama, el contorno, los ojos, la profundidad.' },
+  { href: '/leo/escenas/', img: 'escenas', titulo: 'Escenas', texto: 'Los elementos combinados en cuadros de una noche japonesa, y la función completa.' },
+  { href: '/leo/estilo/', img: 'estilo', titulo: 'Guía de estilo', texto: 'Las reglas gráficas del dragón: paleta, la llama, el contorno, los ojos, la profundidad.' },
   { href: '/barra/', img: 'simulador', titulo: 'La mesa con pantalla', texto: 'La primera idea: una barra con la pantalla bajo el vidrio. Simulador con medidas, maderas y alturas.' },
 ];
 ---
@@ -155,7 +155,7 @@ const archivo = [
       <canvas class="vivo" data-vivo="noren"></canvas>
       <div class="panel">
         <div class="grupo"><h3>Composiciones</h3><div class="opciones lista" id="op-noren"></div></div>
-        <a class="abrir" id="abrir-noren" href="/mesa/noren/">Abrir en el editor de composiciones ↗</a>
+        <a class="abrir" id="abrir-noren" href="/leo/noren/">Abrir en el editor de composiciones ↗</a>
         <p class="nota">En el editor se combinan los elementos en capas: posición, tamaño, transparencia, velocidad.</p>
       </div>
     </div>
@@ -179,7 +179,7 @@ const archivo = [
     <h2>Un mismo lenguaje para todo</h2>
     <p class="lead">Las piezas que acompañan al dragón, todas con sus mismas reglas: la paleta de fuego, la llama, el contorno oscuro. Cada una está animada y se combina con las demás. Pasa el ratón por encima para verlas moverse.</p>
     <div id="familias"></div>
-    <p class="nota solo-pagina" style="margin-top:28px"><a class="abrir" href="/mesa/elementos/">Ver los elementos uno a uno ↗</a>&nbsp;&nbsp;&nbsp;<a class="abrir" href="/mesa/escenas/">Ver las escenas ↗</a></p>
+    <p class="nota solo-pagina" style="margin-top:28px"><a class="abrir" href="/leo/elementos/">Ver los elementos uno a uno ↗</a>&nbsp;&nbsp;&nbsp;<a class="abrir" href="/leo/escenas/">Ver las escenas ↗</a></p>
   </div></section>
 
   <section id="pasos"><div class="ancho">
@@ -194,7 +194,7 @@ const archivo = [
     <p class="kicker">Exploraciones anteriores</p>
     <p class="lead" style="font-size:17px">Lo que probamos por el camino, por si sirve más adelante.</p>
     <div class="grilla-ar">
-      {archivo.map(a => <a class="ar" href={a.href}><img src={`/mesa/miniaturas/${a.img}.jpg?v=20261204`} alt="" loading="lazy"><div><b>{a.titulo}</b>{a.texto}</div></a>)}
+      {archivo.map(a => <a class="ar" href={a.href}><img src={`/leo/miniaturas/${a.img}.jpg?v=20261204`} alt="" loading="lazy"><div><b>{a.titulo}</b>{a.texto}</div></a>)}
     </div>
   </div></section>
 
@@ -266,7 +266,7 @@ const archivo = [
     function pintarNoren(){
       $('op-noren').replaceChildren(...comps.map(c => boton(c.nombre, c === comp, () => { comp = c; pintarNoren(); })));
       const conDragon = comp.capas.some(c => c.id.startsWith('dragon'));
-      ($('abrir-noren') as HTMLAnchorElement).href = `/mesa/noren/?c=${compTexto(comp)}${conDragon ? '&dragon=' + encodeURIComponent(disenoTexto(diseno())) : ''}`;
+      ($('abrir-noren') as HTMLAnchorElement).href = `/leo/noren/?c=${compTexto(comp)}${conDragon ? '&dragon=' + encodeURIComponent(disenoTexto(diseno())) : ''}`;
     }
 
     // ── las caras
@@ -285,7 +285,7 @@ const archivo = [
     const grilla = document.createElement('div'); grilla.className = 'grilla-el'; $('familias').append(grilla);
     for(const [, els] of familias){
       for(const e of els){
-        const a = document.createElement('a'); a.className = 'el'; a.href = `/mesa/elementos/#${e.id}`;
+        const a = document.createElement('a'); a.className = 'el'; a.href = `/leo/elementos/#${e.id}`;
         const cv = document.createElement('canvas'); cv.width = 400; cv.height = 300;
         const sp = document.createElement('span'); sp.innerHTML = `<small>${(e.grupo ?? '').replace(/\s*\(.*\)/, '')}</small>${e.nombre}`;
         a.append(cv, sp); grilla.append(a);

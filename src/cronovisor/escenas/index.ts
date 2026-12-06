@@ -1,12 +1,12 @@
 /*
  * Las escenas de la mesa (Eze, 2026-11-27: "un módulo donde se combinen todas las animaciones, una escena; a tu
  * criterio"): composiciones de varios elementos en capas, cada una un pequeño cuadro de una noche japonesa, y una
- * función completa que las encadena con la cortina de pétalos como transición (ver /mesa/escenas/).
+ * función completa que las encadena con la cortina de pétalos como transición (ver /leo/escenas/).
  *
  * El truco para apilar: cada elemento pinta su propio fondo (negro, un cielo, agua) a pantalla completa. `capa` lo
  * dibuja a través de `sinFondo`, un Proxy del contexto que ignora los fillRect/clearRect que cubren todo el lienzo: así
  * queda sólo lo que el elemento tiene encima (las grullas sin su cielo, el Fuji sin su cielo, los pétalos sin su negro),
- * y se puede poner sobre otro. Los elementos no se tocan: siguen dibujándose solos igual en /mesa/elementos/.
+ * y se puede poner sobre otro. Los elementos no se tocan: siguen dibujándose solos igual en /leo/elementos/.
  */
 import { DragonPlano } from '../dragon/dragon2d';
 import { norenVivo, norenDetras, capaNueva } from '../noren/plataforma';
@@ -111,7 +111,7 @@ export function funcion(g: CanvasRenderingContext2D, w: number, h: number, t: nu
 }
 
 // ── El noren como plataforma (Eze, 2026-12-04): los dos prototipos, también aquí como escenas; la página propia, con
-// todas las opciones, es /mesa/noren/ (src/cronovisor/noren/plataforma.ts)
+// todas las opciones, es /leo/noren/ (src/cronovisor/noren/plataforma.ts)
 export const NOREN_ESCENAS: Escena[] = [
   { id: 'noren-koi', nombre: 'Noren vivo · koi', dura: 24,
     descripcion: 'El noren como tela viva: los koi nadan con su tinta teñidos en la tela, que se mece con la brisa.',

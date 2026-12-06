@@ -1,6 +1,6 @@
 // The restaurant project's door (Eze, 2026-12-06: the progress page for the owner, the dragon and the noren, behind a
 // password, "lo bonito y lo seguro a la vez"). The site's own /entrada/ page posts the password here; a right one gets
-// a signed cookie (`mesa`, 60 days, HttpOnly). nginx asks `check` before serving /mesa/, /dragon/ and /barra/
+// a signed cookie (`mesa`, 60 days, HttpOnly). nginx asks `check` before serving /leo/, /dragon/ and /barra/
 // (auth_request) and sends anyone without the cookie to /entrada/.
 //
 // One shared password for the owner, `MESA_PASSWORD` in .env; Eze's UPLOAD_PASSWORD opens it too. The cookie carries
