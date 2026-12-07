@@ -19,12 +19,61 @@ const GRUPO = 'Noren · cortinas de entrada';
 const ANIMACION = 'Noren: los paños se mecen suavemente con la brisa (más abajo, más se mueven); sirve para la entrada, para dar la bienvenida, o como transición entre escenas.';
 const JP = '"Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Hiragino Kaku Gothic ProN", serif';
 
-export interface Tela { fondo: [string, string]; tinte: string; paños: number; emblema: (g: CanvasRenderingContext2D, W: number, H: number) => void }
+export interface Tela { fondo: [string, string]; tinte: string; paños: number; emblema: (g: CanvasRenderingContext2D, W: number, H: number) => void;
+  rendija?: number; tejido?: Tejido }
+
+// La tela de verdad (Eze, 2026-12-06: "la tela del noren debe ser bien real, ¿alguna textura real de tela?"): fotos de
+// tela de Poly Haven (CC0, servidas desde /leo/telas/): popelín de algodón ("Stretch Poplin") y lino ("Rough Linen"),
+// pasadas a un mapa gris centrado en 128 (el grano de la foto más el relieve de su mapa de normales, con la luz arriba a
+// la izquierda; tools: ver CLAUDE.md), que se aplica con 'soft-light' sobre la tela ya teñida: el gris medio no cambia
+// nada, así sirve para cualquier color y el emblema queda metido en la trama, como un tinte. Una baldosa de la foto
+// son ~29 cm de tela; un noren ~150 cm de ancho. Hasta que carga (o sin ella) queda la trama dibujada de antes.
+export type Tejido = 'algodon' | 'lino' | 'ninguno';
+// Además del soft-light (que en lo teñido claro casi no se nota: las letras parecían una pegatina), una pasada que
+// oscurece los huecos de la trama (multiply con lo oscuro del mapa) y aclara los hilos (screen con lo claro), igual en
+// cualquier color: así el hilo se ve también en las letras
+const tejidos: Partial<Record<Tejido, { im: HTMLImageElement; huecos: HTMLCanvasElement; hilos: HTMLCanvasElement }>> = {}, listos = new Set<Tejido>();
+const pedidos = new Set<Tejido>();
+function tejido(t: Tejido){
+  if(t === 'ninguno' || typeof Image === 'undefined' || pedidos.has(t)) return;
+  pedidos.add(t);
+  const im = new Image();
+  im.onload = () => {
+    const par = (f: (v: number) => number) => {
+      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const g = c.getContext('2d')!; g.drawImage(im, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height), px = d.data;
+      for(let i = 0; i < px.length; i += 4){ const v = f(px[i]); px[i] = px[i + 1] = px[i + 2] = v; }
+      g.putImageData(d, 0, 0); return c;
+    };
+    tejidos[t] = { im, huecos: par(v => Math.min(255, v*2)), hilos: par(v => Math.max(0, v*2 - 255)) };
+    listos.add(t);
+  };
+  im.src = `/leo/telas/${t}.jpg`;
+}
+export function tejer(g: CanvasRenderingContext2D, W: number, H: number, t: Tejido, metros = 1.5){
+  tejido(t);
+  const tj = listos.has(t) ? tejidos[t]! : null; if(!tj) return false;
+  const lado = W*.29/metros/tj.im.naturalWidth;   // la escala: una baldosa son 29 cm
+  const capa = (src: CanvasImageSource, modo: GlobalCompositeOperation, a: number) => {
+    const pat = g.createPattern(src, 'repeat')!; pat.setTransform(new DOMMatrix().scale(lado));
+    g.globalCompositeOperation = modo; g.globalAlpha = a; g.fillStyle = pat; g.fillRect(0, 0, W, H);
+  };
+  g.save();
+  capa(tj.im, 'soft-light', 1);
+  capa(tj.huecos, 'multiply', .55);
+  capa(tj.hilos, 'screen', .35);
+  g.restore();
+  return true;
+}
 
 // el noren plano, pintado una vez por tamaño
 const cache = new Map<string, HTMLCanvasElement>();
 export function diseno(clave: string, W: number, H: number, tela: Tela){
-  const k = `${clave}|${Math.round(W)}|${Math.round(H)}`;
+  const tj = tela.tejido ?? 'algodon';
+  tejido(tj);
+  const k = `${clave}|${Math.round(W)}|${Math.round(H)}|${tj}${listos.has(tj) ? '+' : ''}`;
+  if(cache.size > 24) cache.clear();
   let cv = cache.get(k);
   if(cv) return cv;
   cv = document.createElement('canvas'); cv.width = Math.round(W); cv.height = Math.round(H);
@@ -49,7 +98,7 @@ export function diseno(clave: string, W: number, H: number, tela: Tela){
   g.save(); g.filter = `blur(${Math.max(.6, W/1400)}px)`; tela.emblema(g, W, H); g.restore();
   g.save(); g.globalAlpha = .85; tela.emblema(g, W, H); g.restore();
   // los dobladillos: abajo, una banda doblada con su costura; a los lados de cada paño, un borde vuelto
-  const n = tela.paños, rendija = W*RENDIJA, pw = (W - rendija*(n - 1))/n, hilo = Math.max(1, W/900);
+  const n = tela.paños, rendija = W*(tela.rendija ?? RENDIJA), pw = (W - rendija*(n - 1))/n, hilo = Math.max(1, W/900);
   g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, H*.965, W, H*.035);
   g.strokeStyle = 'rgba(255,230,200,.13)'; g.lineWidth = hilo; g.setLineDash([W/220, W/320]);
   g.beginPath(); g.moveTo(0, H*.972); g.lineTo(W, H*.972); g.stroke();
@@ -63,7 +112,9 @@ export function diseno(clave: string, W: number, H: number, tela: Tela){
     }
   }
   g.setLineDash([]);
-  // el tejido: hilos de trama y urdimbre (una retícula fina) y algún hilo más grueso o más claro (el algodón tiene nudos)
+  // el tejido: la foto de tela si está (y no se pidió ninguna); si no, la trama dibujada: hilos de trama y urdimbre (una
+  // retícula fina) y algún hilo más grueso o más claro (el algodón tiene nudos)
+  if(!tejer(g, W, H, tj)){
   const paso = Math.max(1, Math.round(W/900));
   g.fillStyle = 'rgba(0,0,0,.045)';
   for(let x = 0; x < W; x += paso*2) g.fillRect(x, 0, paso*.7, H);
@@ -73,6 +124,7 @@ export function diseno(clave: string, W: number, H: number, tela: Tela){
   for(let j = 0; j < 520; j++){
     const x = azar(j + 300)*W, y = azar(j + 900)*H, l = (.01 + azar(j + 40)*.05)*W;
     g.fillStyle = azar(j + 12) > .5 ? 'rgba(255,230,200,.035)' : 'rgba(0,0,0,.08)'; g.fillRect(x, y, l, Math.max(1, paso*.9));
+  }
   }
   // un poco de desgaste en el tinte
   for(let i = 0; i < 900; i++){
@@ -123,7 +175,7 @@ export function brisa(i: number, q: number, t: number, H: number){
 // tela plana (del tamaño W × H): `diseno` para un noren teñido, o un lienzo pintado cada cuadro (el noren vivo, que
 // lleva un elemento animado en la tela: ver escenas). `luz`: la luz del local detrás (no, si detrás hay una escena)
 export function noren(g: CanvasRenderingContext2D, w: number, h: number, t: number, d: CanvasImageSource, tela: Tela, X: number, Y: number, W: number, H: number, mover: (i: number, q: number) => number, luz = true){
-  const lw = Math.max(1.5, w/600), n = tela.paños, rendija = W*RENDIJA, pw = (W - rendija*(n - 1))/n;
+  const lw = Math.max(1.5, w/600), n = tela.paños, rendija = W*(tela.rendija ?? RENDIJA), pw = (W - rendija*(n - 1))/n;
   // la luz del local, detrás: asoma por las rendijas y por debajo
   if(luz){ const gr = g.createRadialGradient(X + W/2, Y + H*1.05, H*.05, X + W/2, Y + H*.9, W*.75);
     gr.addColorStop(0, 'rgba(255,200,120,.55)'); gr.addColorStop(.35, 'rgba(255,140,60,.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)');

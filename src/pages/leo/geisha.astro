@@ -2,7 +2,10 @@
 /**
  * La geisha, grande (Eze, 2026-12-06: "un apartado que diga GEISHA, para que el dueño la vea así grande como las caras,
  * el dragón y el noren"). La pieza a pantalla completa, como /dragon/: la barra del proyecto arriba, abajo las dos
- * versiones (en profundidad, el diorama; plana); nada más (sin nota, pausa ni presentar: Eze los quitó).
+ * versiones (en profundidad, el diorama; plana); nada más (sin nota, pausa ni presentar: Eze los quitó). A la derecha,
+ * el panel de animaciones (Eze: "que se puedan activar desde la derecha con alguna botonera bonita"): cada una se
+ * enciende o apaga (se recuerda, `geisha-animaciones`) y las que van de vez en cuando se disparan al momento (▸).
+ * C pliega el panel.
  * Los elementos son los de src/cronovisor/elementos/geisha.ts. Teclas: 1 / 2 las versiones, espacio pausa, F pantalla
  * completa, H oculta la interfaz. `?v=plana` abre la plana. Bajo /leo/: detrás de la contraseña del proyecto.
  */
@@ -18,13 +21,60 @@ import Cabecera from '../../components/CabeceraMesa.astro';
   <style is:global>
     html, body { margin: 0; height: 100%; background: #0b0908; color: #cfc8bf; font: 13px/1.55 ui-monospace, monospace; overflow: hidden; }
     #lienzo { position: fixed; left: 0; right: 0; top: 42px; bottom: 52px; width: 100%; height: calc(100% - 94px); display: block; background: #961e1a; }
+    body:not(.limpio):not(.sin-panel) #lienzo { width: calc(100% - 300px); }
     body.limpio #lienzo { top: 0; bottom: 0; height: 100%; }
+    #anim { position: fixed; top: 42px; right: 0; bottom: 52px; width: 300px; box-sizing: border-box; overflow-y: auto; background: #0b0908; border-left: 1px solid #2a241f; padding: 18px 18px 24px; z-index: 4; }
+    body.limpio #anim, body.sin-panel #anim { display: none; }
+    #anim h3 { margin: 0 0 4px; font: italic 300 30px/1.1 'Cormorant Garamond', Georgia, serif; color: #f0ede8; }
+    #anim .sub { color: #6e665d; font-size: 11px; margin: 0 0 16px; }
+    #anim h4 { margin: 20px 0 6px; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: #e8b04a; font-weight: normal; }
+    .fila { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid #1c1815; }
+    .fila label { cursor: pointer; color: #ddd5ca; font-size: 12px; }
+    .fila small { display: block; color: #6e665d; font-size: 10px; margin-top: 1px; }
+    .interruptor { position: relative; width: 34px; height: 18px; flex: none; }
+    .interruptor input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+    .interruptor span { position: absolute; inset: 0; border: 1px solid #3a322b; background: #14110f; transition: background .2s, border-color .2s; }
+    .interruptor span::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; background: #5a5047; transition: transform .2s, background .2s; }
+    .interruptor input:checked + span { background: #3b1410; border-color: #c0392b; }
+    .interruptor input:checked + span::after { transform: translateX(16px); background: #e8b04a; }
+    .interruptor input:focus-visible + span { outline: 1px solid #e8b04a; outline-offset: 2px; }
+    .ya { font: 11px ui-monospace, monospace; background: none; border: 1px solid #2f2924; color: #8d857b; width: 28px; height: 22px; cursor: pointer; padding: 0; }
+    .ya:hover { color: #0b0908; background: #e8b04a; border-color: #e8b04a; }
+    .ya.vacio { visibility: hidden; }
+    .segmentos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+    .segmentos.tres { grid-template-columns: repeat(3, 1fr); } .segmentos.cuatro { grid-template-columns: repeat(4, 1fr); }
+    .segmentos.cuatro button { padding: 9px 2px; font-size: 10px; }
+    #cfg-noren { display: none; padding-bottom: 6px; border-bottom: 1px solid #2a241f; }
+    body.con-noren #cfg-noren { display: block; }
+    #cfg-noren.sin-nombre .solo-nombre { display: none; }
+    #cfg-noren.sin-letras .solo-letras { display: none; }
+    #cfg-noren.solo-latino .solo-jp { display: none; }
+    .cabeza-noren { border-bottom: none; }
+    #n-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    #n-presets button { height: 40px; border: 1px solid #2f2924; cursor: pointer; position: relative; padding: 0; font: 9px ui-monospace, monospace; letter-spacing: .06em; }
+    #n-presets button.on { outline: 1px solid #e8b04a; outline-offset: 2px; }
+    .colores { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+    .colores label { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: #8d857b; font-size: 11px; border: 1px solid #2f2924; padding: 4px 4px 4px 8px; }
+    .colores input { width: 34px; height: 24px; border: none; background: none; padding: 0; cursor: pointer; }
+    .deslizador { display: grid; grid-template-columns: 58px 1fr 38px; gap: 8px; align-items: center; margin-top: 8px; color: #ddd5ca; font-size: 11px; }
+    .deslizador input { width: 100%; accent-color: #e8b04a; }
+    .deslizador span { color: #8d857b; text-align: right; }
+    .enlace { margin-top: 16px; width: 100%; font: 10px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; color: #8d857b; border: 1px solid #2f2924; padding: 9px 4px; cursor: pointer; }
+    .enlace:hover { color: #f0ede8; border-color: #5a4a36; }
+    .segmentos button { font: 11px ui-monospace, monospace; background: #000; color: #b8b0a6; border: 1px solid #2f2924; padding: 10px 6px; cursor: pointer; }
+    .segmentos button:hover { color: #f0ede8; border-color: #5a4a36; }
+    .segmentos button.on { border-color: #e8b04a; color: #0b0908; background: #e8b04a; }
+    #anim .todas { display: flex; gap: 6px; margin-top: 20px; }
+    #anim .todas button { flex: 1; font: 10px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; color: #8d857b; border: 1px solid #2f2924; padding: 8px 4px; cursor: pointer; }
+    #anim .todas button:hover { color: #f0ede8; border-color: #5a4a36; }
     #barra { position: fixed; left: 0; right: 0; bottom: 0; height: 52px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; gap: 10px;
       background: rgba(11,9,8,.94); border-top: 1px solid #2a241f; z-index: 5; transition: opacity .4s; }
     #barra button { font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; color: #8d857b; border: 1px solid #2f2924; padding: 8px 12px 7px; cursor: pointer; }
     #barra button:hover { color: #f0ede8; border-color: #5a4a36; }
     #barra button.on { color: #0b0908; background: #e8b04a; border-color: #e8b04a; }
     #barra .hueco { flex: 1; }
+    #btn-panel { display: none; }
+    body.sin-panel #btn-panel { display: block; }
     #barra .estado { color: #e8b04a; letter-spacing: .14em; text-transform: uppercase; font-size: 10px; display: none; }
     body.pausa #barra .estado { display: block; }
     body.limpio #barra { opacity: 0; pointer-events: none; }
@@ -37,10 +87,42 @@ import Cabecera from '../../components/CabeceraMesa.astro';
     <button data-v="honda" title="1">En profundidad</button>
     <button data-v="plana" title="2">Plana</button>
     <span class="hueco"></span>
+    <button id="btn-panel" title="C">animaciones ‹</button>
     <span class="estado">pausa</span>
   </div>
+  <aside id="anim" aria-label="Animaciones">
+    <h3>Animaciones</h3>
+    <p class="sub">enciende o apaga cada una · ▸ la muestra ahora</p>
+    <div class="fila cabeza-noren"><label for="noren-on">El noren detrás<small>la cortina del restaurante</small></label><span></span><span class="interruptor"><input type="checkbox" id="noren-on"><span></span></span></div>
+    <div id="cfg-noren">
+      <h4>Colores</h4>
+      <div id="n-presets"></div>
+      <div class="colores"><label>tela <input type="color" id="n-tela"></label><label>teñido <input type="color" id="n-tinte"></label></div>
+      <h4>Lo teñido</h4>
+      <div class="segmentos cuatro" data-k="emblema"><button data-v="nombre">nombre</button><button data-v="ryu">龍</button><button data-v="mon">mon</button><button data-v="nada">nada</button></div>
+      <div class="segmentos tres solo-nombre" data-k="texto"><button data-v="kanji">暖簾</button><button data-v="kana">のれん</button><button data-v="latino">NOREN</button></div>
+      <div class="segmentos cuatro" data-k="lugar"><button data-v="derecha">derecha</button><button data-v="izquierda">izq.</button><button data-v="arriba">arriba</button><button data-v="centro">centro</button></div>
+      <label class="deslizador solo-letras">← → <input type="range" data-k="x" min="-0.5" max="0.5" step="0.005"><span></span></label>
+      <label class="deslizador solo-letras">↑ ↓ <input type="range" data-k="y" min="-0.4" max="0.4" step="0.005"><span></span></label>
+      <label class="deslizador solo-letras">letras <input type="range" data-k="tam" min="0.3" max="1.6" step="0.01"><span></span></label>
+      <label class="deslizador solo-nombre solo-jp">NOREN <input type="range" data-k="tamLat" min="0" max="3" step="0.01"><span></span></label>
+      <h4>Forma</h4>
+      <label class="deslizador">paños <input type="range" data-k="paños" min="2" max="5" step="1"><span></span></label>
+      <label class="deslizador">largo <input type="range" data-k="largo" min="0.45" max="1.1" step="0.01"><span></span></label>
+      <label class="deslizador">rendija <input type="range" data-k="rendija" min="0" max="0.03" step="0.001"><span></span></label>
+      <h4>Movimiento</h4>
+      <label class="deslizador">brisa <input type="range" data-k="brisa" min="0" max="2.5" step="0.05"><span></span></label>
+      <label class="deslizador">ráfaga <input type="range" data-k="rafaga" min="0" max="2" step="0.05"><span></span></label>
+      <h4>La tela</h4>
+      <div class="segmentos tres" data-k="tejido"><button data-v="algodon">algodón</button><button data-v="lino">lino</button><button data-v="ninguno">dibujada</button></div>
+      <button id="n-enlace" class="enlace">copiar enlace con este noren</button>
+    </div>
+    <div id="grupos"></div>
+    <div class="todas"><button data-todas="1">todas</button><button data-todas="0">ninguna</button><button id="plegar" title="C">plegar ›</button></div>
+  </aside>
   <script>
-    import { geisha, geishaHonda } from '../../cronovisor/elementos/geisha';
+    import { geisha, geishaHonda, opciones, ahora, norenCfg, type Opcion } from '../../cronovisor/elementos/geisha';
+    import { DEFECTO, PRESETS, aTexto, deTexto } from '../../cronovisor/elementos/norenGeisha';
 
     const lienzo = document.getElementById('lienzo') as HTMLCanvasElement, g = lienzo.getContext('2d')!;
     const Q = new URLSearchParams(location.search);
@@ -61,9 +143,100 @@ import Cabecera from '../../components/CabeceraMesa.astro';
       else if(e.key === '2') elegir('plana');
       else if(e.key === ' '){ e.preventDefault(); pausar(); }
       else if(e.key === 'h' || e.key === 'H') document.body.classList.toggle('limpio');
+      else if(e.key === 'c' || e.key === 'C') plegar();
       else if(e.key === 'f' || e.key === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
     });
     elegir(version);
+
+    // el panel de animaciones: [clave, nombre, nota, qué dispara ▸ (y con cuánta antelación, para que se vea entero)]
+    const GRUPOS: [string, [Opcion, string, string, (keyof typeof ahora)?, number?][]][] = [
+      ['Ella', [
+        ['respira', 'Respiración', 'hombros y pecho, muy sutil'],
+        ['parpadeo', 'Parpadeo', 'irregular, a veces doble'],
+        ['guino', 'Guiño', 'cada 37 s', 'guino', .5],
+        ['cabeza', 'La cabeza se ladea', 'despacio, y hacia el guiño'],
+        ['sonrisaGuino', 'Sonrisa con el guiño', 'media sonrisa cómplice', 'guino', .5],
+        ['sonrisa', 'Sonrisa', 'leve, cada 45 s', 'sonrisa', .1],
+      ]],
+      ['El kimono', [
+        ['seda', 'Brillo de seda', 'una luz cruza la tela'],
+        ['tela', 'La tela se mueve', 'ondula, más con la ráfaga'],
+        ['tatuaje', 'El tatuaje florece', 'luz dorada, cada 19 s', 'tatuaje', .1],
+      ]],
+      ['Alrededor', [
+        ['rama', 'La rama se mece', ''],
+        ['colgantes', 'Colgantes del pelo', 'se mecen del peine'],
+        ['petalos', 'Pétalos cayendo', ''],
+        ['rafagas', 'Ráfaga de pétalos', 'cada ~28 s', 'rafaga', .1],
+      ]],
+    ];
+    const CLAVE = 'geisha-animaciones';
+    try { Object.assign(opciones, JSON.parse(localStorage.getItem(CLAVE) || '{}')); } catch {}
+    const guardar = () => localStorage.setItem(CLAVE, JSON.stringify(opciones));
+    const grupos = document.getElementById('grupos')!;
+    for(const [titulo, filas] of GRUPOS){
+      const h = document.createElement('h4'); h.textContent = titulo; grupos.append(h);
+      for(const [k, nombre, nota, dispara, antes] of filas){
+        const f = document.createElement('div'); f.className = 'fila';
+        f.innerHTML = `<label for="o-${k}">${nombre}${nota ? `<small>${nota}</small>` : ''}</label>`
+          + `<button class="ya${dispara ? '' : ' vacio'}" title="mostrar ahora" aria-label="${nombre}: mostrar ahora">▸</button>`
+          + `<span class="interruptor"><input type="checkbox" id="o-${k}"><span></span></span>`;
+        const cb = f.querySelector('input')!; cb.checked = opciones[k];
+        cb.onchange = () => { opciones[k] = cb.checked; guardar(); };
+        if(dispara) f.querySelector<HTMLButtonElement>('.ya')!.onclick = () => {
+          if(!opciones[k]){ opciones[k] = cb.checked = true; guardar(); }
+          if(k === 'sonrisaGuino' && !opciones.guino){ opciones.guino = true; (document.getElementById('o-guino') as HTMLInputElement).checked = true; guardar(); }
+          ahora[dispara] = tiempo + (antes ?? 0);
+        };
+        grupos.append(f);
+      }
+    }
+    document.querySelectorAll<HTMLButtonElement>('[data-todas]').forEach(b => b.onclick = () => {
+      for(const k of Object.keys(opciones) as Opcion[]){ opciones[k] = b.dataset.todas === '1'; (document.getElementById('o-' + k) as HTMLInputElement).checked = opciones[k]; }
+      guardar();
+    });
+    // el noren detrás, configurable (recordado en geisha-noren; ?noren=… en la dirección gana: así un enlace lleva el noren)
+    const anterior = localStorage.getItem('geisha-noren');
+    Object.assign(norenCfg, DEFECTO, deTexto(anterior && anterior.startsWith('{') ? btoa(anterior) : anterior) ?? {}, deTexto(Q.get('noren')) ?? {});
+    const fmt: Record<string, (v: number) => string> = { paños: v => String(v), largo: v => v.toFixed(2), rendija: v => (v*100).toFixed(1) + '%', brisa: v => v.toFixed(2) + '×', tam: v => Math.round(v*100) + '%', x: v => (v > 0 ? '+' : '') + Math.round(v*100) + '%', y: v => (v > 0 ? '+' : '') + Math.round(v*100) + '%', tamLat: v => v ? Math.round(v*100) + '%' : 'no', rafaga: v => v.toFixed(2) + '×' };
+    const pintarCfg = () => {
+      document.body.classList.toggle('con-noren', norenCfg.on);
+      (document.getElementById('noren-on') as HTMLInputElement).checked = norenCfg.on;
+      (document.getElementById('n-tela') as HTMLInputElement).value = norenCfg.tela;
+      (document.getElementById('n-tinte') as HTMLInputElement).value = norenCfg.tinte;
+      document.getElementById('cfg-noren')!.classList.toggle('sin-nombre', norenCfg.emblema !== 'nombre');
+      document.getElementById('cfg-noren')!.classList.toggle('sin-letras', norenCfg.emblema === 'nada');
+      document.getElementById('cfg-noren')!.classList.toggle('solo-latino', norenCfg.texto === 'latino');
+      document.querySelectorAll<HTMLElement>('#cfg-noren .segmentos[data-k]').forEach(grp => grp.querySelectorAll<HTMLButtonElement>('button').forEach(b =>
+        b.classList.toggle('on', String((norenCfg as unknown as Record<string, unknown>)[grp.dataset.k!]) === b.dataset.v)));
+      document.querySelectorAll<HTMLInputElement>('#cfg-noren input[type=range]').forEach(r => {
+        const v = (norenCfg as unknown as Record<string, number>)[r.dataset.k!]; r.value = String(v); r.nextElementSibling!.textContent = fmt[r.dataset.k!](v);
+      });
+      document.querySelectorAll<HTMLButtonElement>('#n-presets button').forEach(b => b.classList.toggle('on', b.dataset.t === norenCfg.tela && b.dataset.c === norenCfg.tinte));
+    };
+    const cambiar = (c: Partial<typeof norenCfg>) => { Object.assign(norenCfg, c); localStorage.setItem('geisha-noren', JSON.stringify(norenCfg)); pintarCfg(); };
+    for(const [nombre, tela, tinte] of PRESETS){
+      const b = document.createElement('button'); b.title = nombre; b.dataset.t = tela; b.dataset.c = tinte;
+      b.style.background = `linear-gradient(135deg, ${tela} 62%, ${tinte} 62%)`; b.setAttribute('aria-label', nombre);
+      b.onclick = () => cambiar({ tela, tinte }); document.getElementById('n-presets')!.append(b);
+    }
+    (document.getElementById('noren-on') as HTMLInputElement).onchange = e => cambiar({ on: (e.target as HTMLInputElement).checked });
+    (document.getElementById('n-tela') as HTMLInputElement).oninput = e => cambiar({ tela: (e.target as HTMLInputElement).value });
+    (document.getElementById('n-tinte') as HTMLInputElement).oninput = e => cambiar({ tinte: (e.target as HTMLInputElement).value });
+    document.querySelectorAll<HTMLElement>('#cfg-noren .segmentos[data-k]').forEach(grp => grp.querySelectorAll<HTMLButtonElement>('button').forEach(b =>
+      b.onclick = () => cambiar({ [grp.dataset.k!]: b.dataset.v, ...(grp.dataset.k === 'lugar' ? { x: 0, y: 0 } : {}) } as Partial<typeof norenCfg>)));
+    document.querySelectorAll<HTMLInputElement>('#cfg-noren input[type=range]').forEach(r => r.oninput = () => cambiar({ [r.dataset.k!]: Number(r.value) } as Partial<typeof norenCfg>));
+    document.getElementById('n-enlace')!.onclick = async e => {
+      const u = new URL(location.href); u.searchParams.set('noren', aTexto(norenCfg));
+      const b = e.currentTarget as HTMLButtonElement;
+      try { await navigator.clipboard.writeText(u.href); b.textContent = 'copiado ✓'; } catch { b.textContent = 'no se pudo copiar'; }
+      setTimeout(() => b.textContent = 'copiar enlace con este noren', 1600);
+    };
+    pintarCfg();
+    const plegar = () => { document.body.classList.toggle('sin-panel'); localStorage.setItem('geisha-panel', document.body.classList.contains('sin-panel') ? '0' : '1'); };
+    if(localStorage.getItem('geisha-panel') === '0') document.body.classList.add('sin-panel');
+    document.getElementById('plegar')!.onclick = plegar;
+    document.getElementById('btn-panel')!.onclick = plegar;
 
     // el lienzo a la resolución de la pantalla (hasta ×2): son vectores, se ven nítidos a cualquier tamaño
     function medir(){

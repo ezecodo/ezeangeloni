@@ -11,6 +11,29 @@
  * los pétalos, un sprite por pétalo. Sin estado: todo sale del reloj. Mientras carga el JSON dibuja sólo el fondo.
  */
 import type { Elemento } from './index';
+import { deformar } from './geishaMalla';
+import { noren, diseno, brisa } from './noren';
+import { DEFECTO, telaDe, claveDe, type NorenCfg } from './norenGeisha';
+
+// qué animaciones van (Eze, 2026-12-06: "¿puedes hacerlas todas? y que se puedan activar desde la derecha"): el panel
+// de /leo/geisha/ las enciende y apaga (y lo recuerda); en el resto de sitios van todas. `ahora` dispara una al
+// instante (el segundo del reloj del elemento en que empieza), para verla sin esperar su turno
+export const opciones = {
+  respira: true, cabeza: true, sonrisaGuino: true, sonrisa: true, parpadeo: true, guino: true,
+  seda: true, tela: true, tatuaje: true, rama: true, colgantes: true, petalos: true, rafagas: true,
+};
+export type Opcion = keyof typeof opciones;
+// un noren colgado detrás de ella (Eze, 2026-12-06: "a ver cómo queda", siempre activable; luego configurable, ver
+// norenGeisha.ts). Va entre el fondo y ella; en el diorama a media distancia (z 1.3), así sus sombras caen sobre la tela
+export const norenCfg: NorenCfg = { ...DEFECTO };
+let telaCache: { clave: string; tela: ReturnType<typeof telaDe> } | null = null;
+function telaActual(){
+  const c = claveDe(norenCfg);
+  if(telaCache?.clave !== c) telaCache = { clave: c, tela: telaDe({ ...norenCfg }) };
+  return telaCache;
+}
+const ZNOREN = 1.3;
+export const ahora: { guino?: number; sonrisa?: number; rafaga?: number; tatuaje?: number } = {};
 
 const GRUPO = 'Geisha';
 interface Capa { tinta: string; d: string }
@@ -81,14 +104,23 @@ const cierre = (x: number, c: number, q: number, a: number) => x < 0 ? 0 : x < c
 // el guiño: uno cada 37 s, con el ojo izquierdo de ella (el de la derecha en la imagen), más lento que un parpadeo
 const GUINO = 37;
 const guinoEn = (i: number) => i*GUINO + 21 + 6*azar(i + 900);
+const guinos = (t: number) => { const i = Math.floor(t/GUINO); return [guinoEn(i - 1), guinoEn(i), ...(ahora.guino != null ? [ahora.guino] : [])]; };
 function guino(t: number){
-  const i = Math.floor(t/GUINO);
-  return Math.max(cierre(t - guinoEn(i), .16, .38, .3), cierre(t - guinoEn(i - 1), .16, .38, .3));
+  if(!opciones.guino) return 0;
+  return Math.max(0, ...guinos(t).map(en => cierre(t - en, .16, .38, .3)));
 }
+// lo que acompaña al guiño: la cabeza se ladea hacia ese lado y esa comisura sube (empiezan un poco antes del guiño)
+const conGuino = (t: number, a: number, b: number, c: number, d: number) => opciones.guino ? Math.max(0, ...guinos(t).map(en => { const x = t - en; return smooth(a, b, x)*(1 - smooth(c, d, x)); })) : 0;
+const smooth = (a: number, b: number, x: number) => { const u = Math.min(1, Math.max(0, (x - a)/(b - a))); return u*u*(3 - 2*u); };
+// la sonrisa sola, de vez en cuando (cada 45 s, lejos del guiño): las dos comisuras, despacio
+const sonrisaSola = (t: number) => { if(!opciones.sonrisa) return 0; const i = Math.floor(t/45); return Math.max(0, ...[ (i - 1)*45 + 8, i*45 + 8, ...(ahora.sonrisa != null ? [ahora.sonrisa] : []) ].map(en => { const x = t - en; return smooth(0, .9, x)*(1 - smooth(2.6, 3.8, x)); })); };
+// el tatuaje que florece: cada 19 s un anillo de luz dorada se abre desde el centro del crisantemo (2.6 s)
+const tatuajeEn = (t: number) => { const i = Math.floor(t/19); return [(i - 1)*19 + 13, i*19 + 13, ...(ahora.tatuaje != null ? [ahora.tatuaje] : [])]; };
 
 // el parpadeo, irregular como el de una persona: uno en cada tramo de 4.3 s, en un momento al azar del tramo; uno de
 // cada tres o cuatro, doble; ninguno cerca del guiño
 function parpado(t: number){
+  if(!opciones.parpadeo) return 0;
   const T = 4.3, i = Math.floor(t/T);
   let b = 0;
   for(const j of [i - 1, i]){
@@ -103,6 +135,7 @@ function parpado(t: number){
 
 // la respiración: 0 vacía, 1 llena; entra más despacio de lo que sale, ~4.7 s
 function aliento(t: number){
+  if(!opciones.respira) return 0;
   const u = frac(t/4.7);
   return u < .45 ? .5 - .5*Math.cos(Math.PI*u/.45) : .5 + .5*Math.cos(Math.PI*(u - .45)/.55);
 }
@@ -110,10 +143,11 @@ function aliento(t: number){
 // la ráfaga: cada ~28 s pasa un golpe de viento de unos 5 s (0 nada, 1 en lo más fuerte)
 const RAFAGA = 28;
 const rafagaEn = (g: number) => g*RAFAGA + 9 + 10*azar(g + 500);
+const rafagas = (t: number) => { const g = Math.floor(t/RAFAGA); return [[g - 1, rafagaEn(g - 1)], [g, rafagaEn(g)], ...(ahora.rafaga != null ? [[-7, ahora.rafaga]] : [])]; };
 function rafaga(t: number){
-  const g = Math.floor(t/RAFAGA);
+  if(!opciones.rafagas) return 0;
   let r = 0;
-  for(const h of [g - 1, g]){ const x = (t - rafagaEn(h))/5; if(x > 0 && x < 1) r = Math.max(r, Math.sin(Math.PI*x)**2*(x < .25 ? 1 : 1)); }
+  for(const [, en] of rafagas(t)){ const x = (t - en)/5; if(x > 0 && x < 1) r = Math.max(r, Math.sin(Math.PI*x)**2); }
   return r;
 }
 
@@ -152,9 +186,10 @@ function petalo(d: Datos, j: number, t: number, hondo: boolean, viento: number):
 // los pétalos que arranca una ráfaga: salen de la rama, vuelan rápido a la derecha y caen; ~7 s de vida
 const EXTRA = 26;
 function deRafaga(d: Datos, t: number, hondo: boolean): Petalo[] {
-  const out: Petalo[] = [], g = Math.floor(t/RAFAGA), [rx0, ry0, rx1, ry1] = d.ramaCaja;
-  for(const h of [g - 1, g]) for(let i = 0; i < EXTRA; i++){
-    const id = h*97 + i, edad = t - rafagaEn(h) - .3 - 2.2*azar(id + 11);
+  const out: Petalo[] = [], [rx0, ry0, rx1, ry1] = d.ramaCaja;
+  if(!opciones.rafagas) return out;
+  for(const [h, en] of rafagas(t)) for(let i = 0; i < EXTRA; i++){
+    const id = h*97 + i, edad = t - en - .3 - 2.2*azar(id + 11);
     if(edad < 0 || edad > 7) continue;
     const s = azar(id + 5);
     out.push({
@@ -194,7 +229,7 @@ function dibujarGeisha(ctx: CanvasRenderingContext2D, w: number, h: number, t: n
   const viento = rafaga(t);
   // la rama se mece siempre un poco, y con la ráfaga se agita y se dobla hacia la derecha
   const [x0, y0] = d.ramaCaja, px = x0*k, py = (y0 + 40)*k;
-  const ang = .012*Math.sin(t*.7) + .006*Math.sin(t*1.83 + 1) + .003*Math.sin(t*3.1)
+  const ang = !opciones.rama ? 0 : .012*Math.sin(t*.7) + .006*Math.sin(t*1.83 + 1) + .003*Math.sin(t*3.1)
     + viento*(.02 + .018*Math.sin(t*4.3) + .01*Math.sin(t*7.1 + 1));
   const rama = (img: HTMLCanvasElement, dx: number, dy: number) => { ctx.save(); ctx.translate(px + dx, py + dy); ctx.rotate(ang); ctx.translate(-px, -py); ctx.drawImage(img, 0, 0); ctx.restore(); };
   // ella: la respiración la ensancha y la alza apenas desde el borde de abajo (el pecho; la cabeza sube con él); los
@@ -202,15 +237,29 @@ function dibujarGeisha(ctx: CanvasRenderingContext2D, w: number, h: number, t: n
   const a = aliento(t), cx = d.colganteEje[0]*k, bot = d.alto*k;
   const conAliento = (f: () => void) => { ctx.save(); ctx.translate(735*k, bot); ctx.scale(1 + .0025*a, 1 + .0055*a); ctx.translate(-735*k, -bot); f(); ctx.restore(); };
   // (como mucho ~.065 rad: con .13 se veía detrás el relleno del hueco que dejan en la figura)
-  const angC = .022*Math.sin(t*1.05 + .4) + .01*Math.sin(t*2.3) + viento*(.02*Math.sin(t*5.2) + .013);
+  const angC = !opciones.colgantes ? 0 : .022*Math.sin(t*1.05 + .4) + .01*Math.sin(t*2.3) + viento*(.02*Math.sin(t*5.2) + .013);
+  // la cabeza se ladea (un vaivén lento y, con el guiño, hacia ese lado); la sonrisa; la tela; la seda; el tatuaje
+  const inclina = (opciones.cabeza ? .006*Math.sin(t*.21) + .004*Math.sin(t*.53 + 1) + .024*conGuino(t, -.35, .1, .95, 1.7) : 0);
+  const conGuinoSonrisa = opciones.sonrisaGuino ? conGuino(t, -.1, .3, 1.1, 2) : 0, sola = sonrisaSola(t);
+  const sedaU = frac((t + 3)/11)*11, tatX = Math.max(-1, ...tatuajeEn(t).map(en => { const x = t - en; return x >= 0 && x <= 2.6 ? x : -1; }));
+  const fig = deformar(figuraCv!, d.ancho, d.alto, {
+    inclina, sonrisaI: .8*sola, sonrisaD: Math.max(.8*sola, conGuinoSonrisa), t,
+    tela: opciones.tela ? .35 + 3*viento : 0,
+    seda: 250 + sedaU/6*1400, sedaI: opciones.seda && sedaU < 6 ? 1 : 0,
+    tatuaje: tatX < 0 ? 0 : tatX/2.2*80, tatuajeI: opciones.tatuaje && tatX >= 0 ? Math.sin(Math.PI*tatX/2.6) : 0,
+  }) ?? figuraCv!;
+  const px0 = 720*k, py0 = 450*k;
   const ella = () => conAliento(() => {
-    ctx.drawImage(figuraCv!, 0, 0);
+    ctx.drawImage(fig, 0, 0);
+    // los colgantes y los párpados van con la cabeza: el mismo giro sobre el cuello
+    ctx.save(); ctx.translate(px0, py0); ctx.rotate(inclina); ctx.translate(-px0, -py0);
     const ey = d.colganteEje[1]*k;
     ctx.save(); ctx.translate(cx, ey); ctx.rotate(angC); ctx.translate(-cx, -ey); ctx.drawImage(colganteCv!, 0, 0); ctx.restore();
     ctx.save(); ctx.scale(k, k); parpados(ctx, d, [parpado(t), Math.max(parpado(t), guino(t))]); ctx.restore();
+    ctx.restore();
   });
   const n = d.petalos.length;
-  const todos = [...Array.from({ length: n*3 }, (_, j) => petalo(d, j, t, hondo, viento)), ...deRafaga(d, t, hondo)];
+  const todos = [...(opciones.petalos ? Array.from({ length: n*3 }, (_, j) => petalo(d, j, t, hondo, viento)) : []), ...deRafaga(d, t, hondo)];
   const unPetalo = (q: Petalo) => {
     const [dx, dy] = corre(q.z), cerca = q.z < .62, sp = (cerca ? borrosos : sprites)[q.j % n], e = 1/q.z;
     ctx.save(); ctx.translate(q.x*k + dx, q.y*k + dy); ctx.rotate(q.giro); ctx.scale(q.vuelta*e, e);
@@ -218,9 +267,20 @@ function dibujarGeisha(ctx: CanvasRenderingContext2D, w: number, h: number, t: n
     ctx.drawImage(sp, -sp.width/2, -sp.height/2);
     ctx.restore();
   };
+  // el noren, en el marco (no en la imagen: en un marco más alto que ella dejaba una franja vacía arriba): de lado a
+  // lado con margen (para que la deriva de la cámara no muestre sus puntas), la vara arriba del todo y el dobladillo a
+  // la altura de sus hombros
+  const tela = norenCfg.on;
+  if(tela){
+    const { clave, tela: tl } = telaActual();
+    const NX = -ox - w*.03, NY = -oy + h*.035, NW = w*1.06, NH = d.alto*norenCfg.largo*k - NY;   // (hasta el dobladillo)
+    const [nx, ny] = hondo ? corre(ZNOREN) : [0, 0];
+    noren(ctx, w, h, t, diseno('geisha|' + clave, NW, NH, tl), tl, NX + nx, NY + ny, NW, NH,
+      (i, q) => brisa(i, q, t, NH)*norenCfg.brisa*(1 + 1.5*norenCfg.rafaga*viento));
+  }
   if(hondo){
     // las sombras sobre el fondo: la luz viene de arriba a la izquierda
-    const [fx, fy] = corre(ZFONDO);
+    const [fx, fy] = corre(tela ? ZNOREN : ZFONDO);
     conAliento(() => ctx.drawImage(sombraFig!, fx + 20*k, fy + 12*k));
     rama(sombraRama!, fx + 34*k, fy + 22*k);
     for(const q of todos) if(q.z > 1) unPetalo(q);
@@ -237,7 +297,7 @@ function dibujarGeisha(ctx: CanvasRenderingContext2D, w: number, h: number, t: n
 }
 
 // (para probar: los momentos de cada cosa)
-export const momentos = { guinoEn, rafagaEn, parpado, guino, rafaga, aliento };
+export const momentos = { guinoEn, rafagaEn, parpado, guino, rafaga, aliento, tatuajeEn };
 
 export const geisha: Elemento & { listo(): boolean } = {
   id: 'geisha', grupo: GRUPO, nombre: 'Geisha · sakura',

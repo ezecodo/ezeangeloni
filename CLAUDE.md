@@ -590,7 +590,33 @@ Elements are 2D and static for now (Eze: design first); each keeps its planned m
   an irregular blink (one at a random moment of every 4.3 s, about one in four double; measured: 34 in 2 min, 1.3–9.8 s
   apart); a wink with her left eye every 37 s (`guino`, slower, no blink near it); and every ~28 s a gust (`rafaga`,
   ~5 s) shakes the branch, swings the ornaments and tears off 26 petals that fly right and fall (`deRafaga`).
-  `momentos` exports the timings for tests. Pending: a relief from a depth map if the diorama convinces. Her own page, **`/leo/geisha/`** (Eze:
+  `momentos` exports the timings for tests. **Herself moving** (Eze: "those animate what's around her; what about the
+  lips, the kimono?"; he asked for all of them, switchable): `geishaMalla.ts` draws her figure through a WebGL mesh
+  (10 px cells, one shared off-screen canvas pasted with drawImage; falls back to the plain figure without WebGL or if
+  the program won't link: a uniform shared by both shaders must have the same precision, or the figure came out blank),
+  each vertex moved by where it is in the original image (zones measured by hand): the head tilts on the neck (pivot
+  720, 450; a slow sway and, with the wink, towards it; the ornaments and lids turn with it), the mouth corners lift
+  (a half smile with the wink, a light smile every 45 s), the kimono's cloth ripples (more in a gust); and in colour
+  only, a silk sheen crossing the kimono diagonally (lightens the dark cloth only) and a gold ring opening from the
+  tattooed chrysanthemum every 19 s. `opciones` switches each animation, `ahora` fires one at a given clock second.
+  /leo/geisha/ has a panel on the right (`#anim`, three groups, gold switches, ▸ shows one now, todas/ninguna, C or
+  `plegar` folds it; remembered in localStorage `geisha-animaciones`, `geisha-panel`); elsewhere all are on. **A noren behind her** (Eze: "to see how it looks", always switchable; then "configurable: colours, shapes,
+  movement", and NOREN, which looks like it'll be the restaurant's name): `norenCfg` (`norenGeisha.ts`: `NorenCfg`,
+  `PRESETS`, `telaDe` builds the noren engine's `Tela` from it), hung across the whole frame from its top (placed in the
+  frame, not the image, or a tall frame left an empty band above) down to `largo` of her height; in the diorama at
+  z 1.3, so her shadow falls on it. The panel's first block: a switch, then colour presets (red and cream, indigo
+  aizome, black and gold, raw and vermilion, ochre and black, garnet and gold) and two colour pickers (cloth, dye); what's
+  dyed (the name: 暖簾 / のれん with «NOREN» small under it, or NOREN alone; 龍; the mon recoloured; nothing) and where
+  (right or left panel, vertical as on many noren; top; centre; then `x`/`y` shift it from there, fractions of the noren, reset when another place is chosen) and its size (`tam`, the dyed letters, 龍 or the mon, 30–160 % of what fills the panel; `tamLat`, «NOREN» under the Japanese, 0–300 %, 0 hides it; with NOREN alone `tam` sizes it); panels 2–5, length, slit; breeze and how much a gust
+  adds; the cloth. Off by default and everywhere else; remembered in `geisha-noren` (JSON), `copiar enlace` puts it in
+  the address (`?noren=`, base64url JSON; the old `ryu`/`mon`/`liso` still read).
+  **Real cloth for every noren** (Eze: "the cloth must be really real; a real fabric texture?"): Poly Haven's CC0 "Stretch
+  Poplin" (cotton, the default) and "Rough Linen", turned by `tools/telas/preparar.py` into grey weave maps centred on
+  128 (`public/leo/telas/algodon.jpg`, `lino.jpg`, ~0.4 MB each: the photo's grain plus its normal map lit from the upper
+  left), applied by `tejer` in `noren.ts` over the dyed cloth: soft-light, plus multiply with the gaps and screen with
+  the threads (soft-light alone barely showed on the light dye: the letters looked like stickers). One tile is ~29 cm of
+  cloth for a ~150 cm noren. `Tela.tejido` ('algodon' default, 'lino', 'ninguno' = the old drawn weave, also used until
+  the image loads; the design cache is keyed by whether it has); `Tela.rendija` overrides `RENDIJA`. Pending: a relief from a depth map if the diorama convinces. Her own page, **`/leo/geisha/`** (Eze:
   "a section that says GEISHA, so the owner sees her big like the faces, the dragon and the noren"): full screen like
   /dragon/, the project bar on top (Geisha is the fourth highlighted item), below only **En profundidad · Plana** (Eze took the note, pause
   and present buttons out; keys 1 / 2, space pause, F fullscreen, H hides the interface; `?v=plana`); and chapter **4 · La geisha** on /leo/ (the elements are 5, the steps
