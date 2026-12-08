@@ -128,7 +128,11 @@
         const cambiar = (id: string) => {
           const on = c.elegidas();
           if (!id) return poner([]);
-          poner(on.includes(id) ? on.filter(x => x !== id && !requiere(x, id)) : [...on, id]);
+          if (on.includes(id)) return poner(on.filter(x => x !== id && !requiere(x, id)));
+          // prender una apaga las que no pueden convivir con ella (y lo que las requiere): la planta alta y la caracol
+          const de = (x: string) => c.propuestas.find(p => p.id === x)?.excluye ?? [];
+          const choca = (x: string) => [x, ...(c.propuestas.find(p => p.id === x)?.requiere ?? [])].some(y => de(id).includes(y) || de(y).includes(id));
+          poner([...on.filter(x => !choca(x)), id]);
         };
         for (const p of [{ id: '', nombre: 'como está' }, ...c.propuestas]) {
           const b = document.createElement('button'); b.textContent = p.nombre; b.dataset.id = p.id; b.onclick = () => cambiar(p.id);

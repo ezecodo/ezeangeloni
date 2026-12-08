@@ -43,7 +43,12 @@ export type Desague = {
 export type Caracol = { centro: [number, number]; radio: number; base?: number; alto: number; // base: el piso donde arranca (si no es 0); alto: el de llegada
   peldanos: number; paso: number; llegada: number; descanso?: Rect | Rect[] }; // descanso: una chapa, o varias (p. ej. una frente a una puerta)
 // Una propuesta de reforma: lo que agrega al plano tal como está
-export type Propuesta = { id: string; nombre: string; nota?: string; ambientes?: Ambiente[]; muros?: Muro[]; caracoles?: Caracol[]; desague?: Desague; cajas?: { de: P3; a: P3; nombre?: string }[]; muebles?: Mueble[]; sanitarios?: Sanitario[]; canteros?: Cantero[]; quita?: { ambientes?: string[]; muros?: [[number, number], [number, number]][] }; requiere?: string[] };
+// una escalera recta de concreto en tramos (Eze, 2026-12-08: la que sube desde la habitación del medio): cada tramo
+// sube de `desde` a `hasta` en `peldanos` contrahuellas por su eje (de → a, alineado con x o z), con su ancho; los
+// descansos son placas a su altura; `baranda` el lado abierto del tramo (izq/der mirando hacia arriba)
+export type Tramo = { de: [number, number]; a: [number, number]; ancho: number; desde: number; hasta: number; peldanos: number; baranda?: 'izq' | 'der' };
+export type Escalera = { nombre?: string; tramos: Tramo[]; descansos?: { r: Rect; y: number }[] };
+export type Propuesta = { id: string; nombre: string; nota?: string; ambientes?: Ambiente[]; muros?: Muro[]; caracoles?: Caracol[]; escaleras?: Escalera[]; excluye?: string[]; desague?: Desague; cajas?: { de: P3; a: P3; nombre?: string }[]; muebles?: Mueble[]; sanitarios?: Sanitario[]; canteros?: Cantero[]; quita?: { ambientes?: string[]; muros?: [[number, number], [number, number]][] }; requiere?: string[] };
 // canteros: de ladrillo, separados `separa` de la pared del lado `contra` (la tierra mojada no toca la medianera); banco: un
 // tramo [de, a] a lo largo, con tapa de madera en vez de tierra; cables: hasta qué altura sobre el piso suben los cables de
 // acero de las trepadoras en esa pared; plantas: cada una en su punto (x, z)
@@ -321,16 +326,18 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
   let gotas: { malla: THREE.InstancedMesh; puntos: THREE.Vector3[]; tiempos: number[]; total: number }[] = [];
   let choques: { r: Rect; y0: number; y1: number }[] = [];
   let ambientes: Ambiente[] = [], caracoles: Caracol[] = [], descansos: { r: Rect; y: number }[] = [];
+  let escaleras: Escalera[] = [], pisadas: { r: Rect; y: number; nombre: string }[] = []; // pisadas: huellas y descansos de las escaleras rectas, donde se camina
   let propuesta: Propuesta | null = null, elegidas: string[] = [];
 
   function construir() {
     mundo.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose(); });
     for (const o of marcas) o.element.remove();
     scene.remove(mundo); mundo = new THREE.Group(); scene.add(mundo);
-    pisos = []; techos = []; marcas = []; choques = []; descansos = []; soloPlano = []; gotas = [];
+    pisos = []; techos = []; marcas = []; choques = []; descansos = []; soloPlano = []; gotas = []; pisadas = [];
     const q = propuesta?.quita, mismo = (a: number[], b: number[]) => Math.abs(a[0] - b[0]) < .01 && Math.abs(a[1] - b[1]) < .01;
     ambientes = [...plano.ambientes.filter(a => !q?.ambientes?.includes(a.id)), ...(propuesta?.ambientes ?? [])];
     caracoles = propuesta?.caracoles ?? [];
+    escaleras = propuesta?.escaleras ?? [];
     const muros = [...plano.muros.filter(m => !q?.muros?.some(([d, a]) => (mismo(m.de, d) && mismo(m.a, a)) || (mismo(m.de, a) && mismo(m.a, d)))), ...(propuesta?.muros ?? [])];
 
     // suelos
@@ -338,7 +345,7 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
       const t = texs[a.piso] ??= (PISOS[a.piso] ?? PISOS.ceramica)();
       const w = rc[2] - rc[0], d = rc[3] - rc[1];
       const tex = t.tex.clone(); tex.needsUpdate = true; tex.repeat.set(w / t.lado, d / t.lado); tex.offset.set(rc[0] / t.lado, rc[1] / t.lado);
-      const nada = a.piso === 'ninguno'; // se camina, pero lo que se ve es otra cosa (el techo de tejas)
+      const nada = a.piso === 'ninguno' || a.piso === 'hueco'; // se camina, pero lo que se ve es otra cosa (el techo de tejas); 'hueco': ni se ve ni se camina (el hueco de una escalera, bajo un techo)
       const geo = inclinar(new THREE.PlaneGeometry(w, d, 4, 4).rotateX(-Math.PI / 2), rc[0] + w / 2, rc[1] + d / 2, a.pendiente, rc);
       const enrejado = a.piso === 'rejilla';
       const p = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: a.piso === 'ceramica' ? .45 : enrejado ? .4 : .8, metalness: enrejado ? .6 : 0, alphaTest: enrejado ? .5 : 0, side: enrejado ? THREE.DoubleSide : THREE.FrontSide }));
@@ -595,6 +602,50 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
       }
     }
 
+    // escaleras rectas de concreto: cada huella un bloque (la losa escalonada de abajo), el descanso una placa, una baranda
+    // de caño inclinada en el lado abierto
+    for (const e of escaleras) {
+      const hormigon = new THREE.MeshStandardMaterial({ color: '#b3aea5', roughness: .9 });
+      const nombre = e.nombre ?? 'Escalera';
+      for (const tr of e.tramos) {
+        const dx = tr.a[0] - tr.de[0], dz = tr.a[1] - tr.de[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
+        const n = tr.peldanos, h = (tr.hasta - tr.desde) / n, t = L / (n - 1), w = tr.ancho;
+        // el tramo es una pieza: el perfil escalonado arriba y la losa lisa e inclinada abajo, extruido a su ancho
+        const perfil = new THREE.Shape(), e = .16, sube = (n - 1) * h;
+        perfil.moveTo(0, tr.desde);
+        for (let i = 1; i < n; i++) { perfil.lineTo((i - 1) * t, tr.desde + i * h); perfil.lineTo(i * t, tr.desde + i * h); }
+        perfil.lineTo(L, tr.desde + sube - e - h); perfil.lineTo(0, Math.min(tr.desde, tr.desde - e)); perfil.closePath();
+        const zz = new THREE.Vector3(-uz, 0, ux), bloque = new THREE.Mesh(new THREE.ExtrudeGeometry(perfil, { depth: w, bevelEnabled: false }), hormigon);
+        bloque.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(ux, 0, uz), new THREE.Vector3(0, 1, 0), zz));
+        bloque.position.set(tr.de[0] - zz.x * w / 2, 0, tr.de[1] - zz.z * w / 2); bloque.castShadow = bloque.receiveShadow = true; mundo.add(bloque);
+        for (let i = 1; i < n; i++) {
+          const top = tr.desde + i * h, bot = Math.max(tr.desde, top - .36), s0 = (i - 1) * t, s1 = i * t;
+          const cx = tr.de[0] + ux * (s0 + s1) / 2, cz = tr.de[1] + uz * (s0 + s1) / 2;
+          const sx = Math.abs(ux) > .5 ? t : w, sz = Math.abs(ux) > .5 ? w : t;
+          const r: Rect = [cx - sx / 2, cz - sz / 2, cx + sx / 2, cz + sz / 2];
+          pisadas.push({ r, y: top, nombre });
+          choques.push({ r, y0: bot, y1: top });
+        }
+        if (tr.baranda) { // del lado abierto: izquierda mirando hacia arriba es (uz, -ux)
+          const sg = tr.baranda === 'izq' ? 1 : -1, ox = uz * sg * (w / 2 - .04), oz = -ux * sg * (w / 2 - .04);
+          const p0 = new THREE.Vector3(tr.de[0] + ox, tr.desde + h + .9, tr.de[1] + oz), p1 = new THREE.Vector3(tr.a[0] + ox, tr.hasta + .9, tr.a[1] + oz);
+          const pas = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(p0, p1), 4, .022, 8), hierro); pas.castShadow = true; mundo.add(pas);
+          for (let i = 1; i < n; i++) { // un barrote por huella, y la baranda no se cruza
+            const s = (i - .5) * t, bx = tr.de[0] + ux * s + ox, bz = tr.de[1] + uz * s + oz, y = tr.desde + i * h;
+            const b = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .9, 6), hierro); b.position.set(bx, y + .45, bz); mundo.add(b);
+            const ex = Math.abs(ux) * t / 2 + .04, ez = Math.abs(uz) * t / 2 + .04;
+            choques.push({ r: [bx - ex, bz - ez, bx + ex, bz + ez], y0: y, y1: y + .9 });
+          }
+        }
+      }
+      for (const d of e.descansos ?? []) {
+        const w = d.r[2] - d.r[0], dd = d.r[3] - d.r[1];
+        const g = new THREE.Mesh(new THREE.BoxGeometry(w, .36, dd), hormigon); g.position.set(d.r[0] + w / 2, d.y - .18, d.r[1] + dd / 2); g.castShadow = g.receiveShadow = true; mundo.add(g);
+        pisadas.push({ r: d.r, y: d.y, nombre });
+        choques.push({ r: d.r, y0: d.y - .36, y1: d.y });
+      }
+    }
+
     for (const tq of plano.tanques ?? []) { // el tanque de agua: base de concreto, tanque revocado, tapa, caños
       const [x0, z0, x1, z1] = tq.r, w = x1 - x0, d = z1 - z0, cx = x0 + w / 2, cz = z0 + d / 2;
       const hormigon = new THREE.MeshStandardMaterial({ color: '#a7a39b', roughness: .95 });
@@ -664,7 +715,7 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
     // el piso donde se apoya un mueble: planta baja, o un piso alto de su propia variante (o de las que requiere), nunca
     // el de otra que se combine con ella (los muebles del living no suben al studio de arriba)
     const pisoMueble = (x: number, z: number, de?: string[]) => { let h = sueloEn(x, z);
-      for (const a of ambientes) if (a.nivel && !enPlantaBaja(a) && a.piso !== 'ninguno' && (!de || de.includes(a.id))) for (const rc of a.rects) if (x >= rc[0] && x <= rc[2] && z >= rc[1] && z <= rc[3]) h = Math.max(h, a.nivel + caidaEn(a.pendiente, rc, x, z));
+      for (const a of ambientes) if (a.nivel && !enPlantaBaja(a) && a.piso !== 'ninguno' && a.piso !== 'hueco' && (!de || de.includes(a.id))) for (const rc of a.rects) if (x >= rc[0] && x <= rc[2] && z >= rc[1] && z <= rc[3]) h = Math.max(h, a.nivel + caidaEn(a.pendiente, rc, x, z));
       return h; }; // un techo que sólo se camina (piso «ninguno», la losa del living) no lleva muebles: quedan abajo
     { // sanitarios, a escala real: losa blanca, grifería cromada
       const loza = new THREE.MeshStandardMaterial({ color: '#f4f2ee', roughness: .25 }), cromo = manija;
@@ -1172,8 +1223,9 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
       const ang = Math.atan2(dz, dx) * 180 / Math.PI;
       for (const p of peldanosDe(c)) if (enSector(ang, p.a0, p.a1)) hs.push(p.y);
     }
+    for (const p of pisadas) if (x >= p.r[0] && x <= p.r[2] && z >= p.r[1] && z <= p.r[3]) { hs.push(p.y); enEscalera = true; } // sobre la escalera recta no hay suelo abajo
     if (!enEscalera && sueloEn(x, z) === 0) hs.push(0);
-    for (const a of ambientes) if (a.nivel && !(enEscalera && enPlantaBaja(a))) for (const rc of a.rects) if (x >= rc[0] && x <= rc[2] && z >= rc[1] && z <= rc[3]) hs.push(a.nivel + caidaEn(a.pendiente, rc, x, z)); // bajo la caracol no se camina
+    for (const a of ambientes) if (a.nivel && a.piso !== 'hueco' && !(enEscalera && enPlantaBaja(a))) for (const rc of a.rects) if (x >= rc[0] && x <= rc[2] && z >= rc[1] && z <= rc[3]) hs.push(a.nivel + caidaEn(a.pendiente, rc, x, z)); // bajo la caracol no se camina
     for (const d of descansos) if (x >= d.r[0] && x <= d.r[2] && z >= d.r[1] && z <= d.r[3]) hs.push(d.y);
     return hs;
   };
@@ -1185,6 +1237,8 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
   const lugarEn = (x: number, z: number, y: number): Lugar | null => {
     if (caracoles.some(c => Math.hypot(x - c.centro[0], z - c.centro[1]) <= c.radio) || descansos.some(d => x >= d.r[0] && x <= d.r[2] && z >= d.r[1] && z <= d.r[3]))
       return { id: 'caracol', nombre: 'Escalera caracol' };
+    const pi = pisadas.find(p => x >= p.r[0] && x <= p.r[2] && z >= p.r[1] && z <= p.r[3] && Math.abs(p.y - y) < .5);
+    if (pi) return { id: 'escalera', nombre: pi.nombre };
     return ambientes.filter(a => Math.abs((a.nivel ?? 0) - y) < 1.2 && a.rects.some(rc => x >= rc[0] && x <= rc[2] && z >= rc[1] && z <= rc[3]))[0] ?? null;
   };
   const empujar = () => { // círculo contra rectángulos, sólo lo que está a la altura del cuerpo
@@ -1420,7 +1474,7 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
       elegidas = todas.filter(p => quiero.has(p.id)).map(p => p.id);
       if (!elegidas.length) propuesta = null;
       else {
-        const m: Propuesta = { id: elegidas.join('+'), nombre: '', ambientes: [], muros: [], caracoles: [], muebles: [], sanitarios: [], canteros: [], cajas: [], desague: {}, quita: { ambientes: [], muros: [] } };
+        const m: Propuesta = { id: elegidas.join('+'), nombre: '', ambientes: [], muros: [], caracoles: [], escaleras: [], muebles: [], sanitarios: [], canteros: [], cajas: [], desague: {}, quita: { ambientes: [], muros: [] } };
         const mismo = (a: number[], b: number[]) => Math.abs(a[0] - b[0]) < .01 && Math.abs(a[1] - b[1]) < .01;
         const notas: string[] = [];
         for (const p of todas.filter(p => quiero.has(p.id))) {
@@ -1428,7 +1482,7 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
           if (q?.ambientes) { m.ambientes = m.ambientes!.filter(a => !q.ambientes!.includes(a.id)); m.quita!.ambientes!.push(...q.ambientes); }
           if (q?.muros) { m.muros = m.muros!.filter(mu => !q.muros!.some(([d, a]) => (mismo(mu.de, d) && mismo(mu.a, a)) || (mismo(mu.de, a) && mismo(mu.a, d)))); m.quita!.muros!.push(...q.muros); }
           for (const a of p.ambientes ?? []) { m.ambientes = m.ambientes!.filter(b => b.id !== a.id); m.ambientes.push(a); }
-          m.muros!.push(...(p.muros ?? []));
+          m.muros!.push(...(p.muros ?? [])); m.escaleras!.push(...(p.escaleras ?? []));
           for (const c of p.caracoles ?? []) { m.caracoles = m.caracoles!.filter(b => !mismo(b.centro, c.centro)); m.caracoles.push(c); }
           const suyos = (q: Propuesta): string[] => [...(q.ambientes ?? []).map(a => a.id), ...(q.requiere ?? []).flatMap(r => { const o = todas.find(x => x.id === r); return o ? suyos(o) : []; })];
           const pisos = suyos(p);
