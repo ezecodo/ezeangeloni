@@ -898,16 +898,18 @@ textured from its own shape, the arriving one fading in. Like Miss Ko (Eze's rec
 one-face images; MediaPipe 0.10.14 in a separate venv, it bundles the model). Roadmap and the restaurant notes:
 `~/Desktop/dev/dragon-mesa/ROADMAP.md`.
 
-## Eze's house (/casa/, private, 2026-12-07)
+## Eze's house (/casa/, public since 2026-12-08)
 
 Eze's PH (from his Canva sketch: three bedrooms in a row, the translucent-roofed passage, living, kitchen, an L-shaped
 patio, bathroom and a small hall, and the long open pasillo to the street door), in three.js to walk through it and
 plan the refurbishment. Red in his sketch = doors, green = windows / glazed openings to the patio.
-- **Private**: its own door, like /leo/'s but separate (`apps/uploader/puerta.js` is the door factory; `casa.js` the
+- **Public on purpose** (Eze, 2026-12-08: "no pasa nada si queda pública"; he pushed it to main himself): live at
+  https://ezeangeloni.xyz/casa/, each variant at `?p=<id>` (several: `?p=a,b`). The door below exists in code but was
+  never activated on the VPS (no nginx block, uploader not restarted); activate both to close it again.
+- **The door (inactive)**: its own, like /leo/'s but separate (`apps/uploader/puerta.js` is the door factory; `casa.js` the
   door: Eze's UPLOAD_PASSWORD or `CASA_PASSWORD` if he sets one to share it; cookie `casa`, the restaurant's `mesa`
   password and cookie never open it). nginx block in `nginx-mesa.conf`; `/entrada/` posts to `/api/frases/casa/entrar`
-  when it's taking you back to /casa/. **The nginx block and the uploader must be live before the page is pushed**, or
-  the Action deploys /casa/ unprotected.
+  when it's taking you back to /casa/.
 - **The plan is data** (`public/casa/plano.json`, behind the same door; the engine in the public bundle knows nothing
   about the house): metres, x to the right of the sketch, z down it towards the street; `ambientes` (rects, floor
   `madera`/`calcareo`/`ceramica`/`patio`, roof `losa`/`traslucido`/`ninguno`, `exterior`), `muros` (axis-aligned
@@ -1063,6 +1065,16 @@ plan the refurbishment. Red in his sketch = doors, green = windows / glazed open
   ferns, clivias and four star jasmines climbing the cables to 2.8 m; the sun cantero (1 × 1.65) at the far end by
   the living's wall holds a lemon tree, rosemary and lavender. Both drain to the big grate (`desague`). Plants and
   sizes are a first proposal, to choose with Eze.
+- **Living with sitting corner, seating** (Eze, 2026-12-07): one corner sofa in L (`sofa-l`: `en` the outer corner,
+  `ancho` the long run, `largo` the return, `fondo`), along the back medianera and under the new window to the patio;
+  no armchair, nothing with its back to the translucent passage.
+- **The studio's north window** was blind: the ground floor's 2 cm strip between the translucent roof and the living
+  (x 4.15–7.4 at z 4.7) is an interior wall, so it rose to the studio's roof and covered the window; the studio
+  `quita` it. Any variant building over a ground-floor wall must take it out the same way.
+- **Plants under the translucent roof** (variant `traslucido-plantas`, Eze, 2026-12-08: "un lugar increíble para
+  plantas"): a cantero may be a round pot (`maceta`: its colour; diameter from the short side of `r`); a banana plant
+  (`platanera`, two suckers, big paddle leaves that roll on their midrib, `hoja(..., giro)`), a monstera, a fern and a
+  clivia, against the back medianera and the kitchen wall, the doors and the passage left free.
 - Dev only: `window.__casa` (`ponerEn(x, z, y, yaw)`, `paso(dx, dz)`, `mirar`, `yo()`) to test the climb.
 - Next (to decide with Eze): real measurements, more proposals, furniture, the real sun for the house's orientation,
   the neighbours as volumes (to see where someone could climb).
