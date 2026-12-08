@@ -51,7 +51,7 @@ export type Cantero = { r: Rect; alto: number; nombre?: string; contra?: 'x+' | 
 // requiere: otras propuestas que ésta necesita (el studio, la terraza con su caracol); se combinan en el orden del plano
 // quita: lo que la variante saca de la casa como está (ambientes por id, muros por sus dos puntas); lo que reemplaza va en sus propios ambientes y muros
 // muebles: en el piso que haya en (x, z) (una terraza también); mira: hacia dónde da su frente (el fondo contra la pared, si tiene)
-export type Mueble = { tipo: 'parrilla' | 'tumbona' | 'mesa-plegable' | 'mesita' | 'maceta' | 'sofa' | 'sillon' | 'mesa-ratona' | 'alfombra' | 'cama' | 'cocineta' | 'mesa'; en: [number, number]; mira: 'x+' | 'x-' | 'z+' | 'z-'; ancho?: number; fondo?: number }; // cajas: piezas de hierro (vigas)
+export type Mueble = { tipo: 'parrilla' | 'tumbona' | 'mesa-plegable' | 'mesita' | 'maceta' | 'sofa' | 'sofa-l' | 'sillon' | 'mesa-ratona' | 'alfombra' | 'cama' | 'cocineta' | 'mesa'; en: [number, number]; mira: 'x+' | 'x-' | 'z+' | 'z-'; ancho?: number; fondo?: number; largo?: number }; // sofa-l: en = la esquina de afuera (las dos paredes); el tramo largo va hacia +x local (ancho), la vuelta hacia el frente (largo), con el respaldo en x = 0 // cajas: piezas de hierro (vigas)
 export type Plano = { nombre: string; nota?: string; alto: number; grosor: { medianera: number; interior: number }; inicio: { x: number; z: number; mira: number }; ambientes: Ambiente[]; muros: Muro[]; desague?: Desague; tanques?: Tanque[]; armarios?: Armario[]; sanitarios?: Sanitario[]; propuestas?: Propuesta[] };
 // en: el punto de la pared donde se apoya (o la esquina de la ducha); mira: hacia dónde da, hacia el cuarto
 export type Sanitario = { tipo: 'inodoro' | 'bide' | 'lavabo' | 'ducha'; en: [number, number]; mira: 'x+' | 'x-' | 'z+' | 'z-'; ancho?: number; fondo?: number };
@@ -749,6 +749,19 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
             for (const xx of [-.19, .19]) { P(.03, .95, .03, xx, .47, .02, .22); P(.03, .5, .03, xx, .25, -.02, -.42); }
             P(.42, .18, .02, 0, .85, .17);
           }
+        } else if (mb.tipo === 'sofa-l') { // sofá esquinero en L (Eze, 2026-12-07): un tramo contra una pared y la vuelta contra la otra, la esquina también es asiento
+          const w = mb.ancho ?? 2.45, L = mb.largo ?? 2.6, d = mb.fondo ?? .9, br = .14, rs = .2;
+          const tela = M('#b7aa93', .95), pata = M('#3b2a1d', .6);
+          B(w, .22, d, w / 2, .27, d / 2, tela);                                                      // la base del tramo largo (con la esquina)
+          B(d, .22, L - d, d / 2, .27, d + (L - d) / 2, tela);                                        // la base de la vuelta
+          B(w, .5, rs, w / 2, .61, rs / 2, tela);                                                     // respaldo del tramo largo
+          B(rs, .5, L - rs, rs / 2, .61, rs + (L - rs) / 2, tela);                                    // respaldo de la vuelta
+          B(br, .28, d, w - br / 2, .52, d / 2, tela);                                                // brazo en la punta del tramo largo
+          B(d, .28, br, d / 2, .52, L - br / 2, tela);                                                // brazo en la punta de la vuelta
+          const tramos = (a0: number, a1: number) => { const n = Math.max(1, Math.round((a1 - a0) / .7)), cw = (a1 - a0) / n; return Array.from({ length: n }, (_, k) => a0 + cw * (k + .5)).map(c => [c, cw] as const); };
+          for (const [c, cw] of tramos(rs, w - br)) { B(cw - .02, .14, d - rs - .04, c, .45, rs + (d - rs) / 2, tela); B(cw - .06, .38, .14, c, .66, rs + .07, tela, -.18); } // almohadones del tramo largo
+          for (const [c, cw] of tramos(d, L - br)) { B(d - rs - .04, .14, cw - .02, rs + (d - rs) / 2, .45, c, tela); B(.14, .38, cw - .06, rs + .07, .66, c, tela, 0, 0).rotation.z = .18; } // los de la vuelta
+          for (const [x, z] of [[.06, .06], [w - .06, .06], [w - .06, d - .06], [.06, L - .06], [d - .06, L - .06], [d - .06, d - .06]]) B(.05, .16, .05, x, .08, z, pata);
         } else if (mb.tipo === 'sofa' || mb.tipo === 'sillon') { // sofá o sillón tapizado, el respaldo del lado del fondo (contra la pared)
           const sofa = mb.tipo === 'sofa', w = mb.ancho ?? (sofa ? 1.8 : .75), d = mb.fondo ?? (sofa ? .85 : .75), br = sofa ? .14 : .11;
           const tela = M(sofa ? '#b7aa93' : '#8b5636', sofa ? .95 : .7), pata = M('#3b2a1d', .6);
