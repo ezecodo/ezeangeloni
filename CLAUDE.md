@@ -898,6 +898,158 @@ textured from its own shape, the arriving one fading in. Like Miss Ko (Eze's rec
 one-face images; MediaPipe 0.10.14 in a separate venv, it bundles the model). Roadmap and the restaurant notes:
 `~/Desktop/dev/dragon-mesa/ROADMAP.md`.
 
+## Eze's house (/casa/, private, 2026-12-07)
+
+Eze's PH (from his Canva sketch: three bedrooms in a row, the translucent-roofed passage, living, kitchen, an L-shaped
+patio, bathroom and a small hall, and the long open pasillo to the street door), in three.js to walk through it and
+plan the refurbishment. Red in his sketch = doors, green = windows / glazed openings to the patio.
+- **Private**: its own door, like /leo/'s but separate (`apps/uploader/puerta.js` is the door factory; `casa.js` the
+  door: Eze's UPLOAD_PASSWORD or `CASA_PASSWORD` if he sets one to share it; cookie `casa`, the restaurant's `mesa`
+  password and cookie never open it). nginx block in `nginx-mesa.conf`; `/entrada/` posts to `/api/frases/casa/entrar`
+  when it's taking you back to /casa/. **The nginx block and the uploader must be live before the page is pushed**, or
+  the Action deploys /casa/ unprotected.
+- **The plan is data** (`public/casa/plano.json`, behind the same door; the engine in the public bundle knows nothing
+  about the house): metres, x to the right of the sketch, z down it towards the street; `ambientes` (rects, floor
+  `madera`/`calcareo`/`ceramica`/`patio`, roof `losa`/`traslucido`/`ninguno`, `exterior`), `muros` (axis-aligned
+  segments, `medianera` or `interior`, with `aberturas`: puerta / ventana / ventanal, `en` = distance from `de`).
+  Measurements were **estimated from the sketch** (x ~55 px/m, z ~41 px/m), to be corrected with a tape.
+- Engine `src/casa/casa.ts`, page `src/pages/casa.astro`: **caminar** (eyes at 1.6 m, WASD / arrows, shift runs, click
+  locks the mouse; touch: left half a stick, right half looks; circle-vs-wall collision from every wall piece that
+  reaches the floor) and **plano** (V: near top-down, no roofs, name, size and m² per room; a click on the floor puts
+  you walking there); the `ambientes` list with covered / uncovered m². Sun with shadows, a warm lamp per roofed room.
+- **Levels**: an `ambiente` may have `nivel` (a terrace's floor height), a `muro` `base`/`alto` (a parapet on top of a
+  medianera) or `tipo: 'baranda'` (iron railing, `paso` openings). Walking keeps your feet height: you only move where
+  there's a floor within `ESCALON` (0.42) of it (`alturas`/`pisoEn`: the ground, terraces, spiral steps, landings), and
+  walls only stop you if they're at body height (`choques` carry y0/y1).
+- **Proposals** (`propuestas` in the JSON: extra ambientes, muros, `caracoles`), switched from buttons on the left
+  ("como está" / each one, `?p=<id>` in the URL); the scene is rebuilt (`construir`). First one (Eze, 2026-12-07,
+  after weighing stairs: along the right medianera felt unsafe, a stair beside a neighbour is a ladder over the wall):
+  **a terrace over the kitchen** (3.6 m, red terrace tiles, 1.8 m parapet towards the neighbours, 1 m railing towards
+  the patio and the translucent roof) **with a spiral stair** in the patio corner against the kitchen (Ø 1.6 m, 16
+  risers of 22.5 cm, 30° treads, landing facing the terrace plus a plate bridging to it; `peldanosDe` turns it into
+  sectors). It sits in front of part of the kitchen window and the first ventanal: Eze to judge by walking it.
+  **Climbing it like a game** (Eze couldn't: walking straight you hit the stair or fell off its edge): on the steps
+  your push becomes progress along the helix at r ≈ .5 (`enEspiral`: forward climbs, back goes down, the view turns
+  to face the way; on the landing, pushing into the column goes down; on the first step going down steps you off
+  outwards); at its foot, pushing towards it walks you round it to the first step, the view turning with you, never
+  through a wall (`alPie`). Checked from 9 points of the patio and 3 of the terrace (`__casa.paso` in a loop).
+- **Drainage** (Eze, 2026-12-07: today the gutter where the translucent roof meets the kitchen is "un desastre", "eso
+  hay que hacerlo muy bien"): `desague` in a proposal (`Desague`: canaletas, babetas, rejillas, embudos, `caños`,
+  bocas, gárgolas, recorridos; points [x, y, z]). Slopes: `pendiente` on a floor (the terrace falls 2 % towards the
+  patio; walking follows it), `techoPendiente` on a roof (the translucent roof falls towards the kitchen, ~7 %, an
+  inference from where the gutter is). The design: a 15 cm curb under the railing keeps terrace water out of the
+  gutter; a linear grate along the terrace's patio edge, flowing to an outlet by the stair; the gutter 20 × 12,
+  one-piece sheet, falling to an outlet at z ≈ 5.05 (two segments), flashing up the curb, an overflow towards the
+  living's losa. Both PVC 110 downpipes come down side by side in the corner behind the stair and go under the floor
+  into **the existing drain under the spiral stair**, which already runs under the patio to **the big 60 × 60 grate in
+  the strip south of the living, centred on the patio's width** (Eze), then the existing pipe to the street (route a guess). The plan's own
+  `desague` holds what exists (both drains and their pipes), drawn in every view. In the plan: the water's path in blue
+  arrows (dashed underground), details labelled when you zoom in. **lluvia** (button or L): rain falling to the first
+  roof or floor and drops running along the paths.
+- **The stair's top serves the terrace and the living's losa** (Eze, 2026-12-07: both at 3.6): the landing runs from
+  the stair to the losa's edge (`descanso` [6.9, 4.7, 8.25, 5.0]); the losa is walkable as `Losa del living`. A gate
+  and a grating walkway across the translucent roof to the bedrooms' roof were tried first and dropped by Eze (the
+  engine still supports `piso: 'rejilla'`, `cajas` for steel pieces, and `enPlano: false`). Roofs you walk on carry `enPlano: false` (ambientes and
+  muros): seen walking, hidden in the plan so they don't cover the ground floor; `cajas` in a proposal are iron pieces
+  (the beams).
+- **Roofs** (Eze, 2026-12-07): bedrooms, bath and hall (the left block) are `techo: 'tejas'`; the living is a flat losa: a machimbre (tongue-and-groove pine) ceiling on
+  wooden tirantes every 50 cm (seen from inside; Eze: not exposed brick), red tiles on top, seen from outside (Eze: no membrane; `teja` texture, also a bump map), falling from the left medianera towards the patio
+  (`techoPendiente` with `de`/`a`: one plane over several rects; techoAlto 3.85: the tirantes rest on the long wall at x 4.15, which rises above the living's losa and the translucent
+  (Eze), and 1 m of fall up to the left medianera, ~24 %, estimated; the medianeras round that block are 5.4 high so the
+  roof stays under them). Interior walls rise to the sloped roof (`bajoTecho`). The walkable roof in the proposal follows the same
+  fall with `piso: 'ninguno'` (walked, not drawn: the membrane is what you see). The patio was widened 1 m (Eze: it's
+  wider): the right medianera, the pasillo and the entrance moved +1 in x, the kitchen with them.
+- **The translucent roof sits at the terrace's level** (Eze, 2026-12-07): `techoAlto` 3.6 (its low side, by the
+  kitchen; an ambiente's roof height when it isn't the house's `alto`), falling .15 towards the kitchen; the gutter,
+  flashings and its downpipe went up with it, A wall's end
+  takes the roof height of its own side (`bajoTecho` looked up 3 cm in from the end), so walls meeting the raised
+  translucent don't poke through the bedroom roofs. Where the raised translucent meets the living's lower losa a wall
+  closes the gap (`hastaTecho: true`: a muro whose top follows the roof above it, looked up on its axis without the
+  ends that run into the next wall; walls are split every 50 cm so their top follows a slope).
+- **The water tank** (Eze, 2026-12-07): `tanques` in the plan (what exists): a large masonry tank on a concrete base
+  built into the two medianeras of a corner of the tile roof, nothing under it on the roof (Eze: it hangs from the
+  medianeras; a slab fixed on two edges, its free edges thickened as beams), lid with a hatch, vent and outlet pipe; it blocks walking. Placed over the bathroom (front-left corner,
+  2 × 2 m, base at 5.4, tank 1.3 high): my guess at "the left corner", to confirm with Eze.
+- **The big bedroom's built-in wardrobe** (Eze, 2026-12-07): `armarios` in the plan (body, doors with their gaps and
+  handles, `frente`), against the wall to bedroom 2, 2.3 high with six doors, and a baulera above it from side to side
+  (2.38–3.38, four doors). It's built in (Eze: "EMPOTRADO", it looks inside the wall): `empotrado` is the thick wall
+  it sits in, wall to wall and up to the sloped ceiling (`bajoTecho`), the doors flush with its face, dark behind the gaps. The room keeps its 4.15 and the wardrobe is added, so the house grew 60 cm: everything past
+  z 6.35 moved +0.6 (bedroom 3 is now 4.15 × 4.75 with the wardrobe, the living 8.45 long, patio, pasillo, entrance,
+  tank, drains and proposal with it). The tank is hidden in the plan view like the roofs.
+- **Exposed brick to the waist** (Eze, 2026-12-07: "un detalle muy bonito"): a `ladrillo` on a muro (`Ladrillo`: face,
+  height, stretch) draws a skin of common brick in running bond (`PISOS.ladrillo`, 25 × 5.5 cm, 1 cm joints, some burnt
+  ones, bump-mapped) from the floor to 1.0 m with a brick-on-edge cap, cut at doors and stopping under each window's
+  sill; on the bedrooms' long wall, facing the translucent passage and the living (x 4.15, z 0–13.65).
+  Each window there has a sill on that side (Eze): a thin brick-red tile, the window's width plus 8 cm, 16 cm deep,
+  falling ~11° outwards. And wooden shutters (postigos, Eze: "obleas de madera"): two louvred leaves per window, hinged at its sides
+  on that face, open outwards (`POSTIGO_ABRE`, .6π from closed); a wide window (> 1.4 m: the big bedroom's) has
+  folding ones, each side two leaves hinged together, folded flat against the wall beside the window (Eze: not
+  half open); the bedroom 3 → living door moved to en 9.8 so the folded pack clears its frame; colour to confirm.
+- **Calcáreos in brick tones** (Eze, 2026-12-07: "normal in Mar del Plata", darker, matching the brick): `PISOS.calcareo`
+  keeps its design (quarter circles making a big flower across four tiles, a dark four-petal flower and an ochre centre
+  in each) in terracotta, deep brick red, cream rings and near-black, each tile a little different, worn; the living
+  wears it too now, like the translucent passage (and the hall and entrance, which use the same `calcareo`).
+- **Bedroom floors: "atigrado" tiles** (Eze, 2026-12-07: not wood, a typical tile "with a tiger-like design"):
+  `PISOS.atigrado`, 20 × 40 cm cement tiles in staggered rows (Eze: rectangular, the pattern much smaller), marbled in
+  fine wavy stripes of honey, brown and dark brown (fbm-warped sines, per pixel), each tile's stripes in another
+  direction; Eze: "casi clavado".
+- **A wider living** (Eze, 2026-12-07): the living / translucent column is 3.25 wide (was 2.75): everything east of
+  x 4.15 moved +0.5 (kitchen, patio, pasillo, entrance, drains, terrace, stair). The house is now 11.9 wide.
+- **A tile canopy over the kitchen window** (Eze, 2026-12-07): an `alero` on an abertura (the side it faces) draws a
+  small roof along it, the window's width + 50 cm, 60 cm out, falling 28 cm, the roof's own tiles on top, machimbre
+  under, two wooden brackets. In the terrace proposal the spiral stair's top steps run into its western end.
+- **A corner on the terrace** (Eze, 2026-12-07): `muebles` in a proposal (`Mueble`: parrilla, tumbona, mesa-plegable,
+  mesita, maceta; `en` on whatever floor is there, `mira` the front), each built from boxes and cylinders at real size:
+  a brick parrilla with firewood store, counter, embers, grate, hood and chimney against the neighbours' parapet; two
+  teak loungers with cushions facing the patio and a side table; a wall-mounted folding table (fixed batten, top
+  unfolded on two hinged brackets) with two folding chairs; pots with plants. Placement mine, to confirm.
+- **A covered entrance** (Eze, 2026-12-07: the part by the entrance door and the way to the laundry and bathroom,
+  "continuing the losa"): the strip south of the living, x 4.15–7.4 (the living's door to the strip and the hall's
+  door), is its own ambiente `galeria` under the living's losa, open to the rest of the strip; the walkable losa in the
+  proposal reaches over it. Which is the laundry (the hall?) to confirm. Then 50 cm deeper (1.85, Eze): everything past z 13.7
+  moved +0.5, so the bathroom and hall grew too (bathroom 2.3 × 4.4); the tank stays in the medianeras' corner.
+- **Variants that change the house** (Eze, 2026-12-07: "cambios más estructurales, guardados como variantes"): a
+  proposal may `quita` what exists (`ambientes` by id, `muros` by their two ends) and bring its own in their place, plus
+  `muebles` (also sofa, sillon, mesa-ratona, alfombra). First one, **living-estar**: the patio door moves to the middle
+  between the two ventanales, the galería is closed with a wall and a new window towards the strip and joins the living
+  as a sitting corner (sofa against the back medianera, armchair by the window, coffee table, rug); the hall opens from
+  it. **Variants combine** (Eze, 2026-12-07): each button toggles its own, «como está» clears them, `?p=a,b`;
+  `ponerPropuesta(ids)` merges them in the plan's order into one `Propuesta` (later `quita` also removes from earlier
+  ones; an ambiente with the same id or a caracol with the same centre replaces the earlier one; desague arrays add
+  up); `requiere` pulls in what a variant needs (the studio requires the terrace), and turning one off turns off
+  those that require it.
+- **Studio over the losa** (variant `studio`, Eze, 2026-12-07: "onda studio", with a bathroom): the terrace and caracol
+  of the first proposal (`requiere`, it takes out its walkable losa) plus a studio on the living's losa and the galería (nivel 3.6,
+  3.25 × 10.8), entered from the caracol's landing (widened to z 5.3) through a door in its east wall, so it's
+  independent of the house (option A; option B, an inner stair in the translucent with that roof raised, was offered
+  and not built). Tile roof falling to the patio (`techoAlto` 2.6 + .55) with machimbre inside; walls with `base` and
+  `hastaTecho` follow a raised floor's roof (`techoArriba`); kitchenette, table, sofa, double bed (`cocineta`, `mesa`,
+  `cama`), and a bathroom at the south end (proposal `sanitarios`, drawn on the floor they stand on), next to the
+  tank, whose bottom is at the shower's height: a pressure pump is needed. Drainage: a valley gutter at the foot of the
+  studio's west wall now takes the bedrooms' tile roof (it used to spill onto the losa), the studio roof has its own
+  gutter towards the patio, both down to the big grate; a flashing where the translucent meets the studio.
+  The entrance made safer (Eze): `descanso` may be several plates, a second one in front of the studio door (0.8),
+  with iron railings round its open edges and a short one at the landing's east end (only to z 4.92: longer, it
+  blocked the stair's last steps and you got stuck at 3.18 climbing; test climbing with the keyboard from the patio); the stair's west side runs under that plate
+  (it used to sit over the stair's west side: going down you hit its railings at 1.9 m, as a head would; so the
+  caracol moved 40 cm towards the patio in the terrace proposal, centre [8.7, 5.6], still over the existing drain). The high windows over the
+  bedroom roof are 1.6 × 1.3. (Walls of a raised floor: only their top piece follows the roof; frames and glass stay
+  put, they used to stretch.)
+- **A bigger bathroom** (Eze, 2026-12-07: shower, toilet, bidet and basin; it felt small): 2.3 × 3.9 (was 1.8 × 3.4):
+  its wall with the hall moved to x 2.3 and everything past z 11.1 moved +0.5 (the house grew again). `sanitarios` in
+  the plan (`Sanitario`: lavabo, inodoro, bide, ducha; `en` the wall point, or the shower's open corner; `mira` into the
+  room), at real size, along the left medianera with the shower across the far end; placement is a guess. The tank's
+  collision box used to start at the floor and blocked half the bathroom; it starts at its base now.
+- **The big patio is a step up** (Eze, 2026-12-07: a step across the patio where the living ends, going up into
+  the patio): the big patio (by the living and kitchen) is its own ambiente at `nivel` 0.2; the strip with the big grate
+  (`patio-franja`) stays at the house's and the pasillo's level. A small `nivel` (|n| < 1, `enPlantaBaja`) is a ground
+  floor a step up or down, not a terrace: `sueloEn` replaces the 0 ground there, a riser is drawn round its edge, walls
+  reach 30 cm under the floor (the outside ground plane sits at −0.3), bocas sit on their floor, and a caracol has
+  `base` (where it starts: 0.2 here). Under the stair that floor isn't walkable (only its steps).
+- Dev only: `window.__casa` (`ponerEn(x, z, y, yaw)`, `paso(dx, dz)`, `mirar`, `yo()`) to test the climb.
+- Next (to decide with Eze): real measurements, more proposals, furniture, the real sun for the house's orientation,
+  the neighbours as volumes (to see where someone could climb).
+
 ## The games room (family only, 2026-11-09)
 
 Eze wanted to play the game of his childhood with his brother. `/sala/` (`src/pages/sala.astro`, noindex, door: `sala de juegos ↗` in `#me-menu`, so only someone signed in sees it): a shelf of **your own** games and an emulator. The emulator is EmulatorJS (GPL-3, npm `@emulatorjs/emulatorjs` + cores `snes9x`, `genesis_plus_gx`, `fbneo` for arcade), copied into `public/emulator/` (git-ignored) by `scripts/copy-emulator.mjs` on `predev`/`prebuild`, its scripts joined into `emulator.min.js` (otherwise its loader falls back to debug mode, which asks a CDN for updates); served from the VPS, never a CDN; netplay off; footer credits it with its license.

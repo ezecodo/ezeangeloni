@@ -1,0 +1,142 @@
+---
+/**
+ * La casa de Eze (2026-12-07): el PH, en 3D, para caminarlo y pensar las reformas. Privada: nginx sólo la sirve con la
+ * cookie `casa` (apps/uploader/casa.js, nginx-mesa.conf); sin ella manda a /entrada/. El plano está en
+ * public/casa/plano.json (detrás de la misma puerta); el motor en src/casa/casa.ts.
+ */
+---
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Casa</title>
+  <style is:global>
+    html, body { margin: 0; height: 100%; background: #080810; overflow: hidden; font: 12px/1.45 'DM Mono', ui-monospace, monospace; color: #f0ede8; touch-action: none; user-select: none; -webkit-user-select: none; }
+    #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    #etiquetas { position: fixed; inset: 0; pointer-events: none; }
+    .amb { text-align: center; text-shadow: 0 1px 3px #000, 0 0 8px #000; line-height: 1.25; }
+    .amb b { display: block; font: italic 300 19px/1.1 'Cormorant Garamond', Georgia, serif; color: #fff; }
+    .amb span { font-size: 10px; letter-spacing: .08em; color: rgba(240,237,232,.85); }
+    .amb.ext b { color: #d9ecff; }
+    #hud { position: fixed; left: max(14px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); z-index: 2; pointer-events: none; }
+    #hud h1 { font: italic 300 24px/1.1 'Cormorant Garamond', Georgia, serif; margin: 0; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+    #donde { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #ffd166; margin-top: 4px; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+    #barra { position: fixed; right: max(14px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); z-index: 2; display: flex; gap: 6px; }
+    button { font: 11px 'DM Mono', ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: #f0ede8; background: rgba(8,8,16,.75); border: 1px solid rgba(240,237,232,.3); padding: 7px 11px; cursor: pointer; }
+    button.on { border-color: #ffd166; color: #ffd166; }
+    #props { position: fixed; left: max(14px, env(safe-area-inset-left)); top: 76px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+    #props:empty { display: none; }
+    #props .k { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: rgba(240,237,232,.5); text-shadow: 0 1px 3px #000; }
+    #props button { text-transform: none; letter-spacing: .04em; }
+    #props-nota { max-width: 300px; white-space: pre-line; max-height: 40vh; overflow-y: auto; pointer-events: auto; font-size: 10.5px; color: rgba(240,237,232,.7); text-shadow: 0 1px 3px #000; }
+    .amb.alto b { color: #ffd166; }
+    .det { font-size: 9.5px; letter-spacing: .04em; color: #bfe9ff; background: rgba(8,8,16,.72); border: 1px solid rgba(56,189,248,.5); padding: 1px 5px; white-space: nowrap; }
+    #panel { position: fixed; right: max(14px, env(safe-area-inset-right)); top: 54px; width: 250px; max-height: calc(100vh - 110px); overflow-y: auto; background: rgba(8,8,16,.86); border: 1px solid rgba(240,237,232,.18); padding: 10px 12px; z-index: 2; display: none; }
+    #panel.abierto { display: block; }
+    #panel h2 { font: 10px 'DM Mono', monospace; letter-spacing: .2em; text-transform: uppercase; color: rgba(240,237,232,.5); margin: 4px 0 6px; font-weight: 400; }
+    #panel ul { list-style: none; margin: 0; padding: 0; }
+    #panel li { display: flex; justify-content: space-between; padding: 4px 2px; cursor: pointer; border-bottom: 1px solid rgba(240,237,232,.07); }
+    #panel li:hover, #panel li.aqui { color: #ffd166; }
+    #panel li.ext { color: #b8d8f5; }
+    #panel .tot { display: flex; justify-content: space-between; margin-top: 8px; color: rgba(240,237,232,.75); }
+    #panel .nota { margin-top: 10px; color: rgba(240,237,232,.45); font-size: 10.5px; }
+    #ayuda { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 2; font-size: 11px; letter-spacing: .1em; color: rgba(240,237,232,.6); text-shadow: 0 1px 3px #000; pointer-events: none; text-align: center; white-space: nowrap; }
+    #mira { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(255,255,255,.7); z-index: 2; pointer-events: none; display: none; }
+    body.bloqueado #mira { display: block; }
+    body.plano #mira { display: none; }
+    #error { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; color: #ff6e6e; z-index: 5; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="etiquetas"></div>
+  <div id="hud"><h1 id="titulo">Casa</h1><div id="donde"></div></div>
+  <div id="barra">
+    <button id="b-caminar" class="on">caminar</button>
+    <button id="b-plano">plano</button>
+    <button id="b-lluvia">lluvia</button>
+    <button id="b-lista">ambientes</button>
+  </div>
+  <div id="props"></div>
+  <div id="panel"><h2>Ambientes</h2><ul id="lista"></ul><div id="totales"></div><div class="nota" id="nota"></div></div>
+  <div id="mira"></div>
+  <div id="ayuda"></div>
+  <div id="error"></div>
+  <script>
+    import { casa, type Lugar } from '../casa/casa';
+
+    const $ = (id: string) => document.getElementById(id)!;
+    const tactil = matchMedia('(hover: none)').matches;
+    const AYUDA = {
+      caminar: tactil ? 'izquierda: caminar · derecha: mirar' : 'clic para mirar · wasd caminar · shift correr · v plano · l lluvia · esc suelta el ratón',
+      plano: tactil ? 'arrastrá para girar · pellizcá para acercar · tocá el suelo para caminar ahí' : 'arrastrá para girar · rueda para acercar · clic en el suelo para caminar ahí · v caminar',
+    };
+
+    casa($('c') as HTMLCanvasElement, {
+      etiquetas: $('etiquetas'),
+      onAmbiente: (a: Lugar | null) => {
+        $('donde').textContent = a ? a.nombre : '';
+        document.querySelectorAll('#lista li').forEach(li => li.classList.toggle('aqui', (li as HTMLElement).dataset.id === a?.id));
+      },
+      onVista: v => {
+        document.body.classList.toggle('plano', v === 'plano');
+        $('b-caminar').classList.toggle('on', v === 'caminar'); $('b-plano').classList.toggle('on', v === 'plano');
+        $('ayuda').textContent = AYUDA[v];
+      },
+      onBloqueo: b => document.body.classList.toggle('bloqueado', b),
+    }).then(c => {
+      if (import.meta.env.DEV) (window as any).__casa = c;
+      $('titulo').textContent = c.plano.nombre; document.title = c.plano.nombre;
+      $('b-caminar').onclick = () => c.ponerVista('caminar');
+      $('b-plano').onclick = () => c.ponerVista('plano');
+      const lluvia = () => { c.ponerLluvia(!c.lluvia()); $('b-lluvia').classList.toggle('on', c.lluvia()); };
+      $('b-lluvia').onclick = lluvia;
+      addEventListener('keydown', e => { if (e.code === 'KeyL' && !(e.target as HTMLElement).closest?.('input, textarea, select')) lluvia(); });
+      $('b-lista').onclick = () => { $('panel').classList.toggle('abierto'); $('b-lista').classList.toggle('on'); };
+      const lista = () => {
+        const ul = $('lista'); ul.innerHTML = '';
+        let cub = 0, desc = 0;
+        for (const a of c.ambientes()) {
+          const s = c.superficie(a); a.exterior ? (desc += s) : (cub += s);
+          const li = document.createElement('li'); li.dataset.id = a.id; if (a.exterior) li.className = 'ext';
+          const n = document.createElement('span'); n.textContent = a.nombre;
+          const v = document.createElement('span'); v.textContent = s.toFixed(1).replace('.', ',') + ' m²';
+          li.append(n, v); li.onclick = () => c.irA(a); ul.append(li);
+        }
+        const f = (v: number) => v.toFixed(1).replace('.', ',') + ' m²';
+        $('totales').innerHTML = `<div class="tot"><span>cubierto</span><span>${f(cub)}</span></div><div class="tot"><span>descubierto</span><span>${f(desc)}</span></div>`;
+      };
+      lista();
+      // propuestas de reforma: «como está» y cada una, para caminarlas y comparar
+      if (c.propuestas.length) {
+        const props = $('props'), k = document.createElement('div'); k.className = 'k'; k.textContent = 'variantes · se combinan'; props.append(k);
+        const nota = document.createElement('div'); nota.id = 'props-nota';
+        const botones: HTMLButtonElement[] = [];
+        // las variantes se combinan: cada botón prende o apaga la suya; «como está» las apaga todas. Apagar una apaga también las que la requieren
+        const poner = (ids: string[]) => {
+          c.ponerPropuesta(ids); lista();
+          const on = c.elegidas();
+          botones.forEach(b => b.classList.toggle('on', b.dataset.id ? on.includes(b.dataset.id) : !on.length));
+          nota.textContent = c.propuesta()?.nota ?? '';
+          const u = new URL(location.href); on.length ? u.searchParams.set('p', on.join(',')) : u.searchParams.delete('p'); history.replaceState(null, '', u);
+        };
+        const requiere = (id: string, otra: string): boolean => (c.propuestas.find(p => p.id === id)?.requiere ?? []).some(r => r === otra || requiere(r, otra));
+        const cambiar = (id: string) => {
+          const on = c.elegidas();
+          if (!id) return poner([]);
+          poner(on.includes(id) ? on.filter(x => x !== id && !requiere(x, id)) : [...on, id]);
+        };
+        for (const p of [{ id: '', nombre: 'como está' }, ...c.propuestas]) {
+          const b = document.createElement('button'); b.textContent = p.nombre; b.dataset.id = p.id; b.onclick = () => cambiar(p.id);
+          botones.push(b); props.append(b);
+        }
+        props.append(nota);
+        poner((new URLSearchParams(location.search).get('p') ?? '').split(',').filter(Boolean));
+      }
+      $('nota').textContent = c.plano.nota ?? '';
+    }).catch(e => { $('error').style.display = 'flex'; $('error').textContent = String(e.message || e); });
+  </script>
+</body>
+</html>

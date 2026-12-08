@@ -1,6 +1,7 @@
 ---
 /**
- * La puerta del proyecto del restaurante (Eze, 2026-12-06): /leo/, /dragon/ y /barra/ piden contraseña. nginx pregunta
+ * La puerta de las partes privadas: el proyecto del restaurante (Eze, 2026-12-06: /leo/, /dragon/ y /barra/) y la casa
+ * de Eze (/casa/, 2026-12-07, con su propia contraseña y cookie). nginx pregunta
  * al uploader (apps/uploader/mesa.js) antes de servirlas y, sin la cookie, manda aquí con `?a=` y la dirección que se
  * pedía. Esta página es pública: no muestra nada del proyecto, sólo una llama del estilo (la regla del fuego) y el campo.
  * La contraseña la comprueba el servidor, que deja una cookie de 60 días.
@@ -47,13 +48,15 @@
     const s = location.search, i = s.indexOf('a=');
     let destino = i >= 0 ? decodeURIComponent(s.slice(i + 2)) : '/leo/';
     if(!destino.startsWith('/') || destino.startsWith('//')) destino = '/leo/';
+    // cada parte privada tiene su puerta (apps/uploader/puerta.js): la casa de Eze la suya, el restaurante la suya
+    const puerta = /^\/casa(\/|$|\?)/.test(destino) ? 'casa' : 'mesa';
 
     const f = document.getElementById('f') as HTMLFormElement, msg = document.getElementById('msg')!, b = document.getElementById('b') as HTMLButtonElement;
     const clave = document.getElementById('clave') as HTMLInputElement;
     f.onsubmit = async ev => {
       ev.preventDefault(); b.disabled = true; msg.textContent = '';
       try {
-        const r = await fetch('/api/frases/mesa/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clave: clave.value }) });
+        const r = await fetch(`/api/frases/${puerta}/entrar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clave: clave.value }) });
         if(r.ok){ location.replace(destino); return; }
         const j = await r.json().catch(() => ({}));
         msg.textContent = j.error || 'No se pudo entrar';

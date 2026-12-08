@@ -1,0 +1,541 @@
+{
+  "nombre": "PH · San Luis 2959",
+  "nota": "Medidas en metros, estimadas del dibujo de Canva (x hacia la derecha del dibujo, z hacia abajo, hacia la calle). Corregir con cinta. Muros solo horizontales o verticales. Techo de habitaciones, baño y distribuidor: machimbre de madera sobre tirantes, con tejas a la vista encima, cayendo desde la medianera izquierda hacia el patio (caída estimada). El living tiene losa.",
+  "alto": 3.4,
+  "grosor": {"medianera": 0.3, "interior": 0.15},
+  "inicio": {"x": 11.1, "z": 23.2, "mira": 0},
+  "ambientes": [
+    {
+      "id": "hab1",
+      "nombre": "Habitación 1",
+      "rects": [[0, 0, 4.15, 3.1]],
+      "piso": "atigrado",
+      "techo": "tejas",
+      "techoPendiente": {"hacia": "x+", "caida": 1.0, "de": 0, "a": 4.15},
+      "techoAlto": 3.85
+    },
+    {
+      "id": "hab2",
+      "nombre": "Habitación 2",
+      "rects": [[0, 3.1, 4.15, 6.35]],
+      "piso": "atigrado",
+      "techo": "tejas",
+      "techoPendiente": {"hacia": "x+", "caida": 1.0, "de": 0, "a": 4.15},
+      "techoAlto": 3.85
+    },
+    {
+      "id": "hab3",
+      "nombre": "Habitación 3",
+      "rects": [[0, 6.35, 4.15, 11.1]],
+      "piso": "atigrado",
+      "techo": "tejas",
+      "techoPendiente": {"hacia": "x+", "caida": 1.0, "de": 0, "a": 4.15},
+      "techoAlto": 3.85
+    },
+    {
+      "id": "bano",
+      "nombre": "Baño",
+      "rects": [[0, 11.1, 2.3, 15.5]],
+      "piso": "ceramica",
+      "techo": "tejas",
+      "techoPendiente": {"hacia": "x+", "caida": 1.0, "de": 0, "a": 4.15},
+      "techoAlto": 3.85
+    },
+    {
+      "id": "hall",
+      "nombre": "Distribuidor",
+      "rects": [[2.3, 11.1, 4.15, 15.5]],
+      "piso": "calcareo",
+      "techo": "tejas",
+      "techoPendiente": {"hacia": "x+", "caida": 1.0, "de": 0, "a": 4.15},
+      "techoAlto": 3.85
+    },
+    {
+      "id": "techo",
+      "nombre": "Techo traslúcido",
+      "rects": [[4.15, 0, 7.4, 4.7]],
+      "piso": "calcareo",
+      "techo": "traslucido",
+      "techoPendiente": {"hacia": "x+", "caida": 0.15},
+      "techoAlto": 3.6
+    },
+    {
+      "id": "living",
+      "nombre": "Living",
+      "rects": [[4.15, 4.7, 7.4, 13.65]],
+      "piso": "calcareo",
+      "techo": "losa"
+    },
+    {
+      "id": "cocina",
+      "nombre": "Cocina",
+      "rects": [[7.4, 0, 11.9, 4.7]],
+      "piso": "ceramica",
+      "techo": "losa"
+    },
+    {
+      "id": "patio",
+      "nombre": "Patio",
+      "rects": [[7.4, 4.7, 11.9, 13.65]],
+      "piso": "patio",
+      "techo": "ninguno",
+      "exterior": true,
+      "nivel": 0.2
+    },
+    {
+      "id": "galeria",
+      "nombre": "Galería de entrada",
+      "rects": [[4.15, 13.65, 7.4, 15.5]],
+      "piso": "patio",
+      "techo": "losa"
+    },
+    {
+      "id": "patio-franja",
+      "nombre": "Patio · franja de la rejilla",
+      "rects": [[7.4, 13.65, 11.9, 15.5]],
+      "piso": "patio",
+      "techo": "ninguno",
+      "exterior": true
+    },
+    {
+      "id": "pasillo",
+      "nombre": "Pasillo",
+      "rects": [[10.3, 15.5, 11.9, 23.7]],
+      "piso": "patio",
+      "techo": "ninguno",
+      "exterior": true
+    },
+    {
+      "id": "entrada",
+      "nombre": "Entrada",
+      "rects": [[8.2, 21.9, 10.3, 24.5]],
+      "piso": "calcareo",
+      "techo": "losa"
+    }
+  ],
+  "muros": [
+    {"de": [0, 0], "a": [11.9, 0], "tipo": "medianera", "alto": 5.4},
+    {"de": [0, 0], "a": [0, 15.5], "tipo": "medianera", "alto": 5.4},
+    {"de": [11.9, 0], "a": [11.9, 23.7], "tipo": "medianera"},
+    {"de": [0, 15.5], "a": [10.3, 15.5], "tipo": "medianera", "alto": 5.4},
+    {"de": [10.3, 15.5], "a": [10.3, 22.7], "tipo": "medianera"},
+    {"de": [10.3, 23.7], "a": [11.9, 23.7], "tipo": "medianera"},
+    {"de": [8.2, 21.9], "a": [10.3, 21.9], "tipo": "medianera"},
+    {"de": [8.2, 21.9], "a": [8.2, 24.5], "tipo": "medianera"},
+    {"de": [10.3, 23.7], "a": [10.3, 24.5], "tipo": "medianera"},
+    {
+      "de": [8.2, 24.5],
+      "a": [10.3, 24.5],
+      "tipo": "medianera",
+      "aberturas": [
+        {"tipo": "puerta", "en": 0.55, "ancho": 1.0, "alto": 2.4, "nombre": "puerta de calle"}
+      ]
+    },
+    {
+      "de": [4.15, 0],
+      "a": [4.15, 15.5],
+      "tipo": "interior",
+      "ladrillo": {"cara": "x+", "hasta": 1.0, "a": 13.65},
+      "aberturas": [
+        {"tipo": "puerta", "en": 0.3, "ancho": 0.9},
+        {"tipo": "ventana", "en": 1.8, "ancho": 1.0, "nombre": "ventana de la habitación 1"},
+        {"tipo": "ventana", "en": 3.4, "ancho": 1.0, "nombre": "ventana de la habitación 2"},
+        {"tipo": "puerta", "en": 5.0, "ancho": 0.9},
+        {"tipo": "ventana", "en": 7.45, "ancho": 1.8, "alto": 1.4, "antepecho": 0.9, "nombre": "ventana de la habitación 3, al living"},
+        {"tipo": "puerta", "en": 9.8, "ancho": 0.9},
+        {"tipo": "puerta", "en": 14.35, "ancho": 0.9}
+      ]
+    },
+    {
+      "de": [0, 3.1],
+      "a": [4.15, 3.1],
+      "tipo": "interior",
+      "aberturas": [
+        {"tipo": "puerta", "en": 2.75, "ancho": 0.9, "nombre": "entre habitación 1 y 2"}
+      ]
+    },
+    {"de": [0, 6.35], "a": [4.15, 6.35], "tipo": "interior"},
+    {
+      "de": [0, 11.1],
+      "a": [4.15, 11.1],
+      "tipo": "interior",
+      "aberturas": [
+        {"tipo": "puerta", "en": 2.85, "ancho": 0.9}
+      ]
+    },
+    {
+      "de": [2.3, 11.1],
+      "a": [2.3, 15.5],
+      "tipo": "interior",
+      "aberturas": [
+        {"tipo": "puerta", "en": 2.1, "ancho": 0.75}
+      ]
+    },
+    {
+      "de": [7.4, 0],
+      "a": [7.4, 4.7],
+      "tipo": "interior",
+      "aberturas": [
+        {"tipo": "puerta", "en": 3.1, "ancho": 0.9}
+      ]
+    },
+    {
+      "de": [7.4, 4.7],
+      "a": [11.9, 4.7],
+      "tipo": "interior",
+      "aberturas": [
+        {"tipo": "ventana", "en": 1.25, "ancho": 2.0, "alero": "z+"}
+      ]
+    },
+    {
+      "de": [4.15, 4.7],
+      "a": [7.4, 4.7],
+      "tipo": "interior",
+      "base": 3.4,
+      "alto": 0.02,
+      "hastaTecho": true,
+      "nombre": "cierre entre la losa del living y el traslúcido"
+    },
+    {
+      "de": [7.4, 4.7],
+      "a": [7.4, 13.65],
+      "tipo": "interior",
+      "aberturas": [
+        {"tipo": "ventanal", "en": 0.6, "ancho": 2.4},
+        {"tipo": "ventanal", "en": 4.5, "ancho": 2.4}
+      ]
+    },
+    {
+      "de": [4.15, 13.65],
+      "a": [7.4, 13.65],
+      "tipo": "interior",
+      "aberturas": [
+        {"tipo": "puerta", "en": 1.3, "ancho": 1.1}
+      ]
+    }
+  ],
+  "desague": {
+    "bocas": [
+      {"en": [8.0, 5.3], "nombre": "desagüe existente bajo la caracol"},
+      {"en": [9.65, 14.58], "nombre": "rejilla del patio, 60 × 60", "lado": 0.6}
+    ],
+    "recorridos": [
+      {
+        "nombre": "caño existente bajo el patio, hasta la rejilla grande",
+        "puntos": [[8.0, -0.4, 5.3], [9.1, -0.45, 9.5], [9.65, -0.5, 14.58]]
+      },
+      {
+        "nombre": "caño existente a la calle (recorrido supuesto)",
+        "puntos": [[9.65, -0.5, 14.58], [11.1, -0.55, 15.8], [11.1, -0.65, 23.0], [9.7, -0.7, 24.0], [9.7, -0.75, 25.2]]
+      }
+    ]
+  },
+  "tanques": [
+    {"r": [0, 13.5, 2.0, 15.5], "base": 5.4, "alto": 1.3, "nombre": "tanque de agua · base de concreto sobre las medianeras"}
+  ],
+  "armarios": [
+    {
+      "empotrado": [0.15, 6.42, 4.075, 7.025],
+      "r": [0.15, 6.425, 3.85, 7.025],
+      "alto": 2.3,
+      "puertas": 6,
+      "frente": "z+",
+      "baulera": {"r": [0.15, 6.425, 4.075, 7.025], "de": 2.38, "a": 3.38, "puertas": 4},
+      "nombre": "armario empotrado y baulera"
+    }
+  ],
+  "sanitarios": [
+    {"tipo": "lavabo", "en": [0.15, 11.75], "mira": "x+", "ancho": 0.7},
+    {"tipo": "inodoro", "en": [0.15, 12.65], "mira": "x+"},
+    {"tipo": "bide", "en": [0.15, 13.35], "mira": "x+"},
+    {"tipo": "ducha", "en": [1.2, 15.35], "mira": "z-", "ancho": 1.05, "fondo": 0.85}
+  ],
+  "propuestas": [
+    {
+      "id": "terraza-caracol",
+      "nombre": "Terraza, caracol y desagüe",
+      "nota": "Terraza sobre la losa de la cocina (3,6 m en su borde bajo, 2 % de pendiente hacia el patio), escalera caracol de 1,6 m en el rincón del patio contra la cocina, parapeto de 1,8 m hacia los vecinos, cordón de 15 cm y baranda hacia el patio y el techo traslúcido. Desagüe: el cordón separa la terraza de la canaleta. La terraza corre a una rejilla lineal y la canaleta (de una pieza, con babeta y rebosadero hacia la terraza) cae hacia su salida; las dos bajan por caños propios en el rincón detrás de la caracol y entran bajo el piso al desagüe que ya existe debajo de la escalera, conectado con la rejilla grande del patio y de ahí a la calle. La caracol llega a un descanso entre la terraza y la losa del living, que están a la misma altura: de ahí se sale a cualquiera de las dos. En la terraza, un rincón: parrilla de ladrillo con campana contra el parapeto de los vecinos, dos tumbonas mirando al patio, y una mesa plegable de pared con dos sillas.",
+      "ambientes": [
+        {
+          "id": "terraza",
+          "nombre": "Terraza",
+          "rects": [[7.4, 0, 11.9, 4.7]],
+          "piso": "terraza",
+          "techo": "ninguno",
+          "exterior": true,
+          "nivel": 3.6,
+          "pendiente": {"hacia": "z+", "caida": 0.09}
+        },
+        {
+          "id": "techo-living",
+          "nombre": "Losa del living",
+          "rects": [[4.15, 4.7, 7.4, 15.5]],
+          "piso": "ninguno",
+          "techo": "ninguno",
+          "exterior": true,
+          "nivel": 3.6,
+          "enPlano": false
+        }
+      ],
+      "caracoles": [
+        {"centro": [8.7, 5.6], "radio": 0.8, "alto": 3.6, "peldanos": 16, "paso": 30, "llegada": -90, "descanso": [7.4, 4.7, 9.15, 5.0], "base": 0.2}
+      ],
+      "desague": {
+        "canaletas": [
+          {"de": [7.22, 3.6, 0.2], "a": [7.22, 3.555, 4.6], "ancho": 0.2, "hondo": 0.12, "nombre": "canaleta 20 × 12, chapa de una pieza, cae hacia la salida"}
+        ],
+        "babetas": [
+          {"de": [7.33, 3.62, 0.2], "a": [7.33, 3.62, 4.7], "alto": 0.13, "nombre": "babeta sobre el cordón (la membrana por debajo)"}
+        ],
+        "rejillas": [
+          {"de": [11.62, 3.616, 4.5], "a": [7.55, 3.616, 4.5], "ancho": 0.12, "nombre": "rejilla lineal"}
+        ],
+        "embudos": [
+          {"en": [7.6, 3.616, 4.5], "nombre": "embudo Ø 110, salida lateral"},
+          {"en": [7.22, 3.557, 4.6], "nombre": "salida de la canaleta Ø 110"}
+        ],
+        "caños": [
+          {
+            "puntos": [[7.6, 3.5, 4.5], [7.64, 3.5, 4.86], [7.64, -0.35, 4.86]],
+            "nombre": "bajada de la terraza · PVC 110"
+          },
+          {
+            "puntos": [[7.22, 3.44, 4.6], [7.5, 3.4, 4.84], [7.5, -0.35, 4.84]],
+            "nombre": "bajada de la canaleta · PVC 110, pasa por la esquina del muro"
+          }
+        ],
+        "gargolas": [
+          {"en": [11.35, 3.66, 4.775], "dir": [0, 1], "nombre": "desborde de la terraza"},
+          {"en": [7.3, 3.6, 4.6], "dir": [1, 0], "nombre": "rebosadero: si se tapa, desborda hacia la terraza"}
+        ],
+        "recorridos": [
+          {
+            "puntos": [[9.1, 3.7, 1.0], [9.1, 3.62, 4.5], [7.6, 3.62, 4.5], [7.6, 3.5, 4.5], [7.64, 3.5, 4.86], [7.64, -0.35, 4.86], [8.0, -0.4, 5.3]]
+          },
+          {
+            "puntos": [[5.9, 3.75, 2.5], [7.22, 3.59, 2.5], [7.22, 3.56, 4.6], [7.22, 3.44, 4.6], [7.5, 3.4, 4.84], [7.5, -0.35, 4.84], [8.0, -0.4, 5.3]]
+          }
+        ]
+      },
+      "muebles": [
+        {"tipo": "parrilla", "en": [10.85, 0.15], "mira": "z+", "ancho": 1.3},
+        {"tipo": "tumbona", "en": [8.55, 0.6], "mira": "z+"},
+        {"tipo": "tumbona", "en": [9.65, 0.6], "mira": "z+"},
+        {"tipo": "mesita", "en": [9.1, 1.7], "mira": "z+"},
+        {"tipo": "mesa-plegable", "en": [11.75, 2.6], "mira": "x-", "ancho": 1.2},
+        {"tipo": "maceta", "en": [7.8, 0.45], "mira": "z+"},
+        {"tipo": "maceta", "en": [11.45, 4.25], "mira": "z+"},
+        {"tipo": "maceta", "en": [7.8, 3.1], "mira": "z+"}
+      ],
+      "muros": [
+        {"de": [7.4, 0], "a": [11.9, 0], "tipo": "medianera", "base": 4.0, "alto": 1.4},
+        {"de": [11.9, 0], "a": [11.9, 4.7], "tipo": "medianera", "base": 4.0, "alto": 1.4},
+        {"de": [7.4, 0.15], "a": [7.4, 4.7], "tipo": "baranda", "base": 3.75, "alto": 1.0},
+        {
+          "de": [7.4, 4.7],
+          "a": [11.75, 4.7],
+          "tipo": "baranda",
+          "base": 3.75,
+          "alto": 1.0,
+          "aberturas": [
+            {"tipo": "paso", "en": 0.85, "ancho": 0.9, "nombre": "llegada de la caracol"}
+          ]
+        },
+        {"de": [7.4, 0.15], "a": [7.4, 4.7], "tipo": "interior", "base": 3.6, "alto": 0.15},
+        {
+          "de": [7.4, 4.7],
+          "a": [11.75, 4.7],
+          "tipo": "interior",
+          "base": 3.6,
+          "alto": 0.15,
+          "aberturas": [
+            {"tipo": "paso", "en": 0.85, "ancho": 0.9, "nombre": "llegada de la caracol"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "living-estar",
+      "nombre": "Living con estar y puerta al patio",
+      "nota": "Variante: la puerta al patio pasa al medio, entre los dos ventanales. La galería se cierra con una pared y un tercer ventanal, igual a los otros dos, hacia la franja y el patio, y se suma al living: un rincón de estar al fondo, con un sofá de dos cuerpos contra la medianera, dos sillones frente a él, mesa ratona y alfombra. El distribuidor (baño) se abre desde ese estar.",
+      "quita": {
+        "ambientes": ["living", "galeria"],
+        "muros": [[[7.4, 4.7], [7.4, 13.65]], [[4.15, 13.65], [7.4, 13.65]]]
+      },
+      "ambientes": [
+        {
+          "id": "living",
+          "nombre": "Living y estar",
+          "rects": [[4.15, 4.7, 7.4, 15.5]],
+          "piso": "calcareo",
+          "techo": "losa"
+        }
+      ],
+      "muros": [
+        {
+          "de": [7.4, 4.7],
+          "a": [7.4, 15.5],
+          "tipo": "interior",
+          "aberturas": [
+            {"tipo": "ventanal", "en": 0.6, "ancho": 2.4},
+            {"tipo": "puerta", "en": 3.3, "ancho": 0.9, "nombre": "puerta al patio"},
+            {"tipo": "ventanal", "en": 4.5, "ancho": 2.4},
+            {"tipo": "ventanal", "en": 7.8, "ancho": 2.4, "nombre": "ventanal nuevo del estar"}
+          ]
+        }
+      ],
+      "muebles": [
+        {"tipo": "alfombra", "en": [5.775, 13.9], "mira": "z+", "ancho": 2.2},
+        {"tipo": "sofa", "en": [5.775, 15.45], "mira": "z-", "ancho": 1.8, "fondo": 0.85},
+        {"tipo": "mesa-ratona", "en": [5.775, 13.95], "mira": "z+", "ancho": 0.9},
+        {"tipo": "sillon", "en": [5.25, 12.5], "mira": "z+"},
+        {"tipo": "sillon", "en": [6.3, 12.5], "mira": "z+"}
+      ]
+    },
+    {
+      "id": "studio",
+      "nombre": "Studio sobre la losa",
+      "nota": "Variante (se suma a la terraza y la caracol, que se prenden solas): sobre la losa del living (y la galería) un studio de 3,25 × 10,80 con entrada propia desde el descanso de la caracol, sin pasar por la casa. Techo de tejas como el de las habitaciones, cayendo hacia el patio, con machimbre adentro. Kitchenette, mesa, sofá, cama de dos plazas y un baño al fondo (ducha, inodoro, lavabo), junto al tanque y en línea con el baño de abajo: los caños bajan por el muro largo hasta la cloaca del baño. El tanque queda a la altura de la ducha del studio: hace falta una bomba presurizadora. Agua: una canaleta al pie del muro del studio recoge el techo de las habitaciones (antes caía sobre la losa), otra en el borde del techo del studio hacia el patio; las dos bajan a la rejilla grande. Babeta donde el traslúcido toca el muro del studio.",
+      "requiere": ["terraza-caracol"],
+      "quita": {"ambientes": ["techo-living"]},
+      "ambientes": [
+        {
+          "id": "studio",
+          "nombre": "Studio",
+          "rects": [[4.15, 4.7, 7.4, 13.65]],
+          "piso": "madera",
+          "techo": "tejas",
+          "nivel": 3.6,
+          "techoAlto": 2.6,
+          "techoPendiente": {"hacia": "x+", "caida": 0.55, "de": 4.15, "a": 7.4}
+        },
+        {
+          "id": "studio-bano",
+          "nombre": "Baño del studio",
+          "rects": [[4.15, 13.65, 7.4, 15.5]],
+          "piso": "ceramica",
+          "techo": "tejas",
+          "nivel": 3.6,
+          "techoAlto": 2.6,
+          "techoPendiente": {"hacia": "x+", "caida": 0.55, "de": 4.15, "a": 7.4}
+        }
+      ],
+      "caracoles": [
+        {
+          "centro": [8.7, 5.6],
+          "radio": 0.8,
+          "alto": 3.6,
+          "peldanos": 16,
+          "paso": 30,
+          "llegada": -90,
+          "descanso": [[7.4, 4.7, 9.15, 5.3], [7.4, 5.3, 7.85, 5.68]],
+          "base": 0.2
+        }
+      ],
+      "muros": [
+        {
+          "de": [4.15, 4.7],
+          "a": [7.4, 4.7],
+          "tipo": "interior",
+          "base": 3.6,
+          "alto": 2.6,
+          "hastaTecho": true,
+          "aberturas": [
+            {"tipo": "ventana", "en": 0.9, "ancho": 1.4, "nombre": "ventana al norte, sobre el traslúcido"}
+          ]
+        },
+        {
+          "de": [7.4, 4.7],
+          "a": [7.4, 15.5],
+          "tipo": "interior",
+          "base": 3.6,
+          "alto": 2.6,
+          "hastaTecho": true,
+          "aberturas": [
+            {"tipo": "puerta", "en": 0.08, "ancho": 0.8, "nombre": "entrada del studio"},
+            {"tipo": "ventanal", "en": 2.2, "ancho": 2.0},
+            {"tipo": "ventana", "en": 5.8, "ancho": 1.6},
+            {"tipo": "ventana", "en": 10.25, "ancho": 0.45, "antepecho": 1.6, "alto": 0.6, "nombre": "ventana del baño"}
+          ]
+        },
+        {
+          "de": [4.15, 4.7],
+          "a": [4.15, 15.5],
+          "tipo": "interior",
+          "base": 3.6,
+          "alto": 3.15,
+          "hastaTecho": true,
+          "aberturas": [
+            {"tipo": "ventana", "en": 3.2, "ancho": 1.6, "antepecho": 1.0, "alto": 1.3, "nombre": "ventana sobre las tejas"},
+            {"tipo": "ventana", "en": 6.1, "ancho": 1.6, "antepecho": 1.0, "alto": 1.3, "nombre": "ventana sobre las tejas"}
+          ]
+        },
+        {"de": [4.15, 15.5], "a": [7.4, 15.5], "tipo": "interior", "base": 5.4, "alto": 1.35, "hastaTecho": true},
+        {
+          "de": [4.15, 13.65],
+          "a": [7.4, 13.65],
+          "tipo": "interior",
+          "base": 3.6,
+          "alto": 2.6,
+          "hastaTecho": true,
+          "aberturas": [
+            {"tipo": "puerta", "en": 2.15, "ancho": 0.75}
+          ]
+        },
+        {"de": [9.15, 4.7], "a": [9.15, 4.92], "tipo": "baranda", "base": 3.6},
+        {"de": [7.85, 5.3], "a": [7.85, 5.68], "tipo": "baranda", "base": 3.6},
+        {"de": [7.4, 5.68], "a": [7.85, 5.68], "tipo": "baranda", "base": 3.6}
+      ],
+      "desague": {
+        "canaletas": [
+          {
+            "de": [3.95, 4.1, 4.75],
+            "a": [3.95, 4.02, 15.3],
+            "ancho": 0.2,
+            "hondo": 0.12,
+            "nombre": "canaleta de encuentro: recoge el techo de las habitaciones al pie del studio"
+          },
+          {"de": [7.5, 6.2, 4.75], "a": [7.5, 6.12, 15.3], "ancho": 0.15, "hondo": 0.1, "nombre": "canaleta del techo del studio, hacia el patio"}
+        ],
+        "babetas": [
+          {"de": [4.06, 4.08, 4.7], "a": [4.06, 4.08, 15.5], "alto": 0.4, "nombre": "babeta: sube por el muro del studio sobre la canaleta"},
+          {"de": [4.15, 3.78, 4.68], "a": [7.4, 3.62, 4.68], "alto": 0.2, "nombre": "babeta del traslúcido contra el muro del studio"}
+        ],
+        "embudos": [
+          {"en": [3.95, 4.02, 15.3], "nombre": "salida Ø 110"},
+          {"en": [7.5, 6.12, 15.3], "nombre": "salida Ø 100"}
+        ],
+        "caños": [
+          {
+            "puntos": [[3.95, 3.9, 15.3], [4.3, 3.3, 15.3], [4.3, -0.35, 15.3], [9.65, -0.45, 14.58]],
+            "nombre": "bajada de la canaleta de encuentro · PVC 110, por la galería, a la rejilla"
+          },
+          {
+            "puntos": [[7.5, 6.0, 15.3], [7.5, -0.35, 15.3], [9.65, -0.45, 14.58]],
+            "nombre": "bajada del techo del studio · PVC 100, a la rejilla"
+          }
+        ],
+        "recorridos": [
+          {
+            "puntos": [[2.0, 4.5, 10.0], [3.95, 4.08, 10.0], [3.95, 4.02, 15.3], [4.3, 3.3, 15.3], [4.3, -0.35, 15.3], [9.65, -0.45, 14.58]]
+          },
+          {
+            "puntos": [[5.0, 6.7, 10.0], [7.5, 6.17, 10.0], [7.5, 6.12, 15.3], [7.5, -0.35, 15.3], [9.65, -0.45, 14.58]]
+          }
+        ]
+      },
+      "muebles": [
+        {"tipo": "cocineta", "en": [4.25, 6.0], "mira": "x+", "ancho": 2.4},
+        {"tipo": "mesa", "en": [6.5, 6.2], "mira": "x+"},
+        {"tipo": "sofa", "en": [4.25, 9.0], "mira": "x+", "ancho": 1.8, "fondo": 0.85},
+        {"tipo": "mesa-ratona", "en": [5.75, 9.0], "mira": "x+", "ancho": 0.9},
+        {"tipo": "cama", "en": [4.25, 11.7], "mira": "x+", "ancho": 1.4}
+      ],
+      "sanitarios": [
+        {"tipo": "ducha", "en": [5.3, 15.35], "mira": "z-", "ancho": 1.05, "fondo": 0.85},
+        {"tipo": "inodoro", "en": [5.85, 15.35], "mira": "z-"},
+        {"tipo": "lavabo", "en": [7.25, 14.6], "mira": "x-", "ancho": 0.6}
+      ]
+    }
+  ]
+}

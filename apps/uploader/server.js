@@ -11,6 +11,7 @@ import * as threads from './threads.js';
 import * as games from './games.js';
 import { attachSky, iceServers } from './sky.js';
 import * as mesa from './mesa.js';
+import * as casa from './casa.js';
 import { addPhoto, addText, removeItem, editItem, fromTelegram, ensureImagesDir, monthLabel, backfillThumbs } from './frases.js';
 
 // === Config ===
@@ -809,6 +810,16 @@ app.post('/api/frases/mesa/entrar', express.json({ limit: '2kb' }), (req, res) =
 });
 app.post('/api/frases/mesa/salir', (_req, res) => { res.setHeader('Set-Cookie', mesa.cookieGone()); res.json({ ok: true }); });
 app.get('/api/frases/mesa/check', (req, res) => res.status(mesa.valid(req.headers.cookie) ? 204 : 401).end());
+// === Eze's house (casa.js), the same kind of door with its own cookie ===
+app.post('/api/frases/casa/entrar', express.json({ limit: '2kb' }), (req, res) => {
+  const ip = req.ip || 'unknown';
+  if (!checkRateLimit(ip)) return res.status(429).json({ error: 'demasiados intentos, prueba en unos minutos' });
+  if (!casa.passwordOk(req.body?.clave)) { recordFailure(ip); return res.status(401).json({ error: 'contraseña incorrecta' }); }
+  res.setHeader('Set-Cookie', casa.cookieFor());
+  res.json({ ok: true });
+});
+app.post('/api/frases/casa/salir', (_req, res) => { res.setHeader('Set-Cookie', casa.cookieGone()); res.json({ ok: true }); });
+app.get('/api/frases/casa/check', (req, res) => res.status(casa.valid(req.headers.cookie) ? 204 : 401).end());
 
 app.use((err, _req, res, _next) => {
   console.error('[uploader error]', err.message);
