@@ -581,6 +581,17 @@
           {"nombre": "drenaje del cantero de sol", "puntos": [[8.03, 0.25, 13.35], [8.03, -0.3, 13.35], [9.65, -0.5, 14.58]]}
         ]
       }
+    },
+    {
+      "id": "traslucido-plantas",
+      "nombre": "Plantas bajo el traslúcido",
+      "nota": "Bajo el techo traslúcido (Eze): luz pareja todo el día, sin viento ni helada, 3,6 m de alto: un lugar para plantas de interior grandes. En macetas grandes contra la medianera del fondo y la pared de la cocina, dejando libres el paso, la puerta de la habitación 1 y la de la cocina: una platanera (Musa, con dos hijuelos; sin helada aguanta bien en Mar del Plata y bajo techo no se le rompen las hojas con el viento), una costilla de Adán (Monstera), un helecho y una clivia. Riego: el calcáreo no tiene desagüe, platos bajo las macetas. Especies y lugares a elegir con Eze.",
+      "canteros": [
+        {"nombre": "platanera · maceta Ø 70", "r": [6.45, 0.2, 7.15, 0.9], "alto": 0.6, "maceta": "#6e4a36", "plantas": [{"tipo": "platanera", "en": [6.8, 0.55]}]},
+        {"nombre": "costilla de Adán · Ø 60", "r": [6.7, 1.7, 7.3, 2.3], "alto": 0.5, "maceta": "#3f3b36", "plantas": [{"tipo": "monstera", "en": [7.0, 2.0]}]},
+        {"nombre": "helecho · Ø 46", "r": [5.37, 0.2, 5.83, 0.66], "alto": 0.5, "maceta": "#3f3b36", "plantas": [{"tipo": "helecho", "en": [5.6, 0.43]}]},
+        {"nombre": "clivia · Ø 40", "r": [6.85, 2.55, 7.25, 2.95], "alto": 0.4, "maceta": "#6e4a36", "plantas": [{"tipo": "clivia", "en": [7.05, 2.75]}]}
+      ]
     }
   ]
 }

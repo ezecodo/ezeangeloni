@@ -46,8 +46,8 @@ export type Propuesta = { id: string; nombre: string; nota?: string; ambientes?:
 // canteros: de ladrillo, separados `separa` de la pared del lado `contra` (la tierra mojada no toca la medianera); banco: un
 // tramo [de, a] a lo largo, con tapa de madera en vez de tierra; cables: hasta qué altura sobre el piso suben los cables de
 // acero de las trepadoras en esa pared; plantas: cada una en su punto (x, z)
-export type Planta = { tipo: 'hortensia' | 'helecho' | 'clivia' | 'jazmin' | 'limonero' | 'romero' | 'lavanda'; en: [number, number]; alto?: number };
-export type Cantero = { r: Rect; alto: number; nombre?: string; contra?: 'x+' | 'x-' | 'z+' | 'z-'; separa?: number; banco?: [number, number]; cables?: number; plantas?: Planta[] };
+export type Planta = { tipo: 'hortensia' | 'helecho' | 'clivia' | 'jazmin' | 'limonero' | 'romero' | 'lavanda' | 'platanera' | 'monstera'; en: [number, number]; alto?: number };
+export type Cantero = { r: Rect; alto: number; nombre?: string; contra?: 'x+' | 'x-' | 'z+' | 'z-'; separa?: number; banco?: [number, number]; cables?: number; plantas?: Planta[]; maceta?: string }; // maceta: una maceta redonda de ese color (en vez del cantero de ladrillo), del diámetro del lado corto de r
 // requiere: otras propuestas que ésta necesita (el studio, la terraza con su caracol); se combinan en el orden del plano
 // quita: lo que la variante saca de la casa como está (ambientes por id, muros por sus dos puntas); lo que reemplaza va en sus propios ambientes y muros
 // muebles: en el piso que haya en (x, z) (una terraza también); mira: hacia dónde da su frente (el fondo contra la pared, si tiene)
@@ -842,7 +842,7 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
           const largoZ = z1 - z0 >= x1 - x0, sep = ca.separa ?? .05, contra = ca.contra;
           const B = (w: number, hh: number, d: number, x: number, y: number, z: number, mat: THREE.Material) => {
             const o = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; mundo.add(o); return o; };
-          for (const [w, d, x, z] of [[x1 - x0, e, cx, z0 + e / 2], [x1 - x0, e, cx, z1 - e / 2], [e, z1 - z0 - 2 * e, x0 + e / 2, cz], [e, z1 - z0 - 2 * e, x1 - e / 2, cz]]) {
+          if (!ca.maceta) for (const [w, d, x, z] of [[x1 - x0, e, cx, z0 + e / 2], [x1 - x0, e, cx, z1 - e / 2], [e, z1 - z0 - 2 * e, x0 + e / 2, cz], [e, z1 - z0 - 2 * e, x1 - e / 2, cz]]) {
             B(w, h - tc, d, x, y0 + (h - tc) / 2, z, brick(Math.max(w, d), h - tc));
             B(w + .03, tc, d + .03, x, y0 + h - tc / 2, z, tapa);                                         // la tapa, un poco volada
           }
@@ -851,7 +851,10 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
           const caja = (a: number, b: number, tA: number, tB: number, y: number, hh: number, mat: THREE.Material) =>
             largoZ ? B(tB - tA, hh, b - a, (tA + tB) / 2, y, (a + b) / 2, mat) : B(b - a, hh, tB - tA, (a + b) / 2, y, (tA + tB) / 2, mat);
           const tramos = ca.banco ? [[s0, ca.banco[0] - e / 2], [ca.banco[1] + e / 2, s1]] : [[s0, s1]];
-          for (const [a, b] of tramos) if (b - a > .01) caja(a, b, t0, t1, y0 + h - .1, .06, tierra);       // la tierra, 7 cm bajo el borde
+          if (ca.maceta) { // la maceta: un tronco de cono de cerámica con su borde y la tierra adentro
+            const rr = Math.min(x1 - x0, z1 - z0) / 2, mat = M(ca.maceta, .55), cil = (r0: number, r1: number, hh: number, y: number, m: THREE.Material) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, hh, 32), m); o.position.set(cx, y, cz); o.castShadow = o.receiveShadow = true; mundo.add(o); };
+            cil(rr, rr * .78, h - .04, y0 + (h - .04) / 2, mat); cil(rr + .02, rr + .02, .05, y0 + h - .025, mat); cil(rr - .03, rr - .03, .02, y0 + h - .06, tierra);
+          } else for (const [a, b] of tramos) if (b - a > .01) caja(a, b, t0, t1, y0 + h - .1, .06, tierra);       // la tierra, 7 cm bajo el borde
           if (ca.banco) { // el banco: dos tabiques que lo cierran y listones de teca a lo largo, volados hacia el patio
             const [a, b] = ca.banco, [T0, T1] = largoZ ? [x0, x1] : [z0, z1], n = 5, ancho = (T1 - T0 + .04) / n;
             for (const s of [a, b]) caja(s - e / 2, s + e / 2, t0, t1, y0 + (h - tc) / 2, h - tc, brick(t1 - t0, h - tc));
@@ -876,10 +879,10 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
           const yb = y0 + h - .07; // la superficie de la tierra
           for (const pl of ca.plantas ?? []) {
             const [px, pz] = pl.en, r = rnd(Math.round(px * 1000) * 31 + Math.round(pz * 1000) + 7);
-            const hoja = (color: string, bx: number, by: number, bz: number, az: number, caida: number, largo: number, ancho: number) => {
+            const hoja = (color: string, bx: number, by: number, bz: number, az: number, caida: number, largo: number, ancho: number, giro = 0) => {
               const dx = Math.sin(az) * Math.cos(caida), dy = -Math.sin(caida), dz = Math.cos(az) * Math.cos(caida);
               const [hx, hz] = lim(bx + dx * largo / 2, bz + dz * largo / 2);
-              pon(HOJA, color, eul(caida, az), hx, by + dy * largo / 2, hz, ancho / 2, .006, largo / 2);
+              pon(HOJA, color, eul(caida, az, giro), hx, by + dy * largo / 2, hz, ancho / 2, .006, largo / 2);
               return [bx + dx * largo, by + dy * largo, bz + dz * largo] as const;
             };
             const bola = (color: string, x: number, y: number, z: number, rx: number, ry = rx, rz = rx) => { const [qx, qz] = lim(x, z); pon(BOLA, color, eul(0, r() * 6.3), qx, y, qz, rx, ry, rz); };
@@ -922,6 +925,24 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
                 const a = P(px + Math.cos(u) * d * .5, yb, pz + Math.sin(u) * d * .5), b = enLim(px + Math.cos(u) * (d + Math.sin(inc) * L), yb + Math.cos(inc) * L, pz + Math.sin(u) * (d + Math.sin(inc) * L));
                 rama('#6d5a45', a, b, .005);
                 for (let k = 1; k <= 6; k++) { const t = k / 7; hoja(elige(r, ['#5f7253', '#6c7f5f', '#536648']), a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, r() * 6.283, -1.1 + r() * .6, .05, .012); } }
+            } else if (pl.tipo === 'platanera') { // platanera (Musa): un pseudotallo, dos hijuelos y grandes hojas en pala que se arquean y caen
+              const alto = pl.alto ?? 1.35, verdes = ['#4f8a32', '#5c9a3a', '#477d2c', '#68a544'];
+              const tallos: [number, number, number, number][] = [[px, pz, alto, .075], [px + .14, pz + .05, alto * .45, .04], [px - .1, pz + .12, alto * .3, .03]];
+              for (const [tx, tz, ta, tr] of tallos) {
+                rama('#7d8f4c', P(tx, yb, tz), P(tx, yb + ta, tz), tr);
+                const n = ta > 1 ? 10 : 4, L = ta > 1 ? 2.3 : 1.0;
+                for (let i = 0; i < n; i++) { const az = i * 2.4 + r() * .5, c = elige(r, verdes), w = L * .26, g = (r() - .5) * 1.2;
+                  const p0 = hoja(c, tx, yb + ta - .05, tz, az, -1.0 + r() * .2, L * .12, .05);        // el pecíolo, casi vertical
+                  const p1 = hoja(c, p0[0], p0[1], p0[2], az, -.4 + r() * .3, L * .3, w * .85, g);       // la pala, ancha, que sube, se arquea y cae
+                  const p2 = hoja(c, p1[0], p1[1], p1[2], az, .1 + r() * .25, L * .3, w, g);
+                  const p3 = hoja(c, p2[0], p2[1], p2[2], az, .55 + r() * .3, L * .25, w * .85, g);
+                  hoja(c, p3[0], p3[1], p3[2], az, 1.0 + r() * .3, L * .14, w * .5, g); }
+              }
+            } else if (pl.tipo === 'monstera') { // costilla de Adán: pecíolos que salen de la maceta y hojas grandes, anchas y caídas
+              for (let i = 0; i < 13; i++) { const az = r() * 6.283, L = .45 + r() * .4, inc = .25 + r() * .5;
+                const tope = P(px + Math.sin(az) * Math.sin(inc) * L, yb + Math.cos(inc) * L, pz + Math.cos(az) * Math.sin(inc) * L);
+                rama('#3f6b2a', P(px, yb, pz), tope, .009);
+                hoja(elige(r, ['#2d5a2a', '#346531', '#25502a']), tope.x, tope.y, tope.z, az, .35 + r() * .35, .42 + r() * .12, .4 + r() * .1); }
             } else if (pl.tipo === 'lavanda') { // un montículo gris verdoso y espigas violetas
               for (let i = 0; i < 40; i++) { const az = r() * 6.283; hoja(elige(r, ['#8a9a7c', '#7d8e70']), px + Math.cos(az) * .05, yb + .04, pz + Math.sin(az) * .05, az, -.6 + r() * .5, .14, .02); }
               for (let i = 0; i < 46; i++) { const u = r() * 6.283, d = .03 + r() * .14, L = .42 + r() * .16, top = enLim(px + Math.cos(u) * d * 1.6, yb + L, pz + Math.sin(u) * d * 1.6);
