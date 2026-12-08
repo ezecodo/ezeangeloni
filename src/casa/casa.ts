@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export type Rect = [number, number, number, number]; // x0, z0, x1, z1
 export type Abertura = { tipo: 'puerta' | 'ventana' | 'ventanal' | 'paso'; en: number; ancho: number; alto?: number; antepecho?: number; nombre?: string; alero?: 'x+' | 'x-' | 'z+' | 'z-' }; // alero: un techito de tejas sobre ella, hacia ese lado
@@ -89,6 +90,7 @@ const m2 = (v: number) => v.toFixed(1).replace('.', ',');
 
 // ---------- texturas del suelo, pintadas en canvas (cada una representa `lado` metros) ----------
 type Tex = { tex: THREE.CanvasTexture; lado: number };
+let enMaqueta = false; // la maqueta del universo: las texturas que se calculan píxel a píxel, a menos resolución (se ven chicas)
 function lienzo(n = 512) { const c = document.createElement('canvas'); c.width = c.height = n; return [c, c.getContext('2d')!] as const; }
 function rnd(seed: number) { return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646; }
 function textura(c: HTMLCanvasElement, lado: number): Tex {
@@ -135,7 +137,7 @@ const PISOS: Record<string, () => Tex> = {
     return textura(c, 0.8);
   },
   atigrado() { // mosaico «atigrado»: cemento jaspeado en vetas finas de dos tonos, 20 × 40 cm trabadas, cada baldosa con sus vetas en otra dirección; 0,8 m
-    const N = 1024, [c, g] = lienzo(N), img = g.createImageData(N, N), r = rnd(23), F = N / 4; // en alta, que las vetas son finas
+    const N = enMaqueta ? 256 : 1024, [c, g] = lienzo(N), img = g.createImageData(N, N), r = rnd(23), F = N / 4; // en alta, que las vetas son finas
     const H = (x: number, y: number) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
     const ruido = (x: number, y: number) => { // ruido de valores, suavizado
       const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
@@ -266,16 +268,28 @@ const enSector = (ang: number, a0: number, a1: number) => norm(ang - a1) <= a0 -
 
 // ---------- la escena ----------
 export type Lugar = { id: string; nombre: string; exterior?: boolean; nivel?: number };
-export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTMLElement; onAmbiente: (a: Lugar | null) => void; onVista: (v: 'caminar' | 'plano') => void; onBloqueo: (b: boolean) => void }) {
+// La casa como maqueta para el universo (Eze, 2026-12-08: encontrarse la casa volando por su galaxia y entrar a
+// caminarla): el mismo motor arma la escena desde plano.json, sin render, controles ni bucle propios, y la devuelve
+// sin techos ni rótulos; quien la usa pone sus luces.
+export type Maqueta = { grupo: THREE.Group; centro: THREE.Vector3; tam: number; largo: number };
+export async function maquetaCasa(): Promise<Maqueta> {
+  const o: { maqueta: true; salida?: Maqueta } = { maqueta: true };
+  enMaqueta = true;
+  try { await casa(null as unknown as HTMLCanvasElement, { etiquetas: document.createElement('div'), onAmbiente() {}, onVista() {}, onBloqueo() {} }, o); } finally { enMaqueta = false; }
+  return o.salida!;
+}
+export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTMLElement; onAmbiente: (a: Lugar | null) => void; onVista: (v: 'caminar' | 'plano') => void; onBloqueo: (b: boolean) => void }, opts?: { maqueta?: boolean; salida?: Maqueta }) {
   const r = await fetch('/casa/plano.json', { cache: 'no-cache' });
   if (!r.ok) throw new Error('No pude leer el plano');
   const plano = (await r.json()) as Plano;
   const H = plano.alto;
 
-  const renderer = new THREE.WebGLRenderer({ canvas: lienzoCanvas, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.toneMapping = THREE.NeutralToneMapping;
+  const renderer = opts?.maqueta ? null as unknown as THREE.WebGLRenderer : new THREE.WebGLRenderer({ canvas: lienzoCanvas, antialias: true });
+  if (!opts?.maqueta) {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.NeutralToneMapping;
+  }
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#b9cfe2');
   const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 300);
@@ -1258,6 +1272,31 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
     if (pisoEn(yo.x, yo.z, yo.y) === null) { yo.x = px; yo.z = pz; }
   };
 
+  if (opts?.maqueta) { // la maqueta: la casa como está, sin techos (como la vista plano), sin rótulos ni líneas del plano
+    construir();
+    for (const t of techos) t.visible = false;
+    for (const o of soloPlano) o.visible = false;
+    for (const o of marcas) o.removeFromParent();
+    // fundida: una malla por material (y por juego de atributos) con todo lo visible, para que en el universo cueste
+    // pocas llamadas de dibujo (eran ~450 piezas); las instanciadas quedan como están
+    mundo.updateMatrixWorld(true);
+    const grupos = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[] }>(), fundida = new THREE.Group(), sueltas: THREE.Object3D[] = [];
+    const visible = (o: THREE.Object3D) => { for (let p: THREE.Object3D | null = o; p && p !== mundo; p = p.parent) if (!p.visible) return false; return true; };
+    mundo.traverse(o => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || !visible(m)) return;
+      if ((m as THREE.InstancedMesh).isInstancedMesh || Array.isArray(m.material)) { sueltas.push(m); return; }
+      const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrixWorld);
+      for (const k of Object.keys(g.morphAttributes)) delete g.morphAttributes[k];
+      const clave = m.material.uuid + '|' + Object.keys(g.attributes).sort().join(',');
+      let e = grupos.get(clave); if (!e) grupos.set(clave, e = { mat: m.material, geos: [] });
+      e.geos.push(g);
+    });
+    for (const { mat, geos } of grupos.values()) { const g = mergeGeometries(geos, false); if (g) fundida.add(new THREE.Mesh(g, mat)); geos.forEach(x => x.dispose()); }
+    for (const m of sueltas) { m.matrixWorld.decompose(m.position, m.quaternion, m.scale); fundida.add(m); }
+    opts.salida = { grupo: fundida, centro: centro.clone(), tam, largo: Math.max(X1 - X0, Z1 - Z0) };
+    return null as never;
+  }
   const orbita = new OrbitControls(camera, renderer.domElement);
   orbita.enabled = false; orbita.maxPolarAngle = Math.PI * .47; orbita.enableDamping = true;
 

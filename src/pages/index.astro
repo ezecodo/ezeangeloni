@@ -144,6 +144,8 @@ import Layout from '../layouts/Layout.astro';
       .sky-mark.xib { color: #ffb37a; }
       .sky-mark.tanu { color: #ff7f6e; pointer-events: auto; cursor: pointer; } /* Tanu: her name takes you to her (or, flying, brings her to you) */
       .sky-mark.tanu i { width: 34px; height: 13px; transform: rotate(-8deg); }
+      .sky-mark.casa { color: #b8f75b; pointer-events: auto; cursor: pointer; } /* the house: its name takes you there */
+      .sky-mark.casa i { width: 18px; height: 14px; border-radius: 2px; transform: rotate(-8deg) skewX(-14deg); }
       .sky-mark.dragon { color: #ffb347; } /* the dragon: a guide to follow, not a link */
       .sky-mark.dragon i { width: 30px; height: 11px; transform: rotate(6deg); }
       .sky-mark.dragon.alado { color: #ff7a52; } /* the winged dragon: vermilion */
@@ -2763,6 +2765,7 @@ import Layout from '../layouts/Layout.astro';
         return;
       }
       if(pilot.home){ if(tap(2)) exitPilot(); return; } // the wind has the balloon now
+      if(pilot.nearGalaxy >= 0 && worlds[pilot.nearGalaxy]?.link.casa && tap(1)){ enterCasa(); return; } // at the house: in you go
       if(pilot.nearGalaxy >= 0 && worlds[pilot.nearGalaxy]?.link.galaxy?.open && gas >= CROSS_COST && tap(1)){ enterGalaxy(worlds[pilot.nearGalaxy], true); return; } // at a galaxy: in you go
       if(pilot.dock >= 0 && worlds[pilot.dock]?.link.work && !GAL && tap(1)){ goWithTanu(worlds[pilot.dock].link.work!); return; } // moored at its planet: Tanu takes you to its work
       if(tap(1)) startSelection();
@@ -3272,13 +3275,13 @@ import Layout from '../layouts/Layout.astro';
       // speed); fly past, over or under, or at full speed, and it lets you go by
       const fwdH = new THREE.Vector3(Math.sin(p.heading), 0, Math.cos(p.heading));
       const near = p.home || p.selecting || p.auto || trip ? -1 : worlds.findIndex(w => {
-        if(!w.home || w.link.galaxy) return false;
+        if(!w.home || w.link.galaxy || w.link.casa) return false;
         const to = w.mesh.position.clone().sub(p.pos);
         if(to.length() > w.size*1.15 || Math.abs(to.y) > w.size*.8 || p.speed > MOOR_SPEED || p.speed < -.5) return false;
         return to.setY(0).normalize().dot(fwdH) > .55;
       });
       // galaxies aren't moored at: you see whose it is as you approach, and fly into its heart to cross over
-      p.nearGalaxy = p.home || p.selecting ? -1 : worlds.findIndex(w => w.home && w.link.galaxy && w.mesh.position.distanceTo(p.pos) < w.size*1.7);
+      p.nearGalaxy = p.home || p.selecting ? -1 : worlds.findIndex(w => w.home && (w.link.galaxy || w.link.casa) && w.mesh.position.distanceTo(p.pos) < w.size*(w.link.casa ? 1.3 : 1.7));
       if(p.undock >= 0 && near !== p.undock) p.undock = -1; // out of its reach: it can moor there again
       if(p.dock < 0 && near >= 0 && near !== p.undock){ p.dock = near; p.dockFree = !wants; playNote(NOTES[5]); }
       if(p.dock >= 0){
@@ -3405,7 +3408,8 @@ import Layout from '../layouts/Layout.astro';
         // into a galaxy's heart: open, you cross over (still flying); closed, it holds you off at its edge
         if(p.nearGalaxy >= 0){
           const w = worlds[p.nearGalaxy], c = w.mesh.position, heart = w.size*.42, d = p.pos.distanceTo(c);
-          if(d < heart){
+          if(w.link.casa){ if(d < w.size*.5) enterCasa(); } // into the model: you go in to walk it
+          else if(d < heart){
             if(w.link.galaxy!.open && gas >= CROSS_COST) enterGalaxy(w, true);
             else { p.pos.copy(c).add(p.pos.clone().sub(c).normalize().multiplyScalar(heart)); p.speed = Math.min(p.speed, 0); } // closed, or not enough gas
           }
@@ -3502,6 +3506,7 @@ import Layout from '../layouts/Layout.astro';
           : withHim ? `${xib!.j.name || 'papá'} · en su viaje · tramo ${xibAt ? xibAt.i + 1 : 9} de 9`
           : xibLevel >= 0 ? `Xibalbá · ${xibLevel + 1} · ${LEVELS[xibLevel]}`
           : xib && Math.hypot(p.pos.x - xib.c.x, p.pos.z - xib.c.z) < 260 && p.pos.y < xib.c.y - 90 ? `under the Sun · let go of the burner to go down to ${xib.j.name || 'him'}`
+          : mw?.casa ? `La casa · fly into it to walk inside${kb ? ' · E goes in' : ' · ● right goes in'}`
           : mw?.galaxy ? `${mw.label}'s galaxy · ${!mw.galaxy.open ? 'closed: knock at its door with the mouse' : gas < CROSS_COST ? 'you need 2 gallons to cross' : 'fly into its heart to cross over'}`
           : p.dock >= 0 ? `moored at ${mw!.label || 'a world'} · ${kb ? 'W S A D or space' : 'push the stick or the burner'} to sail on${mw!.work && !GAL ? ` · ${kb ? 'E' : '● right'} Tanu takes you to its work` : ''}`
           : p.home ? (p.home.landed ? 'home · filling the tank' : 'out of gas · the wind is taking you home')
@@ -3899,6 +3904,12 @@ import Layout from '../layouts/Layout.astro';
       placeSelector();
       placeWork();
       updateNova();
+      if(casaDive){ // going into the house: the camera alone, over everything else that moves it
+        const k = Math.min(1, (performance.now() - casaDive.t0)/1700), e = k*k*(3 - 2*k);
+        camera.position.lerpVectors(casaDive.from, casaDive.to, e);
+        camera.lookAt(casaDive.look);
+        lastInput = performance.now();
+      }
       if(still) still.drawn = true; // this is the picture that holds
       if(composer && bloom && lens){
         // junto a una foto, a todo su brillo, el resplandor se aparta (como al abrirla) para que sus blancos no se quemen
@@ -4307,7 +4318,7 @@ import Layout from '../layouts/Layout.astro';
         camera.position.set(0, 1, 15);
         look.copy(CENTER);
         camera.lookAt(look);
-        flyTo(home, CENTER.clone(), 3200, () => { if(controls){ controls.target.copy(CENTER); controls.enabled = true; } supernovas(); });
+        flyTo(home, CENTER.clone(), casaReturn ? 1200 : 3200, () => { if(controls){ controls.target.copy(CENTER); controls.enabled = true; } introDone = true; supernovas(); });
       }
       lastInput = performance.now();
       requestAnimationFrame(frame);
@@ -4322,6 +4333,7 @@ import Layout from '../layouts/Layout.astro';
     // button that leaves for the site. Piloting, coming close to one opens the same, as pieces reveal themselves.
     interface SiteLink { label: string; url: string; image?: string; font?: 'malvinas' | 'serif' | 'mono'; description?: string; tags?: string[];
       work?: string; // a work of the archive that belongs to it (`WORKS` slug): its panel offers to go there with Tanu
+      casa?: boolean; // Eze's house: a walkable model of it floats there, and flying into it takes you inside (/casa/)
       galaxy?: { slug: string; public: boolean; open: boolean; home?: boolean }; }
     const DEFAULT_LINKS: SiteLink[] = [
       { label: 'Fábrica de trapos', url: 'https://trapos.xyz', font: 'malvinas',
@@ -4345,9 +4357,56 @@ import Layout from '../layouts/Layout.astro';
       field?: StarField; R?: number; boost?: number; } // an open galaxy: its real stars, laid out as they'll be when you arrive, shrunk; R its radius
     let linkList: SiteLink[] = [];
     let worlds: World[] = [];
+    // ── The house (Eze, 2026-12-08): his PH as a model floating among the barrios, the same scene /casa/ walks
+    // (`maquetaCasa`, built from public/casa/plano.json, so it changes with the plan), roofless like the plan view,
+    // turning slowly on its base. It's a world of its own kind: no mooring; near it its panel shows, and flying on
+    // into it (or ● right / E) the camera goes down into the model and you're walking at /casa/. "← al universo" there
+    // brings you back in front of it (`?casa=1`). Eze's galaxy only; named "La casa", without the address.
+    const CASA: SiteLink = { label: 'La casa', url: '/casa/', casa: true,
+      description: 'Mi casa, un PH, dibujado para pensar la reforma: tres habitaciones en fila, el pasillo bajo el techo traslúcido, el living, la cocina y el patio. Se camina por dentro, con la luz y el sol de verdad, y cada idea se prende y se apaga: la terraza con su escalera caracol, el studio sobre la losa, los canteros del patio, una platanera bajo el traslúcido.',
+      tags: ['three.js', 'el plano en un JSON', 'variantes que se combinan'] };
+    const CASA_SIZE = 26; // the model's long side, in units (the house is 24.5 m)
+    let casaModel: THREE.Group | null = null, casaLoading = false, casaMark: HTMLElement | null = null, casaDive: { t0: number; from: THREE.Vector3; to: THREE.Vector3; look: THREE.Vector3 } | null = null;
+    let casaReturn = !GAL && qs.has('casa'), introDone = false; // introDone: the opening flight has ended
+    if(casaReturn) history.replaceState(null, '', location.pathname + location.hash);
+    // Going in: the camera goes down into the model, over the entrance pasillo, as the night closes; then /casa/
+    function enterCasa(){
+      const w = worlds.find(x => x.link.casa);
+      if(!w || casaDive || crossing) return;
+      crossing = true;
+      touched();
+      if(focused >= 0) backOutNow();
+      if(controls) controls.enabled = false;
+      flight = null;
+      const c = w.mesh.position.clone(), to = c.clone().add(new THREE.Vector3(0, 1.2, 0));
+      const look = c.clone().add(new THREE.Vector3(0, -3, 0));
+      casaDive = { t0: performance.now(), from: camera.position.clone(), to, look };
+      playNote(NOTES[2]); setTimeout(() => playNote(NOTES[4]), 220); setTimeout(() => playNote(NOTES[6]), 440);
+      document.body.classList.add('crossing');
+      setTimeout(() => $('warp').classList.add('on'), reduced ? 0 : 900);
+      setTimeout(() => { location.href = CASA.url; }, reduced ? 900 : 1900);
+    }
+    function loadCasa(){
+      if(casaModel || casaLoading || GAL) return;
+      casaLoading = true;
+      import('../casa/casa').then(m => m.maquetaCasa()).then(q => {
+        const holder = new THREE.Group(), inner = q.grupo, s = CASA_SIZE/q.largo;
+        inner.position.set(-q.centro.x, -2.6, -q.centro.z); // its centre on the world, half its height below
+        holder.add(inner);
+        // its own light (nothing else in the universe uses lit materials): a sky and a warm sun, kept under the bloom
+        holder.add(new THREE.HemisphereLight('#e4ecf6', '#6b5f52', 1.25));
+        const sunL = new THREE.DirectionalLight('#fff1dc', 1.6); sunL.position.set(6, 22, -9); holder.add(sunL, sunL.target);
+        holder.scale.setScalar(s);
+        holder.visible = false;
+        scene.add(holder);
+        casaModel = holder;
+        updateWorlds(0);
+      }).catch(() => { casaLoading = false; });
+    }
     let worldAt = -1, hoverWorld = -1, worldShown = -1;
     const worldInfo = $('world-info'), visitEl = $('world-visit') as HTMLAnchorElement, workBtn = $('world-work') as HTMLButtonElement;
     workBtn.addEventListener('click', e => { e.stopPropagation(); goWithTanu(workBtn.dataset.work || ''); });
+    visitEl.addEventListener('click', e => { if(visitEl.getAttribute('href') === CASA.url && !e.metaKey && !e.ctrlKey){ e.preventDefault(); e.stopPropagation(); enterCasa(); } });
     // From a planet to its work in the archive, with Tanu (Eze, 2026-11-24). She appears at once ahead of the balloon,
     // out of a burst of star dust and facing the way (`tanu.appear`: Eze didn't want to wait while she swam over),
     // and tows it to just past the piece (the balloon trails 28 behind her, so it ends right before the piece); she
@@ -4528,9 +4587,9 @@ import Layout from '../layouts/Layout.astro';
       if(!renderer) return;
       if(worldAt >= 0) leaveWorld();
       worlds.forEach(w => { dropField(w); scene.remove(w.mesh); w.mat.map?.dispose(); w.mat.dispose(); const k = billboards.indexOf(w.mesh); if(k >= 0) billboards.splice(k, 1); if(w.beacon){ scene.remove(w.beacon); w.beacon.material.dispose(); } w.mark?.remove(); }); // only the worlds' marks: the Sun's, Xibalbá's and Tanu's stay
-      const ok = [...linkList.filter(l => l && /^https?:\/\//.test(l.url) && (l.label || l.image)).slice(0, 12), ...neighbours()];
+      const ok = [...linkList.filter(l => l && /^https?:\/\//.test(l.url) && (l.label || l.image)).slice(0, 12), ...(GAL ? [] : [CASA]), ...neighbours()];
       worlds = ok.map((link, k) => {
-        const tint = COLORS[(k*3 + 2) % COLORS.length], size = link.galaxy ? 40 : 13;
+        const tint = COLORS[(k*3 + 2) % COLORS.length], size = link.galaxy ? 40 : link.casa ? CASA_SIZE : 13;
         const mat = new THREE.MeshBasicMaterial({ transparent:true, depthWrite:false, color:new THREE.Color(.82, .82, .82) }); // under the bloom
         if(link.galaxy) mat.blending = THREE.AdditiveBlending;
         const mesh = new THREE.Mesh(plane, mat);
@@ -4541,6 +4600,7 @@ import Layout from '../layouts/Layout.astro';
         billboards.push(mesh);
         const seed = Number.parseInt(hash36(link.galaxy ? 'galaxy:' + link.galaxy.slug : link.url), 36);
         if(link.galaxy){ mat.map = galaxyCard(link.label, link.galaxy.open, seed, shapes.get(link.galaxy.slug || 'eze')); }
+        else if(link.casa){ mat.visible = false; } // the model is what shows; the card stays, unseen, for hovering and clicks
         else {
           const paint = (img?: HTMLImageElement) => { mat.map?.dispose(); mat.map = worldCard(link, tint, img); mat.needsUpdate = true; };
           if(link.image){ const img = new Image(); img.onload = () => paint(img); img.src = link.image.startsWith('/links/') ? BASE + link.image : link.image; }
@@ -4552,6 +4612,15 @@ import Layout from '../layouts/Layout.astro';
         return w;
       });
       worlds.forEach(w => { const sh = w.link.galaxy && shapes.get(w.link.galaxy.slug || 'eze'); if(sh) w.size = galaxySize(sh); });
+      if(!GAL && !casaMark){ // its name in the sky, like Tanu's: a link to it
+        casaMark = document.createElement('div');
+        casaMark.className = 'sky-mark casa';
+        casaMark.innerHTML = '<i></i><b>➤</b><span>La casa</span>';
+        casaMark.addEventListener('click', e => { e.stopPropagation(); const w = worlds.find(x => x.link.casa); if(w) goToWorld(w); });
+        $('sky-marks').append(casaMark);
+        // built in a quiet moment after the galaxy is up (~0.3 s of work), or at once if you come close first
+        setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(loadCasa, { timeout: 4000 }) : loadCasa()), 6000);
+      }
       placeWorlds();
       loadShapes();
     }
@@ -4908,7 +4977,7 @@ import Layout from '../layouts/Layout.astro';
           const a = rng()*Math.PI*2, r = far ? galaxyR + 80 + rng()*40 : 46 + rng()*Math.max(70, galaxyR - 22), y = (rng()-.5)*(far ? 30 : 44);
           const p = new THREE.Vector3(Math.cos(a)*r, y, Math.sin(a)*r);
           const gap = Math.min(
-            ...pieces.slice(1).map(q => q.mesh.position.distanceTo(p) - 14),
+            ...pieces.slice(1).map(q => q.mesh.position.distanceTo(p) - 14 - (w.link.casa ? w.size*.6 : 0)),
             ...gasSpots.map(g => g.distanceTo(p) - 30),
             ...taken.map(o => o.distanceTo(p) - (far ? 70 : 36)),
           );
@@ -4967,6 +5036,7 @@ import Layout from '../layouts/Layout.astro';
     }
     function showWorldMeta(k: number){
       const l = worlds[k].link;
+      if(l.casa){ metaId.textContent = 'a house to walk'; metaCap.textContent = l.label; return; }
       if(l.galaxy){ metaId.textContent = l.galaxy.home ? 'where it all began' : l.galaxy.open ? 'a neighbouring galaxy' : 'a private galaxy'; metaCap.textContent = `${l.label}'s galaxy`; return; }
       metaId.textContent = `elsewhere · ${host(l.url)}`;
       metaCap.textContent = l.label || host(l.url);
@@ -4995,6 +5065,16 @@ import Layout from '../layouts/Layout.astro';
         visitEl.textContent = g.home ? 'back to Eze’s galaxy' : `enter ${l.label}’s galaxy`;
         return;
       }
+      if(l.casa){
+        visitEl.hidden = false; visitEl.target = '_self'; knockForm.hidden = true;
+        $('world-kicker').textContent = 'a house to walk';
+        $('world-title').textContent = l.label;
+        $('world-desc').textContent = l.description || '';
+        $('world-tags').replaceChildren(...(l.tags || []).map(t => { const e = document.createElement('span'); e.textContent = t; return e; }));
+        visitEl.href = l.url;
+        visitEl.textContent = 'go in and walk it →';
+        return;
+      }
       visitEl.hidden = false; visitEl.target = '_blank'; knockForm.hidden = true;
       $('world-kicker').textContent = `elsewhere · ${host(l.url)}`;
       $('world-title').textContent = l.label || host(l.url);
@@ -5011,8 +5091,8 @@ import Layout from '../layouts/Layout.astro';
       worldAt = k;
       const at = w.mesh.position.clone();
       // from the side of the galaxy's centre, the planet a little to the left: its story reads to the right
-      const dir = at.clone().setY(0).normalize().negate().add(new THREE.Vector3(0, .25, 0)).normalize();
-      const from = at.clone().addScaledVector(dir, w.size*2);
+      const dir = at.clone().setY(0).normalize().negate().add(new THREE.Vector3(0, w.link.casa ? 1.25 : .25, 0)).normalize(); // the house: seen from above, like its plan
+      const from = at.clone().addScaledVector(dir, w.size*(w.link.casa ? 2.3 : 2));
       const fwd = at.clone().sub(from).normalize(), right = fwd.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
       const narrow = window.innerWidth < 640;
       const look = narrow ? at.clone().add(new THREE.Vector3(0, -w.size*.46, 0)) : at.clone().addScaledVector(right, w.size*.54);
@@ -5043,6 +5123,23 @@ import Layout from '../layouts/Layout.astro';
         }
         if(w.field && crossAnim?.w !== w){ const u = w.field.mat.uniforms; u.uTime.value = sim*.001; u.uViewH.value = window.innerHeight; u.uScale.value = w.field.mesh.scale.x; u.uBoost.value = w.boost || 1; }
         if(w.link.galaxy && !reduced && w.mat.map){ w.mat.map.center.set(.5, .5); w.mat.map.rotation += dt*.02; } // a galaxy turns, slowly
+        if(w.link.casa){
+          const dCam = camera.position.distanceTo(w.mesh.position);
+          if(!casaModel && dCam < 420) loadCasa();
+          if(casaModel){
+            casaModel.visible = true;
+            casaModel.position.copy(w.mesh.position);
+            // on its base, turning slowly; still while you're at it or about to go in
+            const here = k === worldAt || pilot?.nearGalaxy === k || !!casaDive;
+            if(!here && !reduced) casaModel.rotation.y += dt*Math.PI*2/150;
+          }
+          if(casaMark){
+            casaMark.hidden = dCam < 60 || focused >= 0 || boarded || !!pilot?.selecting || k === worldAt;
+            if(!casaMark.hidden) placeMark(casaMark, w.mesh.position, window.innerWidth, window.innerHeight);
+          }
+          // back from /casa/: in front of the model, its panel open, once the opening flight has ended
+          if(casaReturn && introDone && !flight && pieces.length){ casaReturn = false; loadCasa(); visitWorld(k); }
+        }
       });
       if(pilot && focused < 0 && pilot.dock >= 0) open = pilot.dock;
       else if(pilot && focused < 0 && pilot.nearGalaxy >= 0 && !worlds[pilot.nearGalaxy].link.galaxy?.open) open = pilot.nearGalaxy; // open ones: just fly in

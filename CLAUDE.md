@@ -1076,6 +1076,17 @@ plan the refurbishment. Red in his sketch = doors, green = windows / glazed open
   (`platanera`, two suckers, big paddle leaves that roll on their midrib, `hoja(..., giro)`), a monstera, a fern and a
   clivia, against the back medianera and the kitchen wall, the doors and the passage left free.
 - Dev only: `window.__casa` (`ponerEn(x, z, y, yaw)`, `paso(dx, dz)`, `mirar`, `yo()`) to test the climb.
+- **In the galaxy** (Eze, 2026-12-08: fly, find the house, go in to walk it): `CASA` in `index.astro`, a world of its
+  own kind among the planets (Eze's galaxy only, placed by `placeWorlds` further from the plates since it's big, its
+  card unseen and kept for hover and clicks). Its model is `maquetaCasa()` from `casa.ts` (the same engine with
+  `opts.maqueta`: no renderer, controls or loop; roofs, labels and plan-only lines out; merged into one mesh per
+  material, ~57 draw calls, ~9k triangles, ~0.3 s to build, the atigrado texture at 256 there), loaded with a dynamic
+  import 6 s after the galaxy is up in an idle moment, or as soon as the camera comes within 420. It carries its own
+  hemisphere and sun lights (the universe has none), turns slowly on its base, and has a green `La casa` sky mark
+  (a link). Its panel ("a house to walk", `go in and walk it →`); piloting, it doesn't moor: near it (`nearGalaxy`,
+  1.3 of its size) the HUD says to fly into it, and flying within half its size or E / ● right goes in (`enterCasa`:
+  the camera dives into the model over 1.7 s, `casaDive`, then the night and `/casa/`). `/casa/` has `← al universo`
+  (`/?casa=1`): after the (shortened) opening flight the camera flies to the model from above and its panel opens.
 - Next (to decide with Eze): real measurements, more proposals, furniture, the real sun for the house's orientation,
   the neighbours as volumes (to see where someone could climb).
 
