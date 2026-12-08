@@ -596,12 +596,12 @@
     {
       "id": "planta-alta",
       "nombre": "Planta alta con escalera de concreto",
-      "nota": "Variante (no convive con la caracol ni con el studio: prenderla los apaga): una escalera de concreto en U en la habitación del medio, que queda como escritorio con la escalera; sobre las habitaciones, en vez del techo de tejas, una losa y una planta alta a 3,60 (la altura del traslúcido, la terraza y la losa del living). Arriba: un estar abierto sobre la habitación del fondo y la del medio, sin puerta, con ventanas altas sobre el traslúcido (al NNE, al sol); sobre la habitación grande un dormitorio, y un baño apilado sobre el de abajo (mismas cañerías), por un pasito desde el dormitorio. Del dormitorio se sale a una terraza sobre la losa del living, que por un puente de reja en la esquina del patio llega a la terraza de la cocina: se sube a todo por adentro, sin la caracol. Techo nuevo de tejas cayendo hacia el traslúcido; las medianeras suben 1,55 m hasta él. Abajo, las habitaciones quedan con losa a 3,40 (el placard y la baulera entran). A verificar con un ingeniero: que los muros viejos carguen un piso más (o un entrepiso liviano de acero). El tanque queda donde está, a la altura de la ducha de arriba: bomba presurizadora. Escalera: 20 escalones de 18 cm, huellas de 26 cm, tramos de 90 cm.",
+      "nota": "Variante (no convive con la caracol ni con el studio: prenderla los apaga): una escalera de concreto en U en la habitación del medio, que queda como escritorio con la escalera; sobre las habitaciones, en vez del techo de tejas, una losa y una planta alta a 3,60 (la altura del traslúcido, la terraza y la losa del living). Arriba: un estar abierto sobre la habitación del fondo y la del medio, sin puerta, con ventanas altas sobre el traslúcido (al NNE, al sol); sobre la habitación grande un dormitorio, y un baño apilado sobre el de abajo (mismas cañerías), por un pasito desde el dormitorio. Del dormitorio se sale a una terraza sobre la losa del living, que en la esquina se une a la terraza de la cocina por un chaflán: una placa en diagonal de 1,70 m de paso, con barandas en diagonal a los dos lados (la mitad sobre el rincón del traslúcido, que ahí pasa a ser losa, y la mitad sobre la esquina del patio, en una columna de acero): se sube a todo por adentro, sin la caracol. Techo nuevo de tejas cayendo hacia el traslúcido; las medianeras suben 1,55 m hasta él. Abajo, las habitaciones quedan con losa a 3,40 (el placard y la baulera entran). A verificar con un ingeniero: que los muros viejos carguen un piso más (o un entrepiso liviano de acero). El tanque queda donde está, a la altura de la ducha de arriba: bomba presurizadora. Escalera: 20 escalones de 18 cm, huellas de 26 cm, tramos de 90 cm.",
       "excluye": [
         "terraza-caracol",
         "studio"
       ],
-      "quita": {"ambientes": ["hab1", "hab2", "hab3", "bano", "hall", "techo-living"]},
+      "quita": {"ambientes": ["hab1", "hab2", "hab3", "bano", "hall", "techo-living", "techo"]},
       "ambientes": [
         {"id": "hab1", "nombre": "Habitación 1", "rects": [[0, 0, 4.15, 3.1]], "piso": "atigrado", "techo": "losa"},
         {"id": "hab2", "nombre": "Habitación 2 · escritorio y escalera", "rects": [[0, 3.1, 4.15, 4.45], [3.34, 4.45, 4.15, 6.35]], "piso": "atigrado", "techo": "losa"},
@@ -615,8 +615,9 @@
         {"id": "alto-paso", "nombre": "Paso al baño", "rects": [[2.3, 11.1, 4.15, 13.5]], "piso": "madera", "techo": "tejas", "nivel": 3.6, "techoAlto": 2.5, "techoPendiente": {"hacia": "x+", "caida": 0.6, "de": 0, "a": 4.15}},
         {"id": "alto-bano", "nombre": "Baño (arriba)", "rects": [[0, 11.1, 2.3, 13.5]], "piso": "ceramica", "techo": "tejas", "nivel": 3.6, "techoAlto": 2.5, "techoPendiente": {"hacia": "x+", "caida": 0.6, "de": 0, "a": 4.15}},
         {"id": "terraza-living", "nombre": "Terraza sobre el living", "rects": [[4.15, 4.7, 7.4, 15.5]], "piso": "terraza", "techo": "ninguno", "exterior": true, "nivel": 3.6},
-        {"id": "puente", "nombre": "Puente a la terraza de la cocina", "rects": [[7.4, 4.7, 8.3, 5.6]], "piso": "rejilla", "techo": "ninguno", "exterior": true, "nivel": 3.6},
-        {"id": "terraza", "nombre": "Terraza", "rects": [[7.4, 0, 11.9, 4.7]], "piso": "terraza", "techo": "ninguno", "exterior": true, "nivel": 3.6, "pendiente": {"hacia": "z+", "caida": 0.09}}
+        {"id": "terraza", "nombre": "Terraza", "rects": [[7.4, 0, 11.9, 4.7]], "piso": "terraza", "techo": "ninguno", "exterior": true, "nivel": 3.6, "pendiente": {"hacia": "z+", "caida": 0.09}},
+        {"id": "techo", "nombre": "Techo traslúcido", "rects": [[4.15, 0, 7.4, 3.5], [4.15, 3.5, 6.2, 4.7]], "piso": "calcareo", "techo": "traslucido", "techoPendiente": {"hacia": "x+", "caida": 0.15, "de": 4.15, "a": 7.4}, "techoAlto": 3.6},
+        {"id": "techo-esquina", "nombre": "Techo traslúcido · rincón de losa", "rects": [[6.2, 3.5, 7.4, 4.7]], "piso": "calcareo", "techo": "losa"}
       ],
       "escaleras": [
         {"nombre": "Escalera de concreto", "tramos": [{"de": [3.34, 5.85], "a": [1.0, 5.85], "ancho": 0.9, "desde": 0, "hasta": 1.8, "peldanos": 10}, {"de": [1.0, 4.9], "a": [3.34, 4.9], "ancho": 0.9, "desde": 1.8, "hasta": 3.6, "peldanos": 10, "baranda": "izq"}], "descansos": [{"r": [0.15, 4.45, 1.0, 6.3], "y": 1.8}]}
@@ -632,16 +633,16 @@
         {"de": [0, 13.5], "a": [4.15, 13.5], "tipo": "interior", "base": 3.6, "alto": 2.6, "hastaTecho": true, "aberturas": [{"tipo": "ventana", "en": 2.8, "ancho": 0.8, "antepecho": 1.2, "alto": 0.7}]},
         {"de": [0, 4.45], "a": [3.34, 4.45], "tipo": "baranda", "base": 3.6},
         {"de": [3.34, 5.35], "a": [3.34, 6.35], "tipo": "baranda", "base": 3.6},
-        {"de": [7.4, 5.6], "a": [7.4, 15.5], "tipo": "baranda", "base": 3.6},
-        {"de": [4.15, 4.7], "a": [7.4, 4.7], "tipo": "baranda", "base": 3.6},
-        {"de": [8.3, 4.7], "a": [8.3, 5.6], "tipo": "baranda", "base": 3.6},
-        {"de": [7.4, 5.6], "a": [8.3, 5.6], "tipo": "baranda", "base": 3.6},
+        {"de": [7.4, 5.9], "a": [7.4, 15.5], "tipo": "baranda", "base": 3.6},
+        {"de": [4.15, 4.7], "a": [6.2, 4.7], "tipo": "baranda", "base": 3.6},
         {"de": [7.4, 0], "a": [11.9, 0], "tipo": "medianera", "base": 4.0, "alto": 1.4},
         {"de": [11.9, 0], "a": [11.9, 4.7], "tipo": "medianera", "base": 4.0, "alto": 1.4},
-        {"de": [7.4, 0.15], "a": [7.4, 4.7], "tipo": "baranda", "base": 3.75, "alto": 1.0},
-        {"de": [7.4, 4.7], "a": [11.75, 4.7], "tipo": "baranda", "base": 3.75, "alto": 1.0, "aberturas": [{"tipo": "paso", "en": 0.0, "ancho": 0.9, "nombre": "paso al puente"}]},
-        {"de": [7.4, 0.15], "a": [7.4, 4.7], "tipo": "interior", "base": 3.6, "alto": 0.15},
-        {"de": [7.4, 4.7], "a": [11.75, 4.7], "tipo": "interior", "base": 3.6, "alto": 0.15, "aberturas": [{"tipo": "paso", "en": 0.0, "ancho": 0.9, "nombre": "paso al puente"}]}
+        {"de": [7.4, 0.15], "a": [7.4, 3.5], "tipo": "baranda", "base": 3.75, "alto": 1.0},
+        {"de": [8.6, 4.7], "a": [11.75, 4.7], "tipo": "baranda", "base": 3.75, "alto": 1.0},
+        {"de": [7.4, 0.15], "a": [7.4, 3.5], "tipo": "interior", "base": 3.6, "alto": 0.15},
+        {"de": [8.6, 4.7], "a": [11.75, 4.7], "tipo": "interior", "base": 3.6, "alto": 0.15},
+        {"de": [6.2, 4.7], "a": [7.4, 3.5], "tipo": "baranda", "base": 3.6, "nombre": "baranda en diagonal, sobre el traslúcido"},
+        {"de": [8.6, 4.7], "a": [7.4, 5.9], "tipo": "baranda", "base": 3.6, "nombre": "baranda en diagonal, sobre el patio"}
       ],
       "muebles": [
         {"tipo": "alfombra", "en": [2.1, 1.6], "mira": "z+", "ancho": 2.2},
@@ -668,39 +669,45 @@
       ],
       "desague": {
         "canaletas": [
-          {"de": [7.22, 3.6, 0.2], "a": [7.22, 3.555, 4.6], "ancho": 0.2, "hondo": 0.12, "nombre": "canaleta 20 × 12, chapa de una pieza, cae hacia la salida"},
+          {"de": [7.22, 3.6, 0.2], "a": [7.22, 3.57, 3.4], "ancho": 0.2, "hondo": 0.12, "nombre": "canaleta 20 × 12, chapa de una pieza, cae hacia la salida"},
           {"de": [4.28, 6.08, 0.15], "a": [4.28, 6.02, 13.35], "ancho": 0.18, "hondo": 0.11, "nombre": "canaleta del techo nuevo, cae hacia el sur"}
         ],
         "babetas": [
-          {"de": [7.33, 3.62, 0.2], "a": [7.33, 3.62, 4.7], "alto": 0.13, "nombre": "babeta sobre el cordón (la membrana por debajo)"},
+          {"de": [7.33, 3.62, 0.2], "a": [7.33, 3.62, 3.5], "alto": 0.13, "nombre": "babeta sobre el cordón (la membrana por debajo)"},
           {"de": [4.25, 3.78, 0.0], "a": [4.25, 3.78, 4.7], "alto": 0.15, "nombre": "babeta: el traslúcido contra el muro de la planta alta"}
         ],
         "rejillas": [
-          {"de": [11.62, 3.616, 4.5], "a": [7.55, 3.616, 4.5], "ancho": 0.12, "nombre": "rejilla lineal"},
+          {"de": [11.62, 3.616, 4.5], "a": [8.75, 3.616, 4.5], "ancho": 0.12, "nombre": "rejilla lineal"},
           {"de": [7.25, 3.6, 4.8], "a": [7.25, 3.6, 15.3], "ancho": 0.12, "nombre": "rejilla lineal de la terraza del living"}
         ],
         "embudos": [
-          {"en": [7.6, 3.616, 4.5], "nombre": "embudo Ø 110, salida lateral"},
-          {"en": [7.22, 3.557, 4.6], "nombre": "salida de la canaleta Ø 110"},
+          {"en": [8.8, 3.616, 4.5], "nombre": "embudo Ø 110, fuera del paso de la esquina"},
+          {"en": [7.22, 3.567, 3.4], "nombre": "salida de la canaleta Ø 110"},
           {"en": [7.25, 3.6, 15.3], "nombre": "embudo Ø 110"}
         ],
         "caños": [
-          {"puntos": [[7.6, 3.5, 4.5], [7.64, 3.5, 4.86], [7.64, -0.35, 4.86]], "nombre": "bajada de la terraza · PVC 110"},
-          {"puntos": [[7.22, 3.44, 4.6], [7.5, 3.4, 4.84], [7.5, -0.35, 4.84]], "nombre": "bajada de la canaleta · PVC 110, pasa por la esquina del muro"},
+          {"puntos": [[8.8, 3.5, 4.5], [7.64, 3.45, 4.86], [7.64, -0.35, 4.86]], "nombre": "bajada de la terraza · PVC 110"},
+          {"puntos": [[7.22, 3.45, 3.4], [7.22, 3.4, 4.6], [7.5, 3.4, 4.84], [7.5, -0.35, 4.84]], "nombre": "bajada de la canaleta · PVC 110, pasa por la esquina del muro"},
           {"puntos": [[4.28, 5.95, 13.4], [4.28, 3.5, 13.4], [4.28, 3.5, 15.3], [7.25, 3.5, 15.3]], "nombre": "bajada del techo nuevo, por el contrapiso de la terraza"},
           {"puntos": [[7.25, 3.5, 15.3], [7.55, 3.45, 15.35], [7.55, -0.35, 15.35]], "nombre": "bajada de la terraza del living · PVC 110"}
         ],
         "gargolas": [
           {"en": [11.35, 3.66, 4.775], "dir": [0, 1], "nombre": "desborde de la terraza"},
-          {"en": [7.3, 3.6, 4.6], "dir": [1, 0], "nombre": "rebosadero: si se tapa, desborda hacia la terraza"}
+          {"en": [7.3, 3.6, 3.4], "dir": [1, 0], "nombre": "rebosadero: si se tapa, desborda hacia la terraza"}
         ],
         "recorridos": [
-          {"puntos": [[9.1, 3.7, 1.0], [9.1, 3.62, 4.5], [7.6, 3.62, 4.5], [7.6, 3.5, 4.5], [7.64, 3.5, 4.86], [7.64, -0.35, 4.86], [8.0, -0.4, 5.3]]},
-          {"puntos": [[5.9, 3.75, 2.5], [7.22, 3.59, 2.5], [7.22, 3.56, 4.6], [7.22, 3.44, 4.6], [7.5, 3.4, 4.84], [7.5, -0.35, 4.84], [8.0, -0.4, 5.3]]},
+          {"puntos": [[9.1, 3.7, 1.0], [9.1, 3.62, 4.5], [8.8, 3.62, 4.5], [8.8, 3.5, 4.5], [7.64, 3.45, 4.86], [7.64, -0.35, 4.86], [8.0, -0.4, 5.3]]},
+          {"puntos": [[5.9, 3.75, 2.5], [7.22, 3.59, 2.5], [7.22, 3.57, 3.4], [7.22, 3.45, 3.4], [7.22, 3.4, 4.6], [7.5, 3.4, 4.84], [7.5, -0.35, 4.84], [8.0, -0.4, 5.3]]},
           {"puntos": [[2.0, 6.5, 6.0], [4.28, 6.06, 6.0], [4.28, 6.02, 13.35], [4.28, 3.5, 13.4], [4.28, 3.5, 15.3], [7.25, 3.5, 15.3], [7.55, 3.45, 15.35], [7.55, -0.35, 15.35], [9.65, -0.4, 14.58]]},
           {"puntos": [[5.8, 3.65, 10.0], [7.25, 3.6, 10.0], [7.25, 3.6, 15.3], [7.55, 3.45, 15.35], [7.55, -0.35, 15.35], [9.65, -0.4, 14.58]]}
         ]
-      }
+      },
+      "placas": [
+        {"nombre": "Esquina entre las terrazas", "puntos": [[7.4, 3.5], [8.6, 4.7], [7.4, 5.9], [6.2, 4.7]], "nivel": 3.6, "piso": "terraza"}
+      ],
+      "cajas": [
+        {"de": [8.05, 0.2, 5.0], "a": [8.15, 3.4, 5.1], "nombre": "columna de acero bajo la esquina"}
+      ]
     }
   ]
 }

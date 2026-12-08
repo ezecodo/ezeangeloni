@@ -47,8 +47,10 @@ export type Caracol = { centro: [number, number]; radio: number; base?: number; 
 // sube de `desde` a `hasta` en `peldanos` contrahuellas por su eje (de → a, alineado con x o z), con su ancho; los
 // descansos son placas a su altura; `baranda` el lado abierto del tramo (izq/der mirando hacia arriba)
 export type Tramo = { de: [number, number]; a: [number, number]; ancho: number; desde: number; hasta: number; peldanos: number; baranda?: 'izq' | 'der' };
+// una placa de forma libre (un polígono en planta) a una altura, que se camina: el chaflán entre las dos terrazas
+export type Placa = { nombre: string; puntos: [number, number][]; nivel: number; piso: string; grosor?: number };
 export type Escalera = { nombre?: string; tramos: Tramo[]; descansos?: { r: Rect; y: number }[] };
-export type Propuesta = { id: string; nombre: string; nota?: string; ambientes?: Ambiente[]; muros?: Muro[]; caracoles?: Caracol[]; escaleras?: Escalera[]; excluye?: string[]; desague?: Desague; cajas?: { de: P3; a: P3; nombre?: string }[]; muebles?: Mueble[]; sanitarios?: Sanitario[]; canteros?: Cantero[]; quita?: { ambientes?: string[]; muros?: [[number, number], [number, number]][] }; requiere?: string[] };
+export type Propuesta = { id: string; nombre: string; nota?: string; ambientes?: Ambiente[]; muros?: Muro[]; caracoles?: Caracol[]; escaleras?: Escalera[]; excluye?: string[]; placas?: Placa[]; desague?: Desague; cajas?: { de: P3; a: P3; nombre?: string }[]; muebles?: Mueble[]; sanitarios?: Sanitario[]; canteros?: Cantero[]; quita?: { ambientes?: string[]; muros?: [[number, number], [number, number]][] }; requiere?: string[] };
 // canteros: de ladrillo, separados `separa` de la pared del lado `contra` (la tierra mojada no toca la medianera); banco: un
 // tramo [de, a] a lo largo, con tapa de madera en vez de tierra; cables: hasta qué altura sobre el piso suben los cables de
 // acero de las trepadoras en esa pared; plantas: cada una en su punto (x, z)
@@ -96,6 +98,14 @@ const m2 = (v: number) => v.toFixed(1).replace('.', ',');
 // ---------- texturas del suelo, pintadas en canvas (cada una representa `lado` metros) ----------
 type Tex = { tex: THREE.CanvasTexture; lado: number };
 let enMaqueta = false; // la maqueta del universo: las texturas que se calculan píxel a píxel, a menos resolución (se ven chicas)
+function dentro(pol: [number, number][], x: number, z: number) { // punto en polígono (par-impar)
+  let d = false;
+  for (let i = 0, j = pol.length - 1; i < pol.length; j = i++) {
+    const [xi, zi] = pol[i], [xj, zj] = pol[j];
+    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) d = !d;
+  }
+  return d;
+}
 function lienzo(n = 512) { const c = document.createElement('canvas'); c.width = c.height = n; return [c, c.getContext('2d')!] as const; }
 function rnd(seed: number) { return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646; }
 function textura(c: HTMLCanvasElement, lado: number): Tex {
@@ -326,6 +336,7 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
   let gotas: { malla: THREE.InstancedMesh; puntos: THREE.Vector3[]; tiempos: number[]; total: number }[] = [];
   let choques: { r: Rect; y0: number; y1: number }[] = [];
   let ambientes: Ambiente[] = [], caracoles: Caracol[] = [], descansos: { r: Rect; y: number }[] = [];
+  let placas: Placa[] = [];
   let escaleras: Escalera[] = [], pisadas: { r: Rect; y: number; nombre: string }[] = []; // pisadas: huellas y descansos de las escaleras rectas, donde se camina
   let propuesta: Propuesta | null = null, elegidas: string[] = [];
 
@@ -338,6 +349,7 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
     ambientes = [...plano.ambientes.filter(a => !q?.ambientes?.includes(a.id)), ...(propuesta?.ambientes ?? [])];
     caracoles = propuesta?.caracoles ?? [];
     escaleras = propuesta?.escaleras ?? [];
+    placas = propuesta?.placas ?? [];
     const muros = [...plano.muros.filter(m => !q?.muros?.some(([d, a]) => (mismo(m.de, d) && mismo(m.a, a)) || (mismo(m.de, a) && mismo(m.a, d)))), ...(propuesta?.muros ?? [])];
 
     // suelos
@@ -455,6 +467,13 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
       const choca = (s0: number, s1: number, y0: number, y1: number) => { // su huella en planta, con su altura
         if (s1 - s0 < 1e-3) return;
         const g = Math.max(t, .08) / 2, nx = -uz * g, nz = ux * g;
+        if (Math.abs(ux) > 1e-3 && Math.abs(uz) > 1e-3) { // en diagonal: tramitos de 10 cm (un solo rectángulo taparía todo el paso)
+          for (let s = s0; s < s1 - 1e-6; s += .1) {
+            const e = Math.min(s1, s + .1), px = [mu.de[0] + ux * s, mu.de[0] + ux * e], pz = [mu.de[1] + uz * s, mu.de[1] + uz * e];
+            choques.push({ r: [Math.min(...px) - g, Math.min(...pz) - g, Math.max(...px) + g, Math.max(...pz) + g], y0: base + y0, y1: base + y1 });
+          }
+          return;
+        }
         const ax = [mu.de[0] + ux * s0, mu.de[0] + ux * s1], az = [mu.de[1] + uz * s0, mu.de[1] + uz * s1];
         const xs = [ax[0] + nx, ax[0] - nx, ax[1] + nx, ax[1] - nx], zs = [az[0] + nz, az[0] - nz, az[1] + nz, az[1] - nz];
         choques.push({ r: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], y0: base + y0, y1: base + y1 });
@@ -1025,6 +1044,15 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
       }
     }
 
+    for (const pl of placas) { // placas de forma libre: el piso arriba (la textura en coordenadas del mundo) y el canto de la losa
+      const t = texs[pl.piso] ??= (PISOS[pl.piso] ?? PISOS.ceramica)();
+      const forma = new THREE.Shape(pl.puntos.map(([x, z]) => new THREE.Vector2(x, -z)));
+      const tex = t.tex.clone(); tex.needsUpdate = true; tex.repeat.set(1 / t.lado, 1 / t.lado);
+      const piso = new THREE.Mesh(new THREE.ShapeGeometry(forma).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex, roughness: .8 }));
+      piso.position.y = pl.nivel + .002; piso.receiveShadow = true; mundo.add(piso); pisos.push(piso);
+      const e = pl.grosor ?? .2, canto = new THREE.Mesh(new THREE.ExtrudeGeometry(forma, { depth: e, bevelEnabled: false }).rotateX(-Math.PI / 2), losaMat);
+      canto.position.y = pl.nivel - e; canto.castShadow = canto.receiveShadow = true; mundo.add(canto);
+    }
     for (const c of propuesta?.cajas ?? []) { // vigas y piezas de hierro, de esquina a esquina
       const [x0, y0, z0] = c.de, [x1, y1, z1] = c.a;
       const g = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)), hierro);
@@ -1223,6 +1251,7 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
       const ang = Math.atan2(dz, dx) * 180 / Math.PI;
       for (const p of peldanosDe(c)) if (enSector(ang, p.a0, p.a1)) hs.push(p.y);
     }
+    for (const pl of placas) if (dentro(pl.puntos, x, z)) hs.push(pl.nivel);
     for (const p of pisadas) if (x >= p.r[0] && x <= p.r[2] && z >= p.r[1] && z <= p.r[3]) { hs.push(p.y); enEscalera = true; } // sobre la escalera recta no hay suelo abajo
     if (!enEscalera && sueloEn(x, z) === 0) hs.push(0);
     for (const a of ambientes) if (a.nivel && a.piso !== 'hueco' && !(enEscalera && enPlantaBaja(a))) for (const rc of a.rects) if (x >= rc[0] && x <= rc[2] && z >= rc[1] && z <= rc[3]) hs.push(a.nivel + caidaEn(a.pendiente, rc, x, z)); // bajo la caracol no se camina
@@ -1237,6 +1266,8 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
   const lugarEn = (x: number, z: number, y: number): Lugar | null => {
     if (caracoles.some(c => Math.hypot(x - c.centro[0], z - c.centro[1]) <= c.radio) || descansos.some(d => x >= d.r[0] && x <= d.r[2] && z >= d.r[1] && z <= d.r[3]))
       return { id: 'caracol', nombre: 'Escalera caracol' };
+    const pla = placas.find(pl => dentro(pl.puntos, x, z) && Math.abs(pl.nivel - y) < .5);
+    if (pla) return { id: 'placa', nombre: pla.nombre };
     const pi = pisadas.find(p => x >= p.r[0] && x <= p.r[2] && z >= p.r[1] && z <= p.r[3] && Math.abs(p.y - y) < .5);
     if (pi) return { id: 'escalera', nombre: pi.nombre };
     return ambientes.filter(a => Math.abs((a.nivel ?? 0) - y) < 1.2 && a.rects.some(rc => x >= rc[0] && x <= rc[2] && z >= rc[1] && z <= rc[3]))[0] ?? null;
@@ -1482,7 +1513,7 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
           if (q?.ambientes) { m.ambientes = m.ambientes!.filter(a => !q.ambientes!.includes(a.id)); m.quita!.ambientes!.push(...q.ambientes); }
           if (q?.muros) { m.muros = m.muros!.filter(mu => !q.muros!.some(([d, a]) => (mismo(mu.de, d) && mismo(mu.a, a)) || (mismo(mu.de, a) && mismo(mu.a, d)))); m.quita!.muros!.push(...q.muros); }
           for (const a of p.ambientes ?? []) { m.ambientes = m.ambientes!.filter(b => b.id !== a.id); m.ambientes.push(a); }
-          m.muros!.push(...(p.muros ?? [])); m.escaleras!.push(...(p.escaleras ?? []));
+          m.muros!.push(...(p.muros ?? [])); m.escaleras!.push(...(p.escaleras ?? [])); m.placas = [...(m.placas ?? []), ...(p.placas ?? [])];
           for (const c of p.caracoles ?? []) { m.caracoles = m.caracoles!.filter(b => !mismo(b.centro, c.centro)); m.caracoles.push(c); }
           const suyos = (q: Propuesta): string[] => [...(q.ambientes ?? []).map(a => a.id), ...(q.requiere ?? []).flatMap(r => { const o = todas.find(x => x.id === r); return o ? suyos(o) : []; })];
           const pisos = suyos(p);

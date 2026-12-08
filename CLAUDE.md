@@ -1083,12 +1083,17 @@ plan the refurbishment. Red in his sketch = doors, green = windows / glazed open
   losa are all at 3.6): an open estar over bedrooms 1 and 2 with high windows over the translucent roof (NNE, sun), a
   bedroom over bedroom 3, a bathroom stacked on the one below through a small paso, a new tile roof falling towards
   the translucent with the medianeras raised 1.55; from the upper bedroom a door to a terrace on the living's losa, and
-  a grating bridge in the patio corner to the kitchen terrace (copied from `terraza-caracol` without the caracol). It
+  the kitchen terrace (copied from `terraza-caracol` without the caracol) joined at the corner by a chamfer (Eze: the
+  two terraces met point to point through a narrow grating bridge, "feo y peligroso"): a diamond `placa` 1.2 out from
+  the corner each way (a 1.7 m wide diagonal passage), diagonal railings on both sides, half over the translucent
+  roof's corner (that 1.2 × 1.2 becomes losa, `techo-esquina`, so the translucent's gutter ends at z 3.4) and half over
+  the patio on a steel column; the kitchen terrace's grate and outlet moved to x 8.8, out of the way. It
   `excluye` the caracol and the studio (`excluye` in a proposal: turning it on turns those off, and the other way;
   `choca` in casa.astro). Engine: `escaleras` (`Escalera`/`Tramo`: straight flights along x or z, each one extruded
   piece with the stepped profile and a smooth sloped soffit, landings, a handrail on the open side; walkable through
   `pisadas`, no ground under them) and `piso: 'hueco'` (an upper floor over a stairwell: drawn and walked as nothing,
-  but it carries the roof). The structure (old walls carrying a floor) is flagged for an engineer in its note.
+  but it carries the roof), `placas` (free polygons you walk on, drawn with the floor's texture over a slab edge) and
+  diagonal walls/railings (their collision is cut in 10 cm pieces). The structure (old walls carrying a floor) is flagged for an engineer in its note.
 - **In the galaxy** (Eze, 2026-12-08: fly, find the house, go in to walk it): `CASA` in `index.astro`, a world of its
   own kind among the planets (Eze's galaxy only, placed by `placeWorlds` further from the plates since it's big, its
   card unseen and kept for hover and clicks). Its model is `maquetaCasa()` from `casa.ts` (the same engine with
