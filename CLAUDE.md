@@ -1046,6 +1046,23 @@ plan the refurbishment. Red in his sketch = doors, green = windows / glazed open
   floor a step up or down, not a terrace: `sueloEn` replaces the 0 ground there, a riser is drawn round its edge, walls
   reach 30 cm under the floor (the outside ground plane sits at −0.3), bocas sit on their floor, and a caracol has
   `base` (where it starts: 0.2 here). Under the stair that floor isn't walkable (only its steps).
+- **Orientation** (OpenStreetMap, confirmed by Eze 2026-12-07: from the street, the pasillo is on the right, so the
+  plan isn't mirrored): San Luis runs 32°/212°, the house is on its west side; +z (towards the street) is 122° (ESE),
+  +x is 32° (NNE). So the living's wall with the ventanales (x 7.4) faces NNE, the sunny side, and the right medianera
+  (x 11.9) faces SSW: no direct sun in winter, and at noon its shadow covers the whole patio in winter (~5.1 m), ~2.2 m
+  at the equinoxes, ~0.75 m in summer. That medianera is 3.5 m over the patio (Eze), so 3.7 in the plan from z 4.7 to
+  15.5 (the rest keeps the default H + .6).
+- **Canteros in the patio** (variant `patio-canteros`, Eze, 2026-12-07): `canteros` in a proposal (`Cantero`: `r`,
+  `alto`, `contra` (the wall behind) and `separa` (5 cm: wet soil never touches the medianera), `banco` (a stretch along
+  it with teak slats instead of soil, closed by two brick partitions), `cables` (stainless cables in a 50 cm grid on
+  that wall up to that height), `plantas` (`Planta`: hortensia, helecho, clivia, jazmin, limonero, romero, lavanda, each
+  at its point, kept off the wall by `lim`)). Brick walls with a terracotta cap, soil 7 cm below the rim, collision.
+  Plants are made of leaves, flower balls and stems as instances of three geometries (one InstancedMesh each, colour
+  per instance, ~9300 instances, 3 draw calls), seeded by position so they don't change between builds. The shade
+  cantero runs along the medianera (0.50 × 8.65, 45 high) with 2 m of bench facing the ventanales, hortensias,
+  ferns, clivias and four star jasmines climbing the cables to 2.8 m; the sun cantero (1 × 1.65) at the far end by
+  the living's wall holds a lemon tree, rosemary and lavender. Both drain to the big grate (`desague`). Plants and
+  sizes are a first proposal, to choose with Eze.
 - Dev only: `window.__casa` (`ponerEn(x, z, y, yaw)`, `paso(dx, dz)`, `mirar`, `yo()`) to test the climb.
 - Next (to decide with Eze): real measurements, more proposals, furniture, the real sun for the house's orientation,
   the neighbours as volumes (to see where someone could climb).

@@ -116,7 +116,9 @@
   "muros": [
     {"de": [0, 0], "a": [11.9, 0], "tipo": "medianera", "alto": 5.4},
     {"de": [0, 0], "a": [0, 15.5], "tipo": "medianera", "alto": 5.4},
-    {"de": [11.9, 0], "a": [11.9, 23.7], "tipo": "medianera"},
+    {"de": [11.9, 0], "a": [11.9, 4.7], "tipo": "medianera"},
+    {"de": [11.9, 4.7], "a": [11.9, 15.5], "tipo": "medianera", "alto": 3.7},
+    {"de": [11.9, 15.5], "a": [11.9, 23.7], "tipo": "medianera"},
     {"de": [0, 15.5], "a": [10.3, 15.5], "tipo": "medianera", "alto": 5.4},
     {"de": [10.3, 15.5], "a": [10.3, 22.7], "tipo": "medianera"},
     {"de": [10.3, 23.7], "a": [11.9, 23.7], "tipo": "medianera"},
@@ -536,6 +538,51 @@
         {"tipo": "inodoro", "en": [5.85, 15.35], "mira": "z-"},
         {"tipo": "lavabo", "en": [7.25, 14.6], "mira": "x-", "ancho": 0.6}
       ]
+    },
+    {
+      "id": "patio-canteros",
+      "nombre": "Canteros en el patio",
+      "nota": "Orientación (OpenStreetMap, San Luis 2959, confirmada por Eze: el pasillo queda a la derecha mirando la puerta desde la calle): la calle está al este-sudeste, el muro del living con los ventanales mira al norte-noreste (el lado de sol) y la medianera derecha (3,5 m sobre el patio) mira al sur-sudoeste: en invierno no le da el sol y a mediodía su sombra cubre el patio entero (~5,1 m); en los equinoccios ~2,2 m; en verano ~0,75 m. Por eso dos canteros. Contra la medianera, un cantero corrido de sombra: ladrillo común, 50 cm de fondo, 45 de alto, separado 5 cm de la pared (la tierra mojada no toca la medianera ni pasa humedad al vecino), impermeabilizado por dentro, con grava abajo y su drenaje al caño de la rejilla grande; en el medio, 2 m de banco de madera frente a los ventanales; hortensias, helechos y clivias, y jazmín estrella (perenne, florece en diciembre) subiendo por cables de acero inoxidable en cuadrícula de 50 cm hasta 2,8 m, que no mojan ni dañan la pared. Del lado del living, al fondo, donde más sol da: un cantero de 1 × 1,65 con un limonero, romero y lavanda, también separado de la pared. Plantas y medidas a elegir con Eze.",
+      "canteros": [
+        {
+          "nombre": "cantero de sombra · 0,50 × 8,65",
+          "r": [11.2, 4.85, 11.7, 13.5], "alto": 0.45, "contra": "x+", "separa": 0.05,
+          "banco": [8.2, 10.2], "cables": 2.8,
+          "plantas": [
+            {"tipo": "hortensia", "en": [11.45, 5.25]},
+            {"tipo": "jazmin", "en": [11.62, 5.7]},
+            {"tipo": "helecho", "en": [11.45, 6.05]},
+            {"tipo": "hortensia", "en": [11.45, 6.85]},
+            {"tipo": "clivia", "en": [11.45, 7.55]},
+            {"tipo": "jazmin", "en": [11.62, 7.85]},
+            {"tipo": "helecho", "en": [11.45, 7.95]},
+            {"tipo": "jazmin", "en": [11.62, 10.5]},
+            {"tipo": "helecho", "en": [11.45, 10.5]},
+            {"tipo": "clivia", "en": [11.45, 10.95]},
+            {"tipo": "hortensia", "en": [11.45, 11.6]},
+            {"tipo": "helecho", "en": [11.45, 12.35]},
+            {"tipo": "jazmin", "en": [11.62, 12.75]},
+            {"tipo": "hortensia", "en": [11.45, 13.05]}
+          ]
+        },
+        {
+          "nombre": "cantero de sol · limonero",
+          "r": [7.53, 11.85, 8.53, 13.5], "alto": 0.45, "contra": "x-", "separa": 0.05,
+          "plantas": [
+            {"tipo": "limonero", "en": [8.03, 12.65]},
+            {"tipo": "romero", "en": [7.78, 13.22]},
+            {"tipo": "lavanda", "en": [8.28, 13.22]},
+            {"tipo": "lavanda", "en": [7.78, 12.08]},
+            {"tipo": "romero", "en": [8.28, 12.08]}
+          ]
+        }
+      ],
+      "desague": {
+        "recorridos": [
+          {"nombre": "drenaje del cantero de sombra", "puntos": [[11.45, 0.25, 13.35], [11.45, -0.3, 13.35], [9.65, -0.5, 14.58]]},
+          {"nombre": "drenaje del cantero de sol", "puntos": [[8.03, 0.25, 13.35], [8.03, -0.3, 13.35], [9.65, -0.5, 14.58]]}
+        ]
+      }
     }
   ]
 }

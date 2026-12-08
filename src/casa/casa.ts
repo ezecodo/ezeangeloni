@@ -42,7 +42,12 @@ export type Desague = {
 export type Caracol = { centro: [number, number]; radio: number; base?: number; alto: number; // base: el piso donde arranca (si no es 0); alto: el de llegada
   peldanos: number; paso: number; llegada: number; descanso?: Rect | Rect[] }; // descanso: una chapa, o varias (p. ej. una frente a una puerta)
 // Una propuesta de reforma: lo que agrega al plano tal como está
-export type Propuesta = { id: string; nombre: string; nota?: string; ambientes?: Ambiente[]; muros?: Muro[]; caracoles?: Caracol[]; desague?: Desague; cajas?: { de: P3; a: P3; nombre?: string }[]; muebles?: Mueble[]; sanitarios?: Sanitario[]; quita?: { ambientes?: string[]; muros?: [[number, number], [number, number]][] }; requiere?: string[] };
+export type Propuesta = { id: string; nombre: string; nota?: string; ambientes?: Ambiente[]; muros?: Muro[]; caracoles?: Caracol[]; desague?: Desague; cajas?: { de: P3; a: P3; nombre?: string }[]; muebles?: Mueble[]; sanitarios?: Sanitario[]; canteros?: Cantero[]; quita?: { ambientes?: string[]; muros?: [[number, number], [number, number]][] }; requiere?: string[] };
+// canteros: de ladrillo, separados `separa` de la pared del lado `contra` (la tierra mojada no toca la medianera); banco: un
+// tramo [de, a] a lo largo, con tapa de madera en vez de tierra; cables: hasta qué altura sobre el piso suben los cables de
+// acero de las trepadoras en esa pared; plantas: cada una en su punto (x, z)
+export type Planta = { tipo: 'hortensia' | 'helecho' | 'clivia' | 'jazmin' | 'limonero' | 'romero' | 'lavanda'; en: [number, number]; alto?: number };
+export type Cantero = { r: Rect; alto: number; nombre?: string; contra?: 'x+' | 'x-' | 'z+' | 'z-'; separa?: number; banco?: [number, number]; cables?: number; plantas?: Planta[] };
 // requiere: otras propuestas que ésta necesita (el studio, la terraza con su caracol); se combinan en el orden del plano
 // quita: lo que la variante saca de la casa como está (ambientes por id, muros por sus dos puntas); lo que reemplaza va en sus propios ambientes y muros
 // muebles: en el piso que haya en (x, z) (una terraza también); mira: hacia dónde da su frente (el fondo contra la pared, si tiene)
@@ -801,6 +806,124 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
         mundo.add(g); g.updateMatrixWorld();
         if (choca) { const b = new THREE.Box3().setFromObject(g); choques.push({ r: [b.min.x, b.min.z, b.max.x, b.max.z], y0: y0, y1: y0 + 1.2 }); }
       }
+
+      { // canteros (Eze, 2026-12-07): ladrillo común con tapa, separados de la pared, su tierra, un tramo de banco de madera,
+        // los cables de acero de las trepadoras y las plantas, hechas de hojas, flores y tallos instanciados (3 llamadas de dibujo)
+        const tierra = M('#3b2a1e', 1), tapa = M('#a4553a', .85);
+        const HOJA = new THREE.SphereGeometry(1, 7, 4), BOLA = new THREE.IcosahedronGeometry(1, 1), PALO = new THREE.CylinderGeometry(1, 1, 1, 6);
+        const insts = new Map<THREE.BufferGeometry, { ms: THREE.Matrix4[]; cs: THREE.Color[] }>();
+        const Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(), ARR = new THREE.Vector3(0, 1, 0);
+        const pon = (geo: THREE.BufferGeometry, color: string, q: THREE.Quaternion, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
+          let h = insts.get(geo); if (!h) insts.set(geo, h = { ms: [], cs: [] });
+          h.ms.push(new THREE.Matrix4().compose(V.set(x, y, z), q, S.set(sx, sy, sz))); h.cs.push(new THREE.Color(color));
+        };
+        const eul = (rx: number, ry: number, rz = 0) => Q.setFromEuler(E.set(rx, ry, rz, 'YXZ'));
+        const rama = (color: string, a: THREE.Vector3, b: THREE.Vector3, r: number) => {
+          const d = b.clone().sub(a), L = d.length(); if (L < 1e-4) return;
+          pon(PALO, color, Q.setFromUnitVectors(ARR, d.divideScalar(L)), (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, r, L, r);
+        };
+        const P = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+        const elige = <T,>(r: () => number, xs: T[]) => xs[Math.floor(r() * xs.length) % xs.length];
+        for (const ca of propuesta?.canteros ?? []) {
+          const [x0, z0, x1, z1] = ca.r, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, y0 = pisoMueble(cx, cz), h = ca.alto, e = .12, tc = .05;
+          const largoZ = z1 - z0 >= x1 - x0, sep = ca.separa ?? .05, contra = ca.contra;
+          const B = (w: number, hh: number, d: number, x: number, y: number, z: number, mat: THREE.Material) => {
+            const o = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; mundo.add(o); return o; };
+          for (const [w, d, x, z] of [[x1 - x0, e, cx, z0 + e / 2], [x1 - x0, e, cx, z1 - e / 2], [e, z1 - z0 - 2 * e, x0 + e / 2, cz], [e, z1 - z0 - 2 * e, x1 - e / 2, cz]]) {
+            B(w, h - tc, d, x, y0 + (h - tc) / 2, z, brick(Math.max(w, d), h - tc));
+            B(w + .03, tc, d + .03, x, y0 + h - tc / 2, z, tapa);                                         // la tapa, un poco volada
+          }
+          // a lo largo (s) y a lo ancho (t), por dentro
+          const [s0, s1] = largoZ ? [z0 + e, z1 - e] : [x0 + e, x1 - e], [t0, t1] = largoZ ? [x0 + e, x1 - e] : [z0 + e, z1 - e];
+          const caja = (a: number, b: number, tA: number, tB: number, y: number, hh: number, mat: THREE.Material) =>
+            largoZ ? B(tB - tA, hh, b - a, (tA + tB) / 2, y, (a + b) / 2, mat) : B(b - a, hh, tB - tA, (a + b) / 2, y, (tA + tB) / 2, mat);
+          const tramos = ca.banco ? [[s0, ca.banco[0] - e / 2], [ca.banco[1] + e / 2, s1]] : [[s0, s1]];
+          for (const [a, b] of tramos) if (b - a > .01) caja(a, b, t0, t1, y0 + h - .1, .06, tierra);       // la tierra, 7 cm bajo el borde
+          if (ca.banco) { // el banco: dos tabiques que lo cierran y listones de teca a lo largo, volados hacia el patio
+            const [a, b] = ca.banco, [T0, T1] = largoZ ? [x0, x1] : [z0, z1], n = 5, ancho = (T1 - T0 + .04) / n;
+            for (const s of [a, b]) caja(s - e / 2, s + e / 2, t0, t1, y0 + (h - tc) / 2, h - tc, brick(t1 - t0, h - tc));
+            for (let k = 0; k < n; k++) { const tA = T0 - .02 + k * ancho + .006; caja(a - .05, b + .05, tA, tA + ancho - .012, y0 + h + .0175, .035, teca); }
+          }
+          choques.push({ r: [x0, z0, x1, z1], y0, y1: y0 + 1 });
+          rotulo(ca.nombre, new THREE.Vector3(cx, y0 + h + .4, cz));
+          // la pared de atrás: dónde está su cara, y que ninguna planta la atraviese
+          const cara = contra === 'x+' ? x1 + sep : contra === 'x-' ? x0 - sep : contra === 'z+' ? z1 + sep : contra === 'z-' ? z0 - sep : 0;
+          const haciaPatio = contra?.[1] === '+' ? -1 : 1, enX = contra?.[0] === 'x';
+          const lim = (x: number, z: number): [number, number] => {
+            if (contra === 'x+') x = Math.min(x, cara - .03); else if (contra === 'x-') x = Math.max(x, cara + .03);
+            else if (contra === 'z+') z = Math.min(z, cara - .03); else if (contra === 'z-') z = Math.max(z, cara + .03);
+            return [x, z]; };
+          const enLim = (x: number, y: number, z: number) => { const [a, b] = lim(x, z); return P(a, y, b); };
+          if (ca.cables && contra) { // cables de acero inoxidable en cuadrícula de 50 cm, a 2 cm de la pared
+            const fc = cara + haciaPatio * .02, [L0, L1] = enX ? [z0, z1] : [x0, x1], ya = y0 + h + .1, yt = y0 + ca.cables, gris = '#cfd4d8';
+            const en = (s: number, y: number) => enX ? P(fc, y, s) : P(s, y, fc);
+            for (let s = L0 + .1; s <= L1 - .1 + 1e-6; s += .5) rama(gris, en(s, ya), en(s, yt), .0035);
+            for (let y = ya + .2; y <= yt + 1e-6; y += .5) rama(gris, en(L0 + .1, y), en(L1 - .1, y), .0035);
+          }
+          const yb = y0 + h - .07; // la superficie de la tierra
+          for (const pl of ca.plantas ?? []) {
+            const [px, pz] = pl.en, r = rnd(Math.round(px * 1000) * 31 + Math.round(pz * 1000) + 7);
+            const hoja = (color: string, bx: number, by: number, bz: number, az: number, caida: number, largo: number, ancho: number) => {
+              const dx = Math.sin(az) * Math.cos(caida), dy = -Math.sin(caida), dz = Math.cos(az) * Math.cos(caida);
+              const [hx, hz] = lim(bx + dx * largo / 2, bz + dz * largo / 2);
+              pon(HOJA, color, eul(caida, az), hx, by + dy * largo / 2, hz, ancho / 2, .006, largo / 2);
+              return [bx + dx * largo, by + dy * largo, bz + dz * largo] as const;
+            };
+            const bola = (color: string, x: number, y: number, z: number, rx: number, ry = rx, rz = rx) => { const [qx, qz] = lim(x, z); pon(BOLA, color, eul(0, r() * 6.3), qx, y, qz, rx, ry, rz); };
+            if (pl.tipo === 'hortensia') { // un arbusto redondo, hojas grandes y cabezas de flores azules y lilas (las de Mar del Plata, en suelo ácido)
+              const R = .42, alto = pl.alto ?? .8;
+              for (let i = 0; i < 150; i++) { const az = r() * 6.283, d = R * (.15 + .85 * Math.sqrt(r())), y = yb + .05 + (alto - .15) * (1 - (d / R) ** 2 * .8) * (.35 + .65 * r());
+                hoja(elige(r, ['#2f5a2a', '#3b6b30', '#2a4f24', '#44733a']), px + Math.sin(az) * d * .75, y, pz + Math.cos(az) * d * .75, az, -.3 + r() * .8, .16 + r() * .07, .1 + r() * .04); }
+              const tonos = elige(r, [['#8ea3e3', '#aabaf0', '#7d93da'], ['#a99ee2', '#c1b6ee', '#968ad6'], ['#97b2ea', '#b9cdf4', '#87a2e0']]);
+              for (let i = 0; i < 10; i++) { const az = r() * 6.283, d = R * (.2 + .7 * r()), hx = px + Math.sin(az) * d, hz = pz + Math.cos(az) * d, hy = yb + alto - .26 + .14 * (1 - (d / R) ** 2) + r() * .05, rr = .085 + r() * .04;
+                bola(tonos[0], hx, hy, hz, rr, rr * .85, rr);
+                for (let k = 0; k < 12; k++) { const u = r() * 6.283, w = Math.acos(r() * 1.6 - .6); bola(elige(r, tonos), hx + Math.sin(w) * Math.cos(u) * rr, hy + Math.cos(w) * rr * .85, hz + Math.sin(w) * Math.sin(u) * rr, .028); } }
+            } else if (pl.tipo === 'helecho') { // frondas que suben y se arquean hacia afuera
+              for (let i = 0; i < 18; i++) { const az = i / 18 * 6.283 + r() * .3, c = elige(r, ['#4e7d2f', '#5d8c37', '#456f29']), L = .22 + r() * .12;
+                const p1 = hoja(c, px, yb + .02, pz, az, -.75 - r() * .3, L, .09), p2 = hoja(c, p1[0], p1[1], p1[2], az, .15 + r() * .3, L, .085);
+                hoja(c, p2[0], p2[1], p2[2], az, .7 + r() * .3, L * .7, .06); }
+            } else if (pl.tipo === 'clivia') { // hojas en cinta, en abanico de dos lados, y una vara con su umbela naranja
+              const a0 = r() * 3.14;
+              for (let i = 0; i < 14; i++) { const az = a0 + (i % 2) * Math.PI + (r() - .5) * .9, c = elige(r, ['#24461f', '#2c5226']);
+                const p1 = hoja(c, px, yb + .02, pz, az, -1.15 - r() * .2, .26, .05); hoja(c, p1[0], p1[1], p1[2], az, -.35 + r() * .5, .24, .048); }
+              const top = yb + .5 + r() * .08; rama('#3f6b2a', P(px, yb, pz), P(px, top, pz), .009);
+              for (let k = 0; k < 15; k++) { const u = r() * 6.283, d = .03 + r() * .06; bola(elige(r, ['#ff7b24', '#ff9a3c', '#f5651a']), px + Math.cos(u) * d, top + .02 + r() * .05, pz + Math.sin(u) * d, .028, .045, .028); }
+            } else if (pl.tipo === 'jazmin' && contra) { // jazmín estrella: tallos que trepan por los cables, un abanico de hojas chicas y flores blancas sobre la pared
+              const top = y0 + (ca.cables ?? 2.6), s = enX ? pz : px;
+              const a = (pos: number, y: number, off: number) => { const f = cara + haciaPatio * (.025 + off); return enX ? P(f, y, pos) : P(pos, y, f); };
+              for (let k = 0; k < 5; k++) { let prev = P(px, yb, pz);
+                for (let j = 1; j <= 6; j++) { const t = j / 6, nx = a(s + (k - 2) * .14 * t + (r() - .5) * .1, yb + (top - yb) * t * (.75 + .25 * r()), .005); rama('#5a4330', prev, nx, .008 * (1.2 - t * .6)); prev = nx; } }
+              for (let i = 0; i < 1300; i++) { const t = r() ** .7, y = yb + .05 + t * (top - yb), w = .3 + .75 * Math.sqrt(t), q = a(s + (r() * 2 - 1) * w, y, r() * .07), giro = r() * 6.283, L = .065 + r() * .025;
+                pon(HOJA, elige(r, ['#23401f', '#2c4d25', '#1d3819']), enX ? eul(giro, 0) : eul(0, 0, giro), q.x, q.y, q.z, enX ? .006 : L / 4, L / 2, enX ? L / 4 : .006); }
+              for (let i = 0; i < 260; i++) { const t = r() ** .7, y = yb + .3 + t * (top - yb - .2), w = .25 + .7 * Math.sqrt(t), q = a(s + (r() * 2 - 1) * w, y, .06 + r() * .04); pon(BOLA, '#fbfaf2', eul(0, 0), q.x, q.y, q.z, .014, .014, .014); }
+            } else if (pl.tipo === 'limonero') { // tronco, cuatro ramas, una copa de hojas oscuras y limones (la copa se poda del lado de la pared)
+              const alto = pl.alto ?? 2.1, cy = yb + alto - .6;
+              rama('#6b5a48', P(px, yb, pz), P(px, yb + .9, pz), .045);
+              for (let k = 0; k < 4; k++) { const u = k * 1.57 + r() * .4; rama('#6b5a48', P(px, yb + .8, pz), enLim(px + Math.cos(u) * .3, cy - .1, pz + Math.sin(u) * .3), .025); }
+              for (let i = 0; i < 420; i++) { const u = r() * 6.283, w = Math.acos(r() * 2 - 1), d = Math.cbrt(r());
+                hoja(elige(r, ['#1f3d1a', '#2a4d22', '#335a28']), px + Math.sin(w) * Math.cos(u) * .62 * d, cy + Math.cos(w) * .5 * d, pz + Math.sin(w) * Math.sin(u) * .62 * d, r() * 6.283, (r() - .5) * 1.6, .1 + r() * .03, .05); }
+              for (let k = 0; k < 24; k++) { const u = r() * 6.283, w = Math.acos(r() * 1.5 - .7);
+                bola(elige(r, ['#f2d22e', '#ead03a', '#f5dc4a']), px + Math.sin(w) * Math.cos(u) * .58, cy + Math.cos(w) * .46, pz + Math.sin(w) * Math.sin(u) * .58, .038, .048, .038); }
+            } else if (pl.tipo === 'romero') { // varas leñosas con hojitas finas gris verdosas
+              for (let i = 0; i < 40; i++) { const u = r() * 6.283, d = r() * .12, L = .32 + r() * .22, inc = r() * .35;
+                const a = P(px + Math.cos(u) * d * .5, yb, pz + Math.sin(u) * d * .5), b = enLim(px + Math.cos(u) * (d + Math.sin(inc) * L), yb + Math.cos(inc) * L, pz + Math.sin(u) * (d + Math.sin(inc) * L));
+                rama('#6d5a45', a, b, .005);
+                for (let k = 1; k <= 6; k++) { const t = k / 7; hoja(elige(r, ['#5f7253', '#6c7f5f', '#536648']), a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, r() * 6.283, -1.1 + r() * .6, .05, .012); } }
+            } else if (pl.tipo === 'lavanda') { // un montículo gris verdoso y espigas violetas
+              for (let i = 0; i < 40; i++) { const az = r() * 6.283; hoja(elige(r, ['#8a9a7c', '#7d8e70']), px + Math.cos(az) * .05, yb + .04, pz + Math.sin(az) * .05, az, -.6 + r() * .5, .14, .02); }
+              for (let i = 0; i < 46; i++) { const u = r() * 6.283, d = .03 + r() * .14, L = .42 + r() * .16, top = enLim(px + Math.cos(u) * d * 1.6, yb + L, pz + Math.sin(u) * d * 1.6);
+                rama('#8a9a7c', P(px + Math.cos(u) * d * .4, yb, pz + Math.sin(u) * d * .4), top, .0035);
+                pon(BOLA, elige(r, ['#8064b5', '#9476c8', '#6f58a6']), eul(0, 0), top.x, top.y + .03, top.z, .014, .045, .014); }
+            }
+          }
+        }
+        const hojasMat = new THREE.MeshStandardMaterial({ roughness: .75, side: THREE.DoubleSide });
+        for (const [geo, { ms, cs }] of insts) {
+          const im = new THREE.InstancedMesh(geo, hojasMat, ms.length);
+          ms.forEach((mm, i) => { im.setMatrixAt(i, mm); im.setColorAt(i, cs[i]); });
+          im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); mundo.add(im);
+        }
+      }
     }
 
     for (const c of propuesta?.cajas ?? []) { // vigas y piezas de hierro, de esquina a esquina
@@ -1224,7 +1347,7 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
       elegidas = todas.filter(p => quiero.has(p.id)).map(p => p.id);
       if (!elegidas.length) propuesta = null;
       else {
-        const m: Propuesta = { id: elegidas.join('+'), nombre: '', ambientes: [], muros: [], caracoles: [], muebles: [], sanitarios: [], cajas: [], desague: {}, quita: { ambientes: [], muros: [] } };
+        const m: Propuesta = { id: elegidas.join('+'), nombre: '', ambientes: [], muros: [], caracoles: [], muebles: [], sanitarios: [], canteros: [], cajas: [], desague: {}, quita: { ambientes: [], muros: [] } };
         const mismo = (a: number[], b: number[]) => Math.abs(a[0] - b[0]) < .01 && Math.abs(a[1] - b[1]) < .01;
         const notas: string[] = [];
         for (const p of todas.filter(p => quiero.has(p.id))) {
@@ -1236,7 +1359,7 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
           for (const c of p.caracoles ?? []) { m.caracoles = m.caracoles!.filter(b => !mismo(b.centro, c.centro)); m.caracoles.push(c); }
           const suyos = (q: Propuesta): string[] => [...(q.ambientes ?? []).map(a => a.id), ...(q.requiere ?? []).flatMap(r => { const o = todas.find(x => x.id === r); return o ? suyos(o) : []; })];
           const pisos = suyos(p);
-          m.muebles!.push(...(p.muebles ?? []).map(x => ({ ...x, pisos }))); m.sanitarios!.push(...(p.sanitarios ?? []).map(x => ({ ...x, pisos }))); m.cajas!.push(...(p.cajas ?? []));
+          m.muebles!.push(...(p.muebles ?? []).map(x => ({ ...x, pisos }))); m.sanitarios!.push(...(p.sanitarios ?? []).map(x => ({ ...x, pisos }))); m.cajas!.push(...(p.cajas ?? [])); m.canteros!.push(...(p.canteros ?? []));
           for (const [k, v] of Object.entries(p.desague ?? {})) ((m.desague as any)[k] ??= []).push(...(v as any[]));
           if (p.nota) notas.push(p.nota);
         }
