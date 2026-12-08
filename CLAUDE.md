@@ -1087,7 +1087,13 @@ plan the refurbishment. Red in his sketch = doors, green = windows / glazed open
   two terraces met point to point through a narrow grating bridge, "feo y peligroso"): a diamond `placa` 1.2 out from
   the corner each way (a 1.7 m wide diagonal passage), diagonal railings on both sides, half over the translucent
   roof's corner (that 1.2 × 1.2 becomes losa, `techo-esquina`, so the translucent's gutter ends at z 3.4) and half over
-  the patio on a steel column; the kitchen terrace's grate and outlet moved to x 8.8, out of the way. It
+  the patio on a steel column; the kitchen terrace's grate and outlet moved to x 8.8, out of the way. At the end of the
+  upper floor, where the water tank is, a closed laundry (Eze, 2026-12-08, closed over semi-closed for Mar del Plata's
+  wind and salt): entered from the bathroom's paso, a door to the living's terrace to hang clothes, a high vent; under
+  the tank only 1.6–1.8 m, so the washing machine and shelves go there (`lavadero-bajo`, you can't walk in: the
+  tank's collision), the laundry sink (`pileta-lavar`, new furniture with `lavarropas`) in the full-height part. Items
+  of the plan as it is (no `pisos`) always stand on the ground floor (`pisoMueble`): the ground shower's glass used to
+  climb to a new floor above it. It
   `excluye` the caracol and the studio (`excluye` in a proposal: turning it on turns those off, and the other way;
   `choca` in casa.astro). Engine: `escaleras` (`Escalera`/`Tramo`: straight flights along x or z, each one extruded
   piece with the stepped profile and a smooth sloped soffit, landings, a handrail on the open side; walkable through

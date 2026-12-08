@@ -59,7 +59,7 @@ export type Cantero = { r: Rect; alto: number; nombre?: string; contra?: 'x+' | 
 // requiere: otras propuestas que ésta necesita (el studio, la terraza con su caracol); se combinan en el orden del plano
 // quita: lo que la variante saca de la casa como está (ambientes por id, muros por sus dos puntas); lo que reemplaza va en sus propios ambientes y muros
 // muebles: en el piso que haya en (x, z) (una terraza también); mira: hacia dónde da su frente (el fondo contra la pared, si tiene)
-export type Mueble = { tipo: 'parrilla' | 'tumbona' | 'mesa-plegable' | 'mesita' | 'maceta' | 'sofa' | 'sofa-l' | 'sillon' | 'mesa-ratona' | 'alfombra' | 'cama' | 'cocineta' | 'mesa'; en: [number, number]; mira: 'x+' | 'x-' | 'z+' | 'z-'; ancho?: number; fondo?: number; largo?: number }; // sofa-l: en = la esquina de afuera (las dos paredes); el tramo largo va hacia +x local (ancho), la vuelta hacia el frente (largo), con el respaldo en x = 0 // cajas: piezas de hierro (vigas)
+export type Mueble = { tipo: 'parrilla' | 'tumbona' | 'mesa-plegable' | 'mesita' | 'maceta' | 'sofa' | 'sofa-l' | 'sillon' | 'mesa-ratona' | 'alfombra' | 'cama' | 'cocineta' | 'mesa' | 'lavarropas' | 'pileta-lavar'; en: [number, number]; mira: 'x+' | 'x-' | 'z+' | 'z-'; ancho?: number; fondo?: number; largo?: number }; // sofa-l: en = la esquina de afuera (las dos paredes); el tramo largo va hacia +x local (ancho), la vuelta hacia el frente (largo), con el respaldo en x = 0 // cajas: piezas de hierro (vigas)
 export type Plano = { nombre: string; nota?: string; alto: number; grosor: { medianera: number; interior: number }; inicio: { x: number; z: number; mira: number }; ambientes: Ambiente[]; muros: Muro[]; desague?: Desague; tanques?: Tanque[]; armarios?: Armario[]; sanitarios?: Sanitario[]; propuestas?: Propuesta[] };
 // en: el punto de la pared donde se apoya (o la esquina de la ducha); mira: hacia dónde da, hacia el cuarto
 export type Sanitario = { tipo: 'inodoro' | 'bide' | 'lavabo' | 'ducha'; en: [number, number]; mira: 'x+' | 'x-' | 'z+' | 'z-'; ancho?: number; fondo?: number };
@@ -732,9 +732,10 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
     }
 
     // el piso donde se apoya un mueble: planta baja, o un piso alto de su propia variante (o de las que requiere), nunca
-    // el de otra que se combine con ella (los muebles del living no suben al studio de arriba)
+    // el de otra que se combine con ella (los muebles del living no suben al studio de arriba); lo de la casa como está,
+    // siempre en planta baja (la ducha del baño no sube al lavadero de arriba)
     const pisoMueble = (x: number, z: number, de?: string[]) => { let h = sueloEn(x, z);
-      for (const a of ambientes) if (a.nivel && !enPlantaBaja(a) && a.piso !== 'ninguno' && a.piso !== 'hueco' && (!de || de.includes(a.id))) for (const rc of a.rects) if (x >= rc[0] && x <= rc[2] && z >= rc[1] && z <= rc[3]) h = Math.max(h, a.nivel + caidaEn(a.pendiente, rc, x, z));
+      for (const a of ambientes) if (a.nivel && !enPlantaBaja(a) && a.piso !== 'ninguno' && a.piso !== 'hueco' && de?.includes(a.id)) for (const rc of a.rects) if (x >= rc[0] && x <= rc[2] && z >= rc[1] && z <= rc[3]) h = Math.max(h, a.nivel + caidaEn(a.pendiente, rc, x, z));
       return h; }; // un techo que sólo se camina (piso «ninguno», la losa del living) no lleva muebles: quedan abajo
     { // sanitarios, a escala real: losa blanca, grifería cromada
       const loza = new THREE.MeshStandardMaterial({ color: '#f4f2ee', roughness: .25 }), cromo = manija;
@@ -873,6 +874,24 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
           B(w + .02, .06, L * .62, 0, .54, .06 + L - L * .31, M('#6f7f8c', .95));                     // el acolchado
           for (const xs of [-1, 1]) B(w / 2 - .1, .12, .38, xs * w / 4, .58, .3, M('#ece6da', .95));  // las almohadas
           for (const xs of [-1, 1]) { B(.42, .45, .38, xs * (w / 2 + .27), .225, .22, pino); C(.08, .1, .3, xs * (w / 2 + .27), .6, .22, M('#d8c7a4', .8), 14); } // mesas de luz y sus lámparas
+        } else if (mb.tipo === 'lavarropas') { // lavarropas de carga frontal, 60 × 60 × 85, y un estante arriba
+          const blanco = M('#eef0f0', .35), gris = M('#9aa1a5', .3, .4);
+          B(.6, .85, .58, 0, .425, .3, blanco);
+          B(.6, .1, .02, 0, .79, .6, M('#d4d8da', .3));                                              // el panel de mandos
+          C(.03, .03, .02, .18, .79, .61, gris, 16); B(.16, .04, .01, -.12, .79, .615, M('#20272b', .2));
+          const aro = new THREE.Mesh(new THREE.TorusGeometry(.2, .03, 10, 28), gris); aro.position.set(0, .42, .6); aro.castShadow = true; g.add(aro); // la puerta
+          C(.18, .18, .01, 0, .42, .6, M('#2e3b44', .1, .2), 28).rotation.x = Math.PI / 2;
+          B(.62, .025, .35, 0, 1.3, .175, madera); B(.62, .025, .35, 0, 1.6, .175, madera);            // estantes (bajo el tanque)
+          B(.24, .2, .18, -.14, 1.41, .15, M('#d97a3a', .6)); B(.14, .24, .1, .14, 1.43, .12, M('#6fa3c7', .5)); // jabón y botellas
+        } else if (mb.tipo === 'pileta-lavar') { // pileta de lavar: mesada con bacha honda de acero, bajo mesada, estante y canilla
+          const w = mb.ancho ?? 1.2, frente = M('#e4ded2', .6), mesada = M('#4a4641', .35), acero = M('#b9bcbf', .3, .7);
+          B(w, .86, .6, 0, .43, .3, frente);
+          for (let x = -w / 2 + .3; x < w / 2; x += .6) B(.005, .7, .005, x, .45, .601, M('#8f877b', .6));
+          B(w + .02, .04, .64, 0, .88, .32, mesada);
+          B(.55, .02, .45, -w / 2 + .38, .9, .3, acero); B(.5, .25, .4, -w / 2 + .38, .77, .3, M('#55595c', .4, .5)); // la bacha honda
+          C(.015, .015, .32, -w / 2 + .38, 1.06, .06, acero, 8); B(.03, .025, .2, -w / 2 + .38, 1.2, .14, acero);
+          B(w, .025, .28, 0, 1.55, .14, madera);                                                       // un estante
+          for (let k = 0; k < 4; k++) B(.09, .12 + (k % 2) * .05, .09, -w / 2 + .2 + k * .2, 1.63 + (k % 2) * .025, .14, M(['#f2efe8', '#7fb0a5', '#e8c36a', '#c9d2d6'][k], .5));
         } else if (mb.tipo === 'cocineta') { // cocina de un frente: bajo mesada con heladera chica, pileta, anafe; alacenas arriba
           const w = mb.ancho ?? 2.4, frente = M('#d9d2c4', .6), mesada = M('#3d3a37', .35), acero = M('#b9bcbf', .3, .7);
           B(w, .86, .6, 0, .43, .3, frente);
