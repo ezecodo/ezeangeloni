@@ -359,7 +359,7 @@
     {
       "id": "living-estar",
       "nombre": "Living con estar y puerta al patio",
-      "nota": "Variante: la puerta al patio pasa al medio, entre los dos ventanales. La galería se cierra con una pared y un tercer ventanal, igual a los otros dos, hacia la franja y el patio, y se suma al living: un rincón de estar al fondo, con un sofá de dos cuerpos contra la medianera, otro bajo el ventanal nuevo que da al patio y un sillón contra la pared de la habitación 3, en U alrededor de la mesa ratona y la alfombra (Eze: nada de espaldas al traslúcido). El distribuidor (baño) se abre desde ese estar.",
+      "nota": "Variante: la puerta al patio pasa al medio, entre los dos ventanales. La galería se cierra con una pared y un tercer ventanal, igual a los otros dos, hacia la franja y el patio, y se suma al living: un rincón de estar al fondo, con un sofá de dos cuerpos contra la medianera, otro bajo el ventanal nuevo que da al patio, en L alrededor de la mesa ratona y la alfombra (Eze: nada de espaldas al traslúcido, sin sillón). El distribuidor (baño) se abre desde ese estar.",
       "quita": {
         "ambientes": ["living", "galeria"],
         "muros": [[[7.4, 4.7], [7.4, 13.65]], [[4.15, 13.65], [7.4, 13.65]]]
@@ -387,11 +387,10 @@
         }
       ],
       "muebles": [
-        {"tipo": "alfombra", "en": [5.72, 13.62], "mira": "z+", "ancho": 2.2},
+        {"tipo": "alfombra", "en": [5.85, 13.75], "mira": "z+", "ancho": 2.2},
         {"tipo": "sofa", "en": [5.775, 15.45], "mira": "z-", "ancho": 1.8, "fondo": 0.85},
         {"tipo": "sofa", "en": [7.325, 13.6], "mira": "x-", "ancho": 1.8, "fondo": 0.85},
-        {"tipo": "mesa-ratona", "en": [5.72, 13.62], "mira": "x-", "ancho": 0.9},
-        {"tipo": "sillon", "en": [4.225, 13.35], "mira": "x+"}
+        {"tipo": "mesa-ratona", "en": [5.85, 13.75], "mira": "x-", "ancho": 0.9}
       ]
     },
     {
