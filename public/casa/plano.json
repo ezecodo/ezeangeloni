@@ -399,7 +399,7 @@
       "nombre": "Studio sobre la losa",
       "nota": "Variante (se suma a la terraza y la caracol, que se prenden solas): sobre la losa del living (y la galería) un studio de 3,25 × 10,80 con entrada propia desde el descanso de la caracol, sin pasar por la casa. Techo de tejas como el de las habitaciones, cayendo hacia el patio, con machimbre adentro. Kitchenette, mesa, sofá, cama de dos plazas y un baño al fondo (ducha, inodoro, lavabo), junto al tanque y en línea con el baño de abajo: los caños bajan por el muro largo hasta la cloaca del baño. El tanque queda a la altura de la ducha del studio: hace falta una bomba presurizadora. Agua: una canaleta al pie del muro del studio recoge el techo de las habitaciones (antes caía sobre la losa), otra en el borde del techo del studio hacia el patio; las dos bajan a la rejilla grande. Babeta donde el traslúcido toca el muro del studio.",
       "requiere": ["terraza-caracol"],
-      "quita": {"ambientes": ["techo-living"]},
+      "quita": {"ambientes": ["techo-living"], "muros": [[[4.15, 4.7], [7.4, 4.7]]]},
       "ambientes": [
         {
           "id": "studio",
