@@ -11,7 +11,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export type Rect = [number, number, number, number]; // x0, z0, x1, z1
-export type Abertura = { tipo: 'puerta' | 'ventana' | 'ventanal' | 'paso'; en: number; ancho: number; alto?: number; antepecho?: number; nombre?: string; alero?: 'x+' | 'x-' | 'z+' | 'z-' }; // alero: un techito de tejas sobre ella, hacia ese lado
+export type Abertura = { tipo: 'puerta' | 'ventana' | 'ventanal' | 'puerta-ventana' | 'paso'; en: number; ancho: number; alto?: number; antepecho?: number; nombre?: string; alero?: 'x+' | 'x-' | 'z+' | 'z-' }; // alero: un techito de tejas sobre ella, hacia ese lado
 // `base`: a qué altura arranca (0, o el piso de una terraza); `alto`: cuánto mide desde ahí. Una baranda es de hierro.
 export type Muro = { de: [number, number]; a: [number, number]; tipo?: 'medianera' | 'interior' | 'baranda'; base?: number; alto?: number; aberturas?: Abertura[]; enPlano?: boolean; hastaTecho?: boolean; ladrillo?: Ladrillo };
 // un zócalo de ladrillo a la vista sobre una cara del muro: del piso hasta `hasta` (bajo una ventana, hasta su antepecho), del `de` al `a` del muro (distancias desde su `de`)
@@ -20,7 +20,7 @@ export type Ladrillo = { cara: 'x+' | 'x-' | 'z+' | 'z-'; hasta: number; de?: nu
 // `pendiente`: el piso cae `caida` metros hacia un lado (`nivel` es la altura del lado bajo); `techoPendiente`, el techo
 // `de`/`a`: el tramo (en ese eje) sobre el que cae, si es más que el rect: varios rects bajo un mismo plano
 export type Pendiente = { hacia: 'x+' | 'x-' | 'z+' | 'z-'; caida: number; de?: number; a?: number; cumbrera?: boolean }; // cumbrera: a dos aguas, sube `caida` hasta la mitad de de–a (en el eje de `hacia`) y baja otra vez
-export type Ambiente = { id: string; nombre: string; rects: Rect[]; piso: string; techo: 'losa' | 'tejas' | 'traslucido' | 'ninguno'; exterior?: boolean; nivel?: number; pendiente?: Pendiente; techoPendiente?: Pendiente; techoAlto?: number; enPlano?: boolean };
+export type Ambiente = { id: string; nombre: string; rects: Rect[]; piso: string; techo: 'losa' | 'tejas' | 'traslucido' | 'ninguno'; exterior?: boolean; nivel?: number; pendiente?: Pendiente; techoPendiente?: Pendiente; techoAlto?: number; enPlano?: boolean; tirantes?: boolean }; // tirantes: false = losa de viguetas con el machimbre aplicado directo (sin tirantes a la vista)
 // `techoAlto`: a qué altura del piso está el techo (su lado bajo), si no es el `alto` de la casa
 // `enPlano: false`: un techo caminable (o lo que está encima): se ve caminando, pero no tapa la planta en la vista plano
 // El desagüe (Eze, 2026-12-07: «la canaleta entre el techo traslúcido y la cocina es un desastre, eso hay que hacerlo muy
@@ -83,7 +83,7 @@ const OJOS = 1.6, RADIO = 0.22, PASO = 1.4, CORRE = 3.2, ESCALON = 0.42; // lo m
 // medidas por defecto de cada abertura
 // los postigos, cuánto están abiertos (rad desde cerrados): 0 cerrados, π/2 perpendiculares al muro
 const POSTIGO_ABRE = Math.PI * .6;
-const POR_TIPO = { puerta: { alto: 2.1, antepecho: 0 }, ventana: { alto: 1.2, antepecho: 1.0 }, ventanal: { alto: 2.3, antepecho: 0.35 }, paso: { alto: 9, antepecho: 0 } };
+const POR_TIPO = { puerta: { alto: 2.1, antepecho: 0 }, ventana: { alto: 1.2, antepecho: 1.0 }, ventanal: { alto: 2.3, antepecho: 0.35 }, 'puerta-ventana': { alto: 2.2, antepecho: 0 }, paso: { alto: 9, antepecho: 0 } };
 
 // cuánto sube una superficie con pendiente en (x, z), sobre su lado bajo
 const caidaEn = (p: Pendiente | undefined, rc: Rect, x: number, z: number) => {
@@ -433,6 +433,7 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
             }
           }
           const enX = a.techoPendiente?.hacia[0] !== 'z'; // los tirantes van a favor de la caída, cada 50 cm
+          if (a.tirantes !== false) {
           const madera = new THREE.MeshStandardMaterial({ color: '#6b4a2e', roughness: .8 });
           for (let k = (enX ? rc[1] : rc[0]) + .25; k < (enX ? rc[3] : rc[2]) - .1; k += .5) {
             const cx = enX ? rc[0] + w / 2 : k, cz = enX ? k : rc[1] + d / 2;
@@ -448,6 +449,7 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
             }
             const b = new THREE.Mesh(inclinar(new THREE.BoxGeometry(enX ? w : .07, .14, enX ? .07 : d, enX ? 8 : 1, 1, enX ? 1 : 8), cx, cz, a.techoPendiente, rc), madera);
             b.position.set(cx, y - .07, cz); b.castShadow = true; mundo.add(b); techos.push(b);
+          }
           }
           if (area(rc) >= .6) { // un pedacito de techo (sobre un escalón) no lleva su propia lámpara
             const l = new THREE.PointLight('#ffe6c4', 1.5 + area(rc) * .22, 9, 2); l.position.set(rc[0] + w / 2, y - .45 + caidaEn(a.techoPendiente, rc, rc[0] + w / 2, rc[1] + d / 2), rc[1] + d / 2); mundo.add(l);
@@ -579,7 +581,12 @@ export async function casa(lienzoCanvas: HTMLCanvasElement, ui: { etiquetas: HTM
           }
           mundo.add(al);
         }
-        if (ab.tipo !== 'puerta') { // vidrio, con un travesaño al medio en los ventanales
+        if (ab.tipo === 'puerta-ventana') { // corrediza de vidrio de dos hojas, abierta: las dos hojas apiladas en la primera mitad, la otra mitad libre para pasar
+          const m = ab.en + ab.ancho / 2;
+          pieza(ab.en + f, m + f / 2, a0 + f, a1 - f, vidrioMat, .02);
+          pieza(m - f / 2, m + f / 2, a0, a1, marcoMat, t + .02, false); // el parante de las hojas
+          pieza(ab.en, ab.en + ab.ancho, 0, .02, marcoMat, t + .04, false); // el umbral con su riel
+        } else if (ab.tipo !== 'puerta') { // vidrio, con un travesaño al medio en los ventanales
           pieza(ab.en + f, ab.en + ab.ancho - f, a0, a1 - f, vidrioMat, .02);
           pieza(ab.en, ab.en + ab.ancho, a0, a0 + f, marcoMat, t + .02, false);
           if (ab.tipo === 'ventanal') pieza(ab.en + ab.ancho / 2 - f / 2, ab.en + ab.ancho / 2 + f / 2, a0, a1, marcoMat, t + .02, false);
