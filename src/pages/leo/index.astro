@@ -41,70 +41,70 @@ const archivo = [
   <meta name="robots" content="noindex, nofollow">
   <title>Dragón · Noren · Caras · avance</title>
   <style is:global>
-    html, body { margin: 0; background: #0b0908; color: #cfc8bf; font: 14px/1.6 ui-monospace, monospace; }
+    html, body { margin: 0; background: var(--t-fondo); color: var(--t-texto); font: 14px/1.6 ui-monospace, monospace; }
     .ancho { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
-    .barra-nav { position: sticky; top: 0; z-index: 30; background: rgba(11,9,8,.92); backdrop-filter: blur(6px); }
+    .barra-nav { position: sticky; top: 0; z-index: 30; background: var(--t-velo); backdrop-filter: blur(6px); }
     .barra-nav .ancho { display: flex; align-items: center; gap: 16px; }
     .barra-nav .cabecera { position: static; border: 0; flex: 1; background: none; backdrop-filter: none; }
-    #presentar { font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; color: #e8b04a; border: 1px solid #e8b04a; padding: 5px 10px 4px; cursor: pointer; white-space: nowrap; }
+    #presentar { font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; color: var(--t-oro-texto); border: 1px solid var(--t-oro-linea); padding: 5px 10px 4px; cursor: pointer; white-space: nowrap; }
     #presentar:hover { background: #e8b04a; color: #0b0908; }
-    .linea { border-bottom: 1px solid #2a241f; }
+    .linea { border-bottom: 1px solid var(--t-linea); }
 
-    section { padding: 72px 0; border-bottom: 1px solid #1d1915; }
-    .kicker { font: 11px ui-monospace, monospace; letter-spacing: .18em; text-transform: uppercase; color: #e8b04a; margin: 0 0 10px; }
-    h1, h2 { font-family: Georgia, serif; font-style: italic; font-weight: 300; color: #f0ede8; margin: 0; }
+    section { padding: 72px 0; border-bottom: 1px solid var(--t-linea); }
+    .kicker { font: 11px ui-monospace, monospace; letter-spacing: .18em; text-transform: uppercase; color: var(--t-oro-texto); margin: 0 0 10px; }
+    h1, h2 { font-family: Georgia, serif; font-style: italic; font-weight: 300; color: var(--t-titulo); margin: 0; }
     h1 { font-size: clamp(44px, 7vw, 92px); line-height: 1; }
     h2 { font-size: clamp(34px, 4.4vw, 58px); line-height: 1.05; margin-bottom: 14px; }
-    .lead { font: 300 20px/1.5 Georgia, serif; color: #bdb5aa; max-width: 760px; margin: 0 0 28px; }
-    a.abrir { color: #e8b04a; text-decoration: none; font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; border-bottom: 1px solid #5a4a36; padding-bottom: 2px; }
-    a.abrir:hover { border-color: #e8b04a; }
+    .lead { font: 300 20px/1.5 Georgia, serif; color: var(--t-suave); max-width: 760px; margin: 0 0 28px; }
+    a.abrir { color: var(--t-oro-texto); text-decoration: none; font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; border-bottom: 1px solid var(--t-linea-3); padding-bottom: 2px; }
+    a.abrir:hover { border-color: var(--t-oro-linea); }
     canvas.vivo { display: block; width: 100%; background: #000; }
 
     /* portada: el dragón cruzando a lo ancho */
     #portada { padding: 56px 0 0; }
     #portada canvas { height: min(60vh, 600px); background: transparent; }
-    #portada .texto p { color: #9d958b; margin: 12px 0 0; }
+    #portada .texto p { color: var(--t-medio); margin: 12px 0 0; }
 
     /* un escenario con su panel */
     .escenario { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
-    .escenario canvas { aspect-ratio: 16/9; border: 1px solid #2a241f; }
-    .panel h3 { font: 10px ui-monospace, monospace; letter-spacing: .18em; text-transform: uppercase; color: #8d857b; margin: 0 0 10px; font-weight: 400; }
+    .escenario canvas { aspect-ratio: 16/9; border: 1px solid var(--t-linea); }
+    .panel h3 { font: 10px ui-monospace, monospace; letter-spacing: .18em; text-transform: uppercase; color: var(--t-tenue); margin: 0 0 10px; font-weight: 400; }
     .panel .grupo { margin-bottom: 24px; }
     .opciones { display: flex; flex-wrap: wrap; gap: 6px; }
-    .opciones button { font: 12px ui-monospace, monospace; color: #cfc8bf; background: #14110f; border: 1px solid #2a241f; padding: 7px 10px 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
-    .opciones button:hover { border-color: #8d7350; }
-    .opciones button.on { border-color: #e8b04a; color: #f0ede8; background: #241c14; }
+    .opciones button { font: 12px ui-monospace, monospace; color: var(--t-texto); background: var(--t-boton); border: 1px solid var(--t-linea); padding: 7px 10px 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+    .opciones button:hover { border-color: var(--t-linea-3); }
+    .opciones button.on { border-color: var(--t-oro-linea); color: var(--t-titulo); background: var(--t-marcado); }
     .muestra { display: inline-flex; }
     .muestra i { width: 9px; height: 14px; display: block; }
     .lista button { width: 100%; justify-content: flex-start; text-align: left; }
-    .nota { color: #8d857b; font-size: 12px; margin: 14px 0 0; }
+    .nota { color: var(--t-tenue); font-size: 12px; margin: 14px 0 0; }
 
     /* los elementos */
     .familia { margin: 34px 0 0; }
-    .familia h3 { font: 10px ui-monospace, monospace; letter-spacing: .18em; text-transform: uppercase; color: #8d857b; margin: 0 0 10px; font-weight: 400; }
+    .familia h3 { font: 10px ui-monospace, monospace; letter-spacing: .18em; text-transform: uppercase; color: var(--t-tenue); margin: 0 0 10px; font-weight: 400; }
     .grilla-el { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-    a.el { display: block; text-decoration: none; color: #9d958b; font-size: 12px; }
-    a.el canvas { display: block; width: 100%; aspect-ratio: 4/3; background: #000; border: 1px solid #2a241f; transition: border-color .2s; }
-    a.el:hover canvas { border-color: #e8b04a; }
-    a.el span { display: block; padding: 6px 2px 4px; color: #cfc8bf; }
-    a.el small { display: block; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: #6d665e; }
+    a.el { display: block; text-decoration: none; color: var(--t-medio); font-size: 12px; }
+    a.el canvas { display: block; width: 100%; aspect-ratio: 4/3; background: #000; border: 1px solid var(--t-linea); transition: border-color .2s; }
+    a.el:hover canvas { border-color: var(--t-oro-linea); }
+    a.el span { display: block; padding: 6px 2px 4px; color: var(--t-texto); }
+    a.el small { display: block; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--t-bajo); }
     .grilla-el { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
 
     /* próximos pasos */
     ol.pasos { list-style: none; padding: 0; margin: 0; counter-reset: p; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
-    ol.pasos li { counter-increment: p; border: 1px solid #2a241f; padding: 18px 20px; background: #0f0c0a; }
-    ol.pasos li b { display: block; font: italic 300 24px/1.2 Georgia, serif; color: #f0ede8; margin-bottom: 6px; }
-    ol.pasos li b::before { content: counter(p) '  '; font: 11px ui-monospace, monospace; color: #e8b04a; vertical-align: middle; }
-    ol.pasos li.pedido { border-color: #5a4a36; }
+    ol.pasos li { counter-increment: p; border: 1px solid var(--t-linea); padding: 18px 20px; background: var(--t-panel); }
+    ol.pasos li b { display: block; font: italic 300 24px/1.2 Georgia, serif; color: var(--t-titulo); margin-bottom: 6px; }
+    ol.pasos li b::before { content: counter(p) '  '; font: 11px ui-monospace, monospace; color: var(--t-oro-texto); vertical-align: middle; }
+    ol.pasos li.pedido { border-color: var(--t-linea-3); }
 
     /* archivo */
     .grilla-ar { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-    a.ar { display: block; text-decoration: none; color: inherit; border: 1px solid #221d19; background: #000; opacity: .8; transition: opacity .2s, border-color .2s; }
-    a.ar:hover { opacity: 1; border-color: #8d7350; }
+    a.ar { display: block; text-decoration: none; color: inherit; border: 1px solid var(--t-linea); background: var(--t-fondo); opacity: .8; transition: opacity .2s, border-color .2s; }
+    a.ar:hover { opacity: 1; border-color: var(--t-linea-3); }
     a.ar img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; }
-    a.ar div { padding: 8px 10px 10px; background: #0b0908; font-size: 12px; color: #8d857b; }
-    a.ar b { display: block; font: italic 300 18px/1.2 Georgia, serif; color: #d8d2c9; margin-bottom: 3px; }
-    footer { padding: 40px 0 70px; color: #6d665e; font-size: 12px; }
+    a.ar div { padding: 8px 10px 10px; background: var(--t-fondo); font-size: 12px; color: var(--t-tenue); }
+    a.ar b { display: block; font: italic 300 18px/1.2 Georgia, serif; color: var(--t-fuerte); margin-bottom: 3px; }
+    footer { padding: 40px 0 70px; color: var(--t-bajo); font-size: 12px; }
 
     @media (max-width: 900px){ .escenario { grid-template-columns: 1fr; } }
 
@@ -114,7 +114,7 @@ const archivo = [
     body.presentar section { min-height: 100vh; box-sizing: border-box; scroll-snap-align: start; display: flex; flex-direction: column; justify-content: center; padding: 40px 0; }
     body.presentar #portada canvas { height: 64vh; }
     body.presentar .escenario canvas { max-height: 74vh; object-fit: contain; }
-    #salir { display: none; position: fixed; right: 16px; bottom: 14px; z-index: 40; font: 10px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: #6d665e; }
+    #salir { display: none; position: fixed; right: 16px; bottom: 14px; z-index: 40; font: 10px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--t-bajo); }
     body.presentar #salir { display: block; }
   </style>
 </head>
@@ -214,6 +214,7 @@ const archivo = [
   <div id="salir">Esc para salir · ← → para avanzar</div>
 
   <script>
+    import { sinFondo } from '../../cronovisor/escenas/capas';
     import { ELEMENTOS, FOTO, type Elemento } from '../../cronovisor/elementos';
     import { E } from '../../cronovisor/escenas/capas';
     import { COMPOSICIONES, dibujarComposicion, aTexto as compTexto, type Composicion } from '../../cronovisor/noren/plataforma';
@@ -244,7 +245,11 @@ const archivo = [
 
     // ── el dragón: el diseño que se prueba aquí es el mismo que usan el noren y los elementos (dragon/diseno.ts)
     let movimiento: 'entero' | 'paso' = 'entero';
-    vivo('portada', (g, w, h, t) => E('dragon-paso').dibujar(g, w, h, t));
+    // (en el tema claro, la portada va sin su fondo negro: el dragón cruza sobre el blanco de la página)
+    vivo('portada', (g, w, h, t) => {
+      if(document.documentElement.dataset.tema !== 'claro'){ E('dragon-paso').dibujar(g, w, h, t); return; }
+      g.clearRect(0, 0, w, h); E('dragon-paso').dibujar(sinFondo(g, w, h), w, h, t);
+    });
     vivo('dragon', (g, w, h, t) => E(movimiento === 'entero' ? 'dragon-entero' : 'dragon-paso').dibujar(g, w, h, t), 1400);
 
     const ALAS: [Alas, string][] = [['escamas', 'Escamas'], ['dragon', 'De dragón'], ['fuego', 'De fuego'], ['sin', 'Sin alas']];

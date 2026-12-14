@@ -17,48 +17,48 @@ import Cabecera from '../components/CabeceraMesa.astro';
   <meta name="robots" content="noindex, nofollow">
   <title>Barra con pantalla · boceto</title>
   <style is:global>
-    html, body { margin: 0; height: 100%; background: #0c0a09; overflow: hidden; font: 12px/1.45 ui-monospace, monospace; color: #cfc8bf; }
+    html, body { margin: 0; height: 100%; background: var(--t-fondo); overflow: hidden; font: 12px/1.45 ui-monospace, monospace; color: var(--t-texto); }
     #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-    #panel { position: fixed; left: 14px; top: 50px; width: 270px; max-height: calc(100vh - 92px); overflow-y: auto; background: rgba(12,10,9,.82); border: 1px solid #3a332c; padding: 12px 14px; z-index: 2; }
-    #panel h1 { font: italic 300 22px/1.1 Georgia, serif; margin: 0 0 10px; color: #f0ede8; }
-    #panel label { display: block; margin: 8px 0 2px; color: #9d958b; }
+    #panel { position: fixed; left: 14px; top: 50px; width: 270px; max-height: calc(100vh - 92px); overflow-y: auto; background: var(--t-velo); border: 1px solid var(--t-linea-2); padding: 12px 14px; z-index: 2; }
+    #panel h1 { font: italic 300 22px/1.1 Georgia, serif; margin: 0 0 10px; color: var(--t-titulo); }
+    #panel label { display: block; margin: 8px 0 2px; color: var(--t-medio); }
     #panel input[type=range] { width: 100%; }
-    #panel .v { float: right; color: #f0ede8; }
+    #panel .v { float: right; color: var(--t-titulo); }
     #panel .row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-    #panel button { font: inherit; background: #1b1714; color: #cfc8bf; border: 1px solid #4a4038; padding: 4px 8px; cursor: pointer; }
-    #panel button.on { border-color: #e8b04a; color: #fff; }
+    #panel button { font: inherit; background: var(--t-boton); color: var(--t-texto); border: 1px solid var(--t-linea-3); padding: 4px 8px; cursor: pointer; }
+    #panel button.on { border-color: var(--t-oro-linea); color: var(--t-titulo); }
     .muestras { display: flex; gap: 5px; margin-top: 3px; }
-    .muestras button { width: 28px; height: 20px; padding: 0; border: 1px solid #4a4038; cursor: pointer; }
-    .muestras button.on { outline: 2px solid #e8b04a; outline-offset: 1px; }
-    #datos { margin-top: 10px; border-top: 1px solid #3a332c; padding-top: 8px; }
+    .muestras button { width: 28px; height: 20px; padding: 0; border: 1px solid var(--t-linea-3); cursor: pointer; }
+    .muestras button.on { outline: 2px solid var(--t-oro-linea); outline-offset: 1px; }
+    #datos { margin-top: 10px; border-top: 1px solid var(--t-linea-2); padding-top: 8px; }
     #datos div { display: flex; justify-content: space-between; }
-    #datos b { font-weight: 400; color: #f0ede8; }
-    #datos .mal b { color: #ff7a5a; }
-    #datos .bien b { color: #9fe08a; }
-    #nota { margin-top: 8px; color: #8d857b; font-size: 11px; }
+    #datos b { font-weight: 400; color: var(--t-titulo); }
+    #datos .mal b { color: var(--t-mal); }
+    #datos .bien b { color: var(--t-bien); }
+    #nota { margin-top: 8px; color: var(--t-tenue); font-size: 11px; }
     .cota { font: 11px ui-monospace, monospace; color: #fff; background: rgba(0,0,0,.6); padding: 1px 5px; border: 1px solid rgba(255,255,255,.25); white-space: nowrap; pointer-events: none; }
     .cota.mal { border-color: #ff7a5a; color: #ffb3a0; }
     body.limpio #panel, body.limpio .cota, body.limpio #tradeoffs { display: none; }
     body.sin-cotas .cota { display: none; }
     /* pros y contras: una hoja a la derecha */
-    #tradeoffs { position: fixed; top: 50px; right: 14px; bottom: 34px; width: 430px; overflow-y: auto; background: rgba(12,10,9,.92); border: 1px solid #3a332c; padding: 14px 16px; z-index: 2; display: none; }
+    #tradeoffs { position: fixed; top: 50px; right: 14px; bottom: 34px; width: 430px; overflow-y: auto; background: var(--t-velo); border: 1px solid var(--t-linea-2); padding: 14px 16px; z-index: 2; display: none; }
     body.con-tradeoffs #tradeoffs { display: block; }
     /* la pestaña para abrirla, siempre a la vista (Eze: que se encuentre desde el boceto) */
-    #pestana { position: fixed; top: 50px; right: 14px; z-index: 2; font: italic 300 18px Georgia, serif; color: #f0ede8; background: rgba(12,10,9,.85); border: 1px solid #e8b04a; padding: 8px 14px; cursor: pointer; }
-    #pestana span { font: 11px ui-monospace, monospace; color: #e8b04a; margin-left: 8px; }
+    #pestana { position: fixed; top: 50px; right: 14px; z-index: 2; font: italic 300 18px Georgia, serif; color: var(--t-titulo); background: var(--t-velo); border: 1px solid var(--t-oro-linea); padding: 8px 14px; cursor: pointer; }
+    #pestana span { font: 11px ui-monospace, monospace; color: var(--t-oro-texto); margin-left: 8px; }
     body.con-tradeoffs #pestana, body.limpio #pestana { display: none; }
-    #tradeoffs h2 { font: italic 300 24px/1.1 Georgia, serif; margin: 0 0 4px; color: #f0ede8; }
-    #tradeoffs .sub { color: #8d857b; margin: 0 0 12px; }
-    #tradeoffs h3 { font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: #9d958b; margin: 16px 0 6px; border-top: 1px solid #3a332c; padding-top: 10px; }
-    #tradeoffs .item { margin: 0 0 10px; padding-left: 10px; border-left: 2px solid #4a4038; }
-    #tradeoffs .item.bien { border-color: #7fbf6a; } #tradeoffs .item.ojo { border-color: #e8b04a; } #tradeoffs .item.riesgo { border-color: #ff7a5a; }
-    #tradeoffs .item b { display: block; color: #f0ede8; font-weight: 400; margin-bottom: 2px; }
-    #tradeoffs .item p { margin: 0; color: #bdb5ab; }
-    #tradeoffs .item .como { margin-top: 3px; color: #e8d9b8; }
-    #tradeoffs .item .como::before { content: '→ '; color: #e8b04a; }
+    #tradeoffs h2 { font: italic 300 24px/1.1 Georgia, serif; margin: 0 0 4px; color: var(--t-titulo); }
+    #tradeoffs .sub { color: var(--t-tenue); margin: 0 0 12px; }
+    #tradeoffs h3 { font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--t-medio); margin: 16px 0 6px; border-top: 1px solid var(--t-linea-2); padding-top: 10px; }
+    #tradeoffs .item { margin: 0 0 10px; padding-left: 10px; border-left: 2px solid var(--t-linea-3); }
+    #tradeoffs .item.bien { border-color: #7fbf6a; } #tradeoffs .item.ojo { border-color: var(--t-oro-linea); } #tradeoffs .item.riesgo { border-color: var(--t-mal); }
+    #tradeoffs .item b { display: block; color: var(--t-titulo); font-weight: 400; margin-bottom: 2px; }
+    #tradeoffs .item p { margin: 0; color: var(--t-suave); }
+    #tradeoffs .item .como { margin-top: 3px; color: var(--t-fuerte); }
+    #tradeoffs .item .como::before { content: '→ '; color: var(--t-oro-texto); }
     #tradeoffs .leyenda span { margin-right: 10px; } #tradeoffs .leyenda i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; }
-    #tradeoffs .cerrar { position: absolute; top: 10px; right: 12px; background: none; border: 0; color: #8d857b; font: 18px ui-monospace, monospace; cursor: pointer; }
-    #ayuda { position: fixed; right: 14px; bottom: 10px; color: #6d655c; z-index: 2; }
+    #tradeoffs .cerrar { position: absolute; top: 10px; right: 12px; background: none; border: 0; color: var(--t-tenue); font: 18px ui-monospace, monospace; cursor: pointer; }
+    #ayuda { position: fixed; right: 14px; bottom: 10px; color: var(--t-bajo); z-index: 2; }
   </style>
 </head>
 <body>

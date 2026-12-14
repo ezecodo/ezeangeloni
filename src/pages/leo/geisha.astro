@@ -19,63 +19,63 @@ import Cabecera from '../../components/CabeceraMesa.astro';
   <meta name="robots" content="noindex, nofollow">
   <title>Geisha</title>
   <style is:global>
-    html, body { margin: 0; height: 100%; background: #0b0908; color: #cfc8bf; font: 13px/1.55 ui-monospace, monospace; overflow: hidden; }
+    html, body { margin: 0; height: 100%; background: var(--t-fondo); color: var(--t-texto); font: 13px/1.55 ui-monospace, monospace; overflow: hidden; }
     #lienzo { position: fixed; left: 0; right: 0; top: 42px; bottom: 52px; width: 100%; height: calc(100% - 94px); display: block; background: #961e1a; }
     body:not(.limpio):not(.sin-panel) #lienzo { width: calc(100% - 300px); }
     body.limpio #lienzo { top: 0; bottom: 0; height: 100%; }
-    #anim { position: fixed; top: 42px; right: 0; bottom: 52px; width: 300px; box-sizing: border-box; overflow-y: auto; background: #0b0908; border-left: 1px solid #2a241f; padding: 18px 18px 24px; z-index: 4; }
+    #anim { position: fixed; top: 42px; right: 0; bottom: 52px; width: 300px; box-sizing: border-box; overflow-y: auto; background: var(--t-fondo); border-left: 1px solid var(--t-linea); padding: 18px 18px 24px; z-index: 4; }
     body.limpio #anim, body.sin-panel #anim { display: none; }
-    #anim h3 { margin: 0 0 4px; font: italic 300 30px/1.1 'Cormorant Garamond', Georgia, serif; color: #f0ede8; }
-    #anim .sub { color: #6e665d; font-size: 11px; margin: 0 0 16px; }
-    #anim h4 { margin: 20px 0 6px; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: #e8b04a; font-weight: normal; }
-    .fila { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid #1c1815; }
-    .fila label { cursor: pointer; color: #ddd5ca; font-size: 12px; }
-    .fila small { display: block; color: #6e665d; font-size: 10px; margin-top: 1px; }
+    #anim h3 { margin: 0 0 4px; font: italic 300 30px/1.1 'Cormorant Garamond', Georgia, serif; color: var(--t-titulo); }
+    #anim .sub { color: var(--t-bajo); font-size: 11px; margin: 0 0 16px; }
+    #anim h4 { margin: 20px 0 6px; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--t-oro-texto); font-weight: normal; }
+    .fila { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--t-linea); }
+    .fila label { cursor: pointer; color: var(--t-fuerte); font-size: 12px; }
+    .fila small { display: block; color: var(--t-bajo); font-size: 10px; margin-top: 1px; }
     .interruptor { position: relative; width: 34px; height: 18px; flex: none; }
     .interruptor input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
-    .interruptor span { position: absolute; inset: 0; border: 1px solid #3a322b; background: #14110f; transition: background .2s, border-color .2s; }
-    .interruptor span::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; background: #5a5047; transition: transform .2s, background .2s; }
-    .interruptor input:checked + span { background: #3b1410; border-color: #c0392b; }
+    .interruptor span { position: absolute; inset: 0; border: 1px solid var(--t-linea-2); background: var(--t-boton); transition: background .2s, border-color .2s; }
+    .interruptor span::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; background: var(--t-linea-3); transition: transform .2s, background .2s; }
+    .interruptor input:checked + span { background: var(--t-encendido); border-color: #c0392b; }
     .interruptor input:checked + span::after { transform: translateX(16px); background: #e8b04a; }
-    .interruptor input:focus-visible + span { outline: 1px solid #e8b04a; outline-offset: 2px; }
-    .ya { font: 11px ui-monospace, monospace; background: none; border: 1px solid #2f2924; color: #8d857b; width: 28px; height: 22px; cursor: pointer; padding: 0; }
-    .ya:hover { color: #0b0908; background: #e8b04a; border-color: #e8b04a; }
+    .interruptor input:focus-visible + span { outline: 1px solid var(--t-oro-linea); outline-offset: 2px; }
+    .ya { font: 11px ui-monospace, monospace; background: none; border: 1px solid var(--t-linea-2); color: var(--t-tenue); width: 28px; height: 22px; cursor: pointer; padding: 0; }
+    .ya:hover { color: #0b0908; background: #e8b04a; border-color: var(--t-oro-linea); }
     .ya.vacio { visibility: hidden; }
     .segmentos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
     .segmentos.tres { grid-template-columns: repeat(3, 1fr); } .segmentos.cuatro { grid-template-columns: repeat(4, 1fr); }
     .segmentos.cuatro button { padding: 9px 2px; font-size: 10px; }
-    #cfg-noren { display: none; padding-bottom: 6px; border-bottom: 1px solid #2a241f; }
+    #cfg-noren { display: none; padding-bottom: 6px; border-bottom: 1px solid var(--t-linea); }
     body.con-noren #cfg-noren { display: block; }
     #cfg-noren.sin-nombre .solo-nombre { display: none; }
     #cfg-noren.sin-letras .solo-letras { display: none; }
     #cfg-noren.solo-latino .solo-jp { display: none; }
     .cabeza-noren { border-bottom: none; }
     #n-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-    #n-presets button { height: 40px; border: 1px solid #2f2924; cursor: pointer; position: relative; padding: 0; font: 9px ui-monospace, monospace; letter-spacing: .06em; }
-    #n-presets button.on { outline: 1px solid #e8b04a; outline-offset: 2px; }
+    #n-presets button { height: 40px; border: 1px solid var(--t-linea-2); cursor: pointer; position: relative; padding: 0; font: 9px ui-monospace, monospace; letter-spacing: .06em; }
+    #n-presets button.on { outline: 1px solid var(--t-oro-linea); outline-offset: 2px; }
     .colores { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
-    .colores label { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: #8d857b; font-size: 11px; border: 1px solid #2f2924; padding: 4px 4px 4px 8px; }
+    .colores label { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--t-tenue); font-size: 11px; border: 1px solid var(--t-linea-2); padding: 4px 4px 4px 8px; }
     .colores input { width: 34px; height: 24px; border: none; background: none; padding: 0; cursor: pointer; }
-    .deslizador { display: grid; grid-template-columns: 58px 1fr 38px; gap: 8px; align-items: center; margin-top: 8px; color: #ddd5ca; font-size: 11px; }
+    .deslizador { display: grid; grid-template-columns: 58px 1fr 38px; gap: 8px; align-items: center; margin-top: 8px; color: var(--t-fuerte); font-size: 11px; }
     .deslizador input { width: 100%; accent-color: #e8b04a; }
-    .deslizador span { color: #8d857b; text-align: right; }
-    .enlace { margin-top: 16px; width: 100%; font: 10px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; color: #8d857b; border: 1px solid #2f2924; padding: 9px 4px; cursor: pointer; }
-    .enlace:hover { color: #f0ede8; border-color: #5a4a36; }
-    .segmentos button { font: 11px ui-monospace, monospace; background: #000; color: #b8b0a6; border: 1px solid #2f2924; padding: 10px 6px; cursor: pointer; }
-    .segmentos button:hover { color: #f0ede8; border-color: #5a4a36; }
-    .segmentos button.on { border-color: #e8b04a; color: #0b0908; background: #e8b04a; }
+    .deslizador span { color: var(--t-tenue); text-align: right; }
+    .enlace { margin-top: 16px; width: 100%; font: 10px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; color: var(--t-tenue); border: 1px solid var(--t-linea-2); padding: 9px 4px; cursor: pointer; }
+    .enlace:hover { color: var(--t-titulo); border-color: var(--t-linea-3); }
+    .segmentos button { font: 11px ui-monospace, monospace; background: var(--t-boton); color: var(--t-suave); border: 1px solid var(--t-linea-2); padding: 10px 6px; cursor: pointer; }
+    .segmentos button:hover { color: var(--t-titulo); border-color: var(--t-linea-3); }
+    .segmentos button.on { border-color: var(--t-oro-linea); color: #0b0908; background: #e8b04a; }
     #anim .todas { display: flex; gap: 6px; margin-top: 20px; }
-    #anim .todas button { flex: 1; font: 10px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; color: #8d857b; border: 1px solid #2f2924; padding: 8px 4px; cursor: pointer; }
-    #anim .todas button:hover { color: #f0ede8; border-color: #5a4a36; }
+    #anim .todas button { flex: 1; font: 10px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; color: var(--t-tenue); border: 1px solid var(--t-linea-2); padding: 8px 4px; cursor: pointer; }
+    #anim .todas button:hover { color: var(--t-titulo); border-color: var(--t-linea-3); }
     #barra { position: fixed; left: 0; right: 0; bottom: 0; height: 52px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; gap: 10px;
-      background: rgba(11,9,8,.94); border-top: 1px solid #2a241f; z-index: 5; transition: opacity .4s; }
-    #barra button { font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; color: #8d857b; border: 1px solid #2f2924; padding: 8px 12px 7px; cursor: pointer; }
-    #barra button:hover { color: #f0ede8; border-color: #5a4a36; }
-    #barra button.on { color: #0b0908; background: #e8b04a; border-color: #e8b04a; }
+      background: var(--t-velo); border-top: 1px solid var(--t-linea); z-index: 5; transition: opacity .4s; }
+    #barra button { font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; color: var(--t-tenue); border: 1px solid var(--t-linea-2); padding: 8px 12px 7px; cursor: pointer; }
+    #barra button:hover { color: var(--t-titulo); border-color: var(--t-linea-3); }
+    #barra button.on { color: #0b0908; background: #e8b04a; border-color: var(--t-oro-linea); }
     #barra .hueco { flex: 1; }
     #btn-panel { display: none; }
     body.sin-panel #btn-panel { display: block; }
-    #barra .estado { color: #e8b04a; letter-spacing: .14em; text-transform: uppercase; font-size: 10px; display: none; }
+    #barra .estado { color: var(--t-oro-texto); letter-spacing: .14em; text-transform: uppercase; font-size: 10px; display: none; }
     body.pausa #barra .estado { display: block; }
     body.limpio #barra { opacity: 0; pointer-events: none; }
   </style>
@@ -93,6 +93,8 @@ import Cabecera from '../../components/CabeceraMesa.astro';
   <aside id="anim" aria-label="Animaciones">
     <h3>Animaciones</h3>
     <p class="sub">enciende o apaga cada una · ▸ la muestra ahora</p>
+    <h4>Versión</h4>
+    <div class="segmentos" id="vestido"><button data-v="original">original</button><button data-v="discreta">sin escote</button></div>
     <div class="fila cabeza-noren"><label for="noren-on">El noren detrás<small>la cortina del restaurante</small></label><span></span><span class="interruptor"><input type="checkbox" id="noren-on"><span></span></span></div>
     <div id="cfg-noren">
       <h4>Colores</h4>
@@ -121,7 +123,7 @@ import Cabecera from '../../components/CabeceraMesa.astro';
     <div class="todas"><button data-todas="1">todas</button><button data-todas="0">ninguna</button><button id="plegar" title="C">plegar ›</button></div>
   </aside>
   <script>
-    import { geisha, geishaHonda, opciones, ahora, norenCfg, type Opcion } from '../../cronovisor/elementos/geisha';
+    import { geisha, geishaHonda, opciones, ahora, norenCfg, vestir, vestidoActual, type Opcion, type Vestido } from '../../cronovisor/elementos/geisha';
     import { DEFECTO, PRESETS, aTexto, deTexto } from '../../cronovisor/elementos/norenGeisha';
 
     const lienzo = document.getElementById('lienzo') as HTMLCanvasElement, g = lienzo.getContext('2d')!;
@@ -147,6 +149,16 @@ import Cabecera from '../../components/CabeceraMesa.astro';
       else if(e.key === 'f' || e.key === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
     });
     elegir(version);
+
+    // cómo va vestida (se recuerda; ?vestido=discreta en la dirección gana, para mandar el enlace)
+    const ponerVestido = (v: Vestido) => {
+      vestir(v);
+      document.querySelectorAll<HTMLButtonElement>('#vestido button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+      const u = new URL(location.href); u.searchParams.set('vestido', v); history.replaceState(null, '', u);
+    };
+    document.querySelectorAll<HTMLButtonElement>('#vestido button').forEach(b => b.onclick = () => ponerVestido(b.dataset.v as Vestido));
+    const pedido = Q.get('vestido');
+    ponerVestido(pedido === 'discreta' || pedido === 'original' ? pedido : vestidoActual());
 
     // el panel de animaciones: [clave, nombre, nota, qué dispara ▸ (y con cuánta antelación, para que se vea entero)]
     const GRUPOS: [string, [Opcion, string, string, (keyof typeof ahora)?, number?][]][] = [

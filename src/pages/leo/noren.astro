@@ -20,9 +20,9 @@ import Cabecera from '../../components/CabeceraMesa.astro';
   <meta name="robots" content="noindex, nofollow">
   <title>Noren · composiciones</title>
   <style is:global>
-    :root { --oro: #e8b04a; --linea: #2a241f; --tenue: #6d655c; --texto: #cfc8bf; --claro: #f0ede8; --panel: #0f0c0b; }
+    :root { --oro: var(--t-oro-texto); --linea: var(--t-linea); --tenue: var(--t-bajo); --texto: var(--t-texto); --claro: var(--t-titulo); --panel: var(--t-panel); }
     * { box-sizing: border-box; }
-    html, body { margin: 0; background: #0b0908; color: var(--texto); font: 13px/1.5 ui-monospace, monospace; }
+    html, body { margin: 0; background: var(--t-fondo); color: var(--texto); font: 13px/1.5 ui-monospace, monospace; }
     body > .cabecera { padding-left: 22px; padding-right: 22px; }
     button { font: inherit; color: inherit; }
     .app { display: grid; grid-template-columns: 290px minmax(0, 1fr) 290px; height: calc(100vh - 42px); }
@@ -35,43 +35,43 @@ import Cabecera from '../../components/CabeceraMesa.astro';
     .nombre input { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--linea); color: var(--claro); font: italic 300 26px/1.2 Georgia, serif; padding: 2px 0 6px; outline: none; }
     .nombre input:focus { border-bottom-color: var(--oro); }
     .nombre .acc { display: flex; gap: 8px; margin-top: 10px; }
-    .boton { background: none; border: 1px solid #3a322b; color: #a8a096; padding: 5px 10px; cursor: pointer; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+    .boton { background: none; border: 1px solid var(--t-linea-2); color: var(--t-medio); padding: 5px 10px; cursor: pointer; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
     .boton:hover { border-color: var(--oro); color: var(--oro); }
-    .boton.lleno { background: var(--oro); border-color: var(--oro); color: #0b0908; }
+    .boton.lleno { background: #e8b04a; border-color: var(--oro); color: #0b0908; }
     .boton:disabled { opacity: .35; pointer-events: none; }
     .comps { display: flex; flex-direction: column; }
-    .comp { display: flex; align-items: center; gap: 8px; padding: 5px 18px; cursor: pointer; font: italic 300 16px/1.3 Georgia, serif; color: #a8a096; border-left: 2px solid transparent; }
-    .comp:hover { background: #17130f; color: var(--claro); }
-    .comp.on { color: var(--oro); border-left-color: var(--oro); background: #17120d; }
+    .comp { display: flex; align-items: center; gap: 8px; padding: 5px 18px; cursor: pointer; font: italic 300 16px/1.3 Georgia, serif; color: var(--t-medio); border-left: 2px solid transparent; }
+    .comp:hover { background: var(--t-marcado); color: var(--claro); }
+    .comp.on { color: var(--oro); border-left-color: var(--oro); background: var(--t-marcado); }
     .comp small { margin-left: auto; font: 10px ui-monospace, monospace; color: var(--tenue); font-style: normal; }
     .comp .x { margin-left: 6px; color: var(--tenue); font: 13px ui-monospace, monospace; font-style: normal; }
-    .comp .x:hover { color: #ff6b5a; }
-    .sub { font: 10px ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: #4d473f; margin: 10px 18px 2px; }
+    .comp .x:hover { color: var(--t-mal); }
+    .sub { font: 10px ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--t-minimo); margin: 10px 18px 2px; }
     .capas { display: flex; flex-direction: column; gap: 2px; padding: 0 10px; }
-    .capa { display: grid; grid-template-columns: 14px 64px 1fr auto; gap: 9px; align-items: center; padding: 5px 6px; border: 1px solid transparent; cursor: pointer; background: #14110e; }
-    .capa:hover { border-color: #3a322b; }
-    .capa.on { border-color: var(--oro); background: #1b150e; }
+    .capa { display: grid; grid-template-columns: 14px 64px 1fr auto; gap: 9px; align-items: center; padding: 5px 6px; border: 1px solid transparent; cursor: pointer; background: var(--t-boton); }
+    .capa:hover { border-color: var(--t-linea-2); }
+    .capa.on { border-color: var(--oro); background: var(--t-marcado); }
     .capa.oculta { opacity: .4; }
     .capa.sobre { border-top: 2px solid var(--oro); }
-    .capa .asa { color: #4d473f; cursor: grab; text-align: center; user-select: none; }
-    .capa canvas { width: 64px; height: 36px; display: block; background: #000; border: 1px solid #241f1a; }
+    .capa .asa { color: var(--t-minimo); cursor: grab; text-align: center; user-select: none; }
+    .capa canvas { width: 64px; height: 36px; display: block; background: #000; border: 1px solid var(--t-linea); }
     .capa .n { font: italic 300 15px/1.2 Georgia, serif; color: var(--claro); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .capa .g { font-size: 10px; color: var(--tenue); letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .capa .ojo { background: none; border: 0; color: var(--tenue); cursor: pointer; padding: 2px 4px; font-size: 14px; }
     .capa .ojo:hover { color: var(--oro); }
     .vacio { margin: 6px 18px; color: var(--tenue); font-size: 12px; line-height: 1.6; }
-    .anadir { margin: 10px; width: calc(100% - 20px); padding: 10px; border: 1px dashed #3a322b; background: none; color: #a8a096; cursor: pointer; letter-spacing: .1em; text-transform: uppercase; font-size: 11px; }
+    .anadir { margin: 10px; width: calc(100% - 20px); padding: 10px; border: 1px dashed var(--t-linea-2); background: none; color: var(--t-medio); cursor: pointer; letter-spacing: .1em; text-transform: uppercase; font-size: 11px; }
     .anadir:hover { border-color: var(--oro); color: var(--oro); }
 
     .centro { display: flex; flex-direction: column; min-width: 0; }
     .barra { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 18px; border-bottom: 1px solid var(--linea); }
     .seg { display: flex; border: 1px solid var(--linea); }
-    .seg button { background: none; border: 0; color: #8d857b; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding: 6px 11px; cursor: pointer; }
+    .seg button { background: none; border: 0; color: var(--t-tenue); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding: 6px 11px; cursor: pointer; }
     .seg button:hover { color: var(--claro); }
-    .seg button.on { background: var(--oro); color: #0b0908; }
+    .seg button.on { background: #e8b04a; color: #0b0908; }
     .barra .et { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); margin-right: -6px; }
     .barra .esp { flex: 1; }
-    .swatch { width: 22px; height: 22px; border: 1px solid #3a322b; cursor: pointer; padding: 0; }
+    .swatch { width: 22px; height: 22px; border: 1px solid var(--t-linea-2); cursor: pointer; padding: 0; }
     .swatch.on { outline: 2px solid var(--oro); outline-offset: 2px; }
     .grupo-tela, .grupo-detras { display: contents; }
     body.detras .grupo-tela, body.tela .grupo-detras { display: none; }
@@ -80,41 +80,41 @@ import Cabecera from '../../components/CabeceraMesa.astro';
     .marco canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: #000; border: 1px solid var(--linea); cursor: default; touch-action: none; }
     .marco canvas.mueve { cursor: move; }
     #sel { position: absolute; border: 1px dashed rgba(232,176,74,.85); pointer-events: none; display: none; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
-    #sel .esq { position: absolute; right: -7px; bottom: -7px; width: 12px; height: 12px; background: var(--oro); border: 1px solid #0b0908; pointer-events: auto; cursor: nwse-resize; }
-    #sel .et { position: absolute; left: -1px; top: -22px; background: var(--oro); color: #0b0908; font-size: 10px; letter-spacing: .08em; padding: 2px 6px; white-space: nowrap; text-transform: uppercase; }
-    .pie { padding: 8px 18px 12px; color: #4d473f; font-size: 11px; }
+    #sel .esq { position: absolute; right: -7px; bottom: -7px; width: 12px; height: 12px; background: #e8b04a; border: 1px solid #0b0908; pointer-events: auto; cursor: nwse-resize; }
+    #sel .et { position: absolute; left: -1px; top: -22px; background: #e8b04a; color: #0b0908; font-size: 10px; letter-spacing: .08em; padding: 2px 6px; white-space: nowrap; text-transform: uppercase; }
+    .pie { padding: 8px 18px 12px; color: var(--t-minimo); font-size: 11px; }
     body.en3d #lienzo { cursor: grab; } body.en3d #lienzo:active { cursor: grabbing; }
-    .pie b { color: #8d857b; font-weight: normal; border: 1px solid #3a322b; padding: 0 4px; }
+    .pie b { color: var(--t-tenue); font-weight: normal; border: 1px solid var(--t-linea-2); padding: 0 4px; }
 
     .prop { padding: 0 18px 20px; }
     .prop h3 { font: italic 300 26px/1.15 Georgia, serif; color: var(--claro); margin: 16px 0 2px; }
     .prop .gr { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); }
     .ctl { margin: 14px 0 0; }
-    .ctl label { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #8d857b; margin-bottom: 4px; }
+    .ctl label { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--t-tenue); margin-bottom: 4px; }
     .ctl label output { color: var(--claro); letter-spacing: .04em; }
     .ctl input[type=range] { width: 100%; accent-color: var(--oro); }
     .tog { display: flex; gap: 6px; margin-top: 16px; }
     .tog button { flex: 1; }
     .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 16px; }
-    .acciones .borrar:hover { border-color: #ff6b5a; color: #ff6b5a; }
-    .nota-dragon { margin-top: 16px; border: 1px solid #3a322b; padding: 10px 12px; font-size: 12px; line-height: 1.6; color: var(--claro); }
+    .acciones .borrar:hover { border-color: var(--t-mal); color: var(--t-mal); }
+    .nota-dragon { margin-top: 16px; border: 1px solid var(--t-linea-2); padding: 10px 12px; font-size: 12px; line-height: 1.6; color: var(--claro); }
     .nota-dragon .et { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); }
     .nota-dragon a { color: var(--oro); text-decoration: none; display: inline-block; margin-top: 6px; }
     .nota-dragon a:hover { text-decoration: underline; }
     .nota-dragon small { display: block; color: var(--tenue); font-size: 11px; }
     .ayuda-der { padding: 0 18px; color: var(--tenue); font-size: 12px; line-height: 1.7; }
-    .ayuda-der b { color: #a8a096; font-weight: normal; }
+    .ayuda-der b { color: var(--t-medio); font-weight: normal; }
 
-    dialog { background: #0f0c0b; color: var(--texto); border: 1px solid #3a322b; padding: 0; width: min(1100px, 92vw); max-height: 86vh; }
+    dialog { background: var(--t-panel); color: var(--texto); border: 1px solid var(--t-linea-2); padding: 0; width: min(1100px, 92vw); max-height: 86vh; }
     dialog::backdrop { background: rgba(0,0,0,.72); }
-    .bib-cab { display: flex; gap: 14px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--linea); position: sticky; top: 0; background: #0f0c0b; z-index: 1; }
+    .bib-cab { display: flex; gap: 14px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--linea); position: sticky; top: 0; background: var(--t-panel); z-index: 1; }
     .bib-cab h2 { font: italic 300 26px Georgia, serif; color: var(--claro); margin: 0; }
-    .bib-cab input { flex: 1; background: #14110e; border: 1px solid #3a322b; color: var(--claro); padding: 8px 10px; font: inherit; outline: none; }
+    .bib-cab input { flex: 1; background: var(--t-boton); border: 1px solid var(--t-linea-2); color: var(--claro); padding: 8px 10px; font: inherit; outline: none; }
     .bib-cab input:focus { border-color: var(--oro); }
     .bib { padding: 4px 18px 20px; overflow-y: auto; max-height: calc(86vh - 64px); }
     .bib .sub { margin: 18px 0 8px; }
     .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-    .tarjeta { background: #14110e; border: 1px solid #241f1a; cursor: pointer; padding: 0; text-align: left; }
+    .tarjeta { background: var(--t-boton); border: 1px solid var(--t-linea); cursor: pointer; padding: 0; text-align: left; }
     .tarjeta:hover { border-color: var(--oro); }
     .tarjeta canvas { width: 100%; aspect-ratio: 16/9; display: block; background: #000; }
     .tarjeta span { display: block; padding: 6px 9px 8px; font: italic 300 15px/1.2 Georgia, serif; color: var(--claro); }

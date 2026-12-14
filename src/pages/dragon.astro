@@ -22,26 +22,26 @@ import Cabecera from '../components/CabeceraMesa.astro';
   <meta name="robots" content="noindex, nofollow">
   <title>Dragón en la mesa · prueba de proyección</title>
   <style is:global>
-    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font: 12px/1.4 ui-monospace, monospace; color: #888; }
-    #stage { position: fixed; inset: 0; }
+    html, body { margin: 0; height: 100%; background: var(--t-fondo); overflow: hidden; font: 12px/1.4 ui-monospace, monospace; color: var(--t-tenue); }
+    #stage { position: fixed; inset: 0; background: #000; }
     #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
     /* la barra de abajo (Eze, 2026-12-06: sólo el dragón y las caras; la ayuda en un botón, no un texto sobre todo) */
     #barra { position: fixed; left: 0; right: 0; bottom: 0; height: 52px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; gap: 10px;
-      background: rgba(11,9,8,.94); border-top: 1px solid #2a241f; z-index: 5; transition: opacity .4s; }
+      background: var(--t-velo); border-top: 1px solid var(--t-linea); z-index: 5; transition: opacity .4s; }
     #variantes { display: flex; gap: 6px; }
-    #variantes button, #barra .accion { font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; color: #8d857b; border: 1px solid #2f2924; padding: 8px 12px 7px; cursor: pointer; }
-    #variantes button:hover, #barra .accion:hover { color: #f0ede8; border-color: #5a4a36; }
-    #variantes button.on { color: #0b0908; background: #e8b04a; border-color: #e8b04a; }
+    #variantes button, #barra .accion { font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; color: var(--t-tenue); border: 1px solid var(--t-linea-2); padding: 8px 12px 7px; cursor: pointer; }
+    #variantes button:hover, #barra .accion:hover { color: var(--t-titulo); border-color: var(--t-linea-3); }
+    #variantes button.on { color: #0b0908; background: #e8b04a; border-color: var(--t-oro-linea); }
     #variantes button.archivo { display: none; }
-    #variantes button.archivo.on { display: block; background: none; color: #e8b04a; }
+    #variantes button.archivo.on { display: block; background: none; color: var(--t-oro-texto); }
     #barra .hueco { flex: 1; }
-    #barra .estado { color: #e8b04a; letter-spacing: .14em; text-transform: uppercase; font-size: 10px; display: none; }
+    #barra .estado { color: var(--t-oro-texto); letter-spacing: .14em; text-transform: uppercase; font-size: 10px; display: none; }
     body.pausa #barra .estado { display: block; }
-    #barra #presentar { color: #e8b04a; border-color: #e8b04a; }
+    #barra #presentar { color: var(--t-oro-texto); border-color: var(--t-oro-linea); }
     #barra #presentar:hover { background: #e8b04a; color: #0b0908; }
-    #ayuda { position: fixed; right: 16px; bottom: 62px; width: 420px; z-index: 6; display: none; background: rgba(8,7,6,.97); border: 1px solid #2f2924; padding: 14px 16px; color: #9d958b; line-height: 1.9; }
+    #ayuda { position: fixed; right: 16px; bottom: 62px; width: 420px; z-index: 6; display: none; background: var(--t-velo); border: 1px solid var(--t-linea-2); padding: 14px 16px; color: var(--t-medio); line-height: 1.9; }
     body.ayuda #ayuda { display: block; }
-    #ayuda b { display: inline-block; min-width: 22px; padding: 0 5px; margin-right: 6px; border: 1px solid #3a332d; color: #f0ede8; font-weight: 400; text-align: center; line-height: 1.5; }
+    #ayuda b { display: inline-block; min-width: 22px; padding: 0 5px; margin-right: 6px; border: 1px solid var(--t-linea-2); color: var(--t-titulo); font-weight: 400; text-align: center; line-height: 1.5; }
     #msg { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 6; color: #e8b04a; pointer-events: none; }
     body.clean #barra, body.clean #ayuda { opacity: 0; pointer-events: none; }
     /* el escenario deja libres la barra de arriba y la de abajo (con la interfaz oculta, H o presentar, toda la pantalla) */
@@ -54,53 +54,53 @@ import Cabecera from '../components/CabeceraMesa.astro';
     /* el diseño: parte del dragón (Eze, 2026-12-06: el botón "diseño" entre los números no era buena UX), un panel fijo a
        la derecha, siempre abierto con el dragón plano, en pestañas; C lo pliega. El dragón se dibuja en lo que queda */
     #color { position: fixed; right: 0; top: 42px; bottom: 52px; width: 310px; box-sizing: border-box; z-index: 4; display: none; flex-direction: column;
-      background: #0b0908; border-left: 1px solid #2a241f; color: #b8b0a6; transition: opacity .4s; }
+      background: var(--t-fondo); border-left: 1px solid var(--t-linea); color: var(--t-suave); transition: opacity .4s; }
     body.modo-plano:not(.panel-cerrado) #color { display: flex; }
     body.modo-plano:not(.panel-cerrado):not(.clean) #stage { right: 310px; }
     body.clean #color { opacity: 0; pointer-events: none; }
     #color header { padding: 16px 18px 0; }
-    #color h3 { margin: 0 0 12px; font: italic 300 26px/1 Georgia, serif; color: #f0ede8; display: flex; justify-content: space-between; align-items: baseline; }
-    #color h3 button { font: 11px ui-monospace, monospace; letter-spacing: .1em; background: none; border: 0; color: #6f685f; cursor: pointer; }
-    #color h3 button:hover { color: #f0ede8; }
-    #pestanas { display: flex; border-bottom: 1px solid #2a241f; }
-    #pestanas button { flex: 1; font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; border: 0; border-bottom: 2px solid transparent; color: #8d857b; padding: 10px 0 9px; cursor: pointer; }
-    #pestanas button:hover { color: #f0ede8; }
-    #pestanas button.on { color: #f0ede8; border-bottom-color: #e8b04a; }
+    #color h3 { margin: 0 0 12px; font: italic 300 26px/1 Georgia, serif; color: var(--t-titulo); display: flex; justify-content: space-between; align-items: baseline; }
+    #color h3 button { font: 11px ui-monospace, monospace; letter-spacing: .1em; background: none; border: 0; color: var(--t-bajo); cursor: pointer; }
+    #color h3 button:hover { color: var(--t-titulo); }
+    #pestanas { display: flex; border-bottom: 1px solid var(--t-linea); }
+    #pestanas button { flex: 1; font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--t-tenue); padding: 10px 0 9px; cursor: pointer; }
+    #pestanas button:hover { color: var(--t-titulo); }
+    #pestanas button.on { color: var(--t-titulo); border-bottom-color: var(--t-oro-linea); }
     #color .cuerpo { flex: 1; overflow-y: auto; padding: 16px 18px; }
     #color .hoja { display: none; } #color .hoja.on { display: block; }
-    #color .pie { border-top: 1px solid #2a241f; padding: 12px 18px 14px; }
-    #color h4 { font: 10px ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: #6f685f; margin: 0 0 10px; }
+    #color .pie { border-top: 1px solid var(--t-linea); padding: 12px 18px 14px; }
+    #color h4 { font: 10px ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--t-bajo); margin: 0 0 10px; }
     #color .pie h4 { margin-bottom: 8px; }
     #vista { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
-    #vista button { font: 11px ui-monospace, monospace; background: #000; color: #b8b0a6; border: 1px solid #2f2924; padding: 7px 6px; cursor: pointer; }
-    #vista button.on { border-color: #e8b04a; color: #f0ede8; }
+    #vista button { font: 11px ui-monospace, monospace; background: var(--t-boton); color: var(--t-suave); border: 1px solid var(--t-linea-2); padding: 7px 6px; cursor: pointer; }
+    #vista button.on { border-color: var(--t-oro-linea); color: var(--t-titulo); }
     #color details { margin-top: 18px; }
-    #color summary { cursor: pointer; font: 10px ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: #8d857b; }
-    #color summary:hover { color: #f0ede8; }
+    #color summary { cursor: pointer; font: 10px ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--t-tenue); }
+    #color summary:hover { color: var(--t-titulo); }
     #color details[open] summary { margin-bottom: 10px; }
-    #color .nota { font-size: 11px; color: #6f685f; margin: 10px 0 0; line-height: 1.5; }
+    #color .nota { font-size: 11px; color: var(--t-bajo); margin: 10px 0 0; line-height: 1.5; }
     #presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    #presets button { font: 10.5px/1.25 ui-monospace, monospace; text-align: left; background: #000; color: #b8b0a6; border: 1px solid #2f2924; padding: 5px 6px 6px; cursor: pointer; }
-    #presets button:hover { border-color: #6f685f; }
-    #presets button.on { border-color: #e8b04a; color: #f0ede8; }
+    #presets button { font: 10.5px/1.25 ui-monospace, monospace; text-align: left; background: var(--t-boton); color: var(--t-suave); border: 1px solid var(--t-linea-2); padding: 5px 6px 6px; cursor: pointer; }
+    #presets button:hover { border-color: var(--t-linea-2); }
+    #presets button.on { border-color: var(--t-oro-linea); color: var(--t-titulo); }
     #presets button i { display: flex; height: 9px; margin-bottom: 5px; }
     #presets button i s { flex: 1; }
     .campo { display: grid; grid-template-columns: 34px 1fr 62px; gap: 8px; align-items: center; margin: 5px 0; }
-    .campo input[type=color] { width: 34px; height: 24px; padding: 0; border: 1px solid #3a332d; background: none; cursor: pointer; }
-    .campo b { color: #ddd5ca; font-weight: 400; display: block; }
-    .campo small { color: #6f685f; font-size: 10px; line-height: 1.2; display: block; }
-    .campo input[type=text] { width: 62px; box-sizing: border-box; font: 11px ui-monospace, monospace; background: #000; color: #b8b0a6; border: 1px solid #2f2924; padding: 3px 4px; }
+    .campo input[type=color] { width: 34px; height: 24px; padding: 0; border: 1px solid var(--t-linea-2); background: none; cursor: pointer; }
+    .campo b { color: var(--t-fuerte); font-weight: 400; display: block; }
+    .campo small { color: var(--t-bajo); font-size: 10px; line-height: 1.2; display: block; }
+    .campo input[type=text] { width: 62px; box-sizing: border-box; font: 11px ui-monospace, monospace; background: var(--t-boton); color: var(--t-suave); border: 1px solid var(--t-linea-2); padding: 3px 4px; }
     .acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
-    .acciones button { font: 11px ui-monospace, monospace; background: #000; color: #b8b0a6; border: 1px solid #3a332d; padding: 6px 9px; cursor: pointer; }
-    .acciones button:hover { border-color: #e8b04a; color: #f0ede8; }
-    .acciones button.on { border-color: #e8b04a; background: #e8b04a; color: #0b0908; }
+    .acciones button { font: 11px ui-monospace, monospace; background: var(--t-boton); color: var(--t-suave); border: 1px solid var(--t-linea-2); padding: 6px 9px; cursor: pointer; }
+    .acciones button:hover { border-color: var(--t-oro-linea); color: var(--t-titulo); }
+    .acciones button.on { border-color: var(--t-oro-linea); background: #e8b04a; color: #0b0908; }
     #alas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    #alas button { font: 11px ui-monospace, monospace; background: #000; color: #b8b0a6; border: 1px solid #2f2924; padding: 12px 6px; cursor: pointer; }
-    #alas button.on { border-color: #e8b04a; color: #f0ede8; }
-    .deslizador { display: grid; grid-template-columns: 40px 1fr 36px; gap: 8px; align-items: center; margin-top: 18px; color: #ddd5ca; }
+    #alas button { font: 11px ui-monospace, monospace; background: var(--t-boton); color: var(--t-suave); border: 1px solid var(--t-linea-2); padding: 12px 6px; cursor: pointer; }
+    #alas button.on { border-color: var(--t-oro-linea); color: var(--t-titulo); }
+    .deslizador { display: grid; grid-template-columns: 40px 1fr 36px; gap: 8px; align-items: center; margin-top: 18px; color: var(--t-fuerte); }
     .deslizador input { width: 100%; accent-color: #e8b04a; }
-    .deslizador span { color: #8d857b; text-align: right; }
-    #color-msg { min-height: 1.3em; margin-top: 8px; color: #e8b04a; }
+    .deslizador span { color: var(--t-tenue); text-align: right; }
+    #color-msg { min-height: 1.3em; margin-top: 8px; color: var(--t-oro-texto); }
     /* (con #stage delante: `#stage canvas` pesa más que `#plano` solo, y el lienzo del plano nunca se ocultaba: su último
        cuadro quedaba congelado encima del 3D al pasar del 6 al 1 o al 2; Eze, 2026-12-06: "es como que no carga") */
     #stage #plano { display: none; }

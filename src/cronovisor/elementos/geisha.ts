@@ -12,6 +12,7 @@
  */
 import type { Elemento } from './index';
 import { deformar } from './geishaMalla';
+import { juban } from './geishaJuban';
 import { noren, diseno, brisa } from './noren';
 import { DEFECTO, telaDe, claveDe, type NorenCfg } from './norenGeisha';
 
@@ -23,6 +24,16 @@ export const opciones = {
   seda: true, tela: true, tatuaje: true, rama: true, colgantes: true, petalos: true, rafagas: true,
 };
 export type Opcion = keyof typeof opciones;
+// cómo va vestida (Eze, 2026-12-14: "una versión sin tanto escote"): `original`, como se dibujó, o `discreta`, con la
+// prenda interior cruzada (geishaJuban.ts). Lo que se elige en /leo/geisha/ se recuerda en este navegador y vale en
+// todos los sitios donde sale ella (la página del proyecto, el editor del noren)
+export type Vestido = 'original' | 'discreta';
+const CLAVE_VESTIDO = 'geisha-vestido';
+const leerVestido = (): Vestido => { try { return localStorage.getItem(CLAVE_VESTIDO) === 'discreta' ? 'discreta' : 'original'; } catch { return 'original'; } };
+let vestido: Vestido = typeof window === 'undefined' ? 'original' : leerVestido();
+if(typeof window !== 'undefined') addEventListener('storage', e => { if(e.key === CLAVE_VESTIDO) vestido = leerVestido(); });
+export const vestidoActual = () => vestido;
+export function vestir(v: Vestido){ vestido = v; try { localStorage.setItem(CLAVE_VESTIDO, v); } catch {} }
 // un noren colgado detrás de ella (Eze, 2026-12-06: "a ver cómo queda", siempre activable; luego configurable, ver
 // norenGeisha.ts). Va entre el fondo y ella; en el diorama a media distancia (z 1.3), así sus sombras caen sobre la tela
 export const norenCfg: NorenCfg = { ...DEFECTO };
@@ -63,14 +74,15 @@ function pintar(g: CanvasRenderingContext2D, d: Datos, capas: Capa[]){
 }
 
 // lo que se pinta una vez por tamaño
-let cacheK = -1, figuraCv: HTMLCanvasElement | null = null, ramaCv: HTMLCanvasElement | null = null, colganteCv: HTMLCanvasElement | null = null, sprites: HTMLCanvasElement[] = [];
+let cacheK = -1, cacheVestido: Vestido = 'original', figuraCv: HTMLCanvasElement | null = null, ramaCv: HTMLCanvasElement | null = null, colganteCv: HTMLCanvasElement | null = null, sprites: HTMLCanvasElement[] = [];
 let sombraFig: HTMLCanvasElement | null = null, sombraRama: HTMLCanvasElement | null = null, borrosos: HTMLCanvasElement[] = [];
 function lienzo(w: number, h: number){ const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; }
 function cachear(d: Datos, k: number){
-  if(Math.abs(k - cacheK) < 1e-4) return;
-  cacheK = k;
+  if(Math.abs(k - cacheK) < 1e-4 && cacheVestido === vestido) return;
+  cacheK = k; cacheVestido = vestido;
   figuraCv = lienzo(d.ancho*k, d.alto*k);
   let g = figuraCv.getContext('2d')!; g.scale(k, k); pintar(g, d, d.figura);
+  if(vestido === 'discreta') juban(g, d.tintas);
   ramaCv = lienzo(d.ancho*k, d.alto*k);
   g = ramaCv.getContext('2d')!; g.scale(k, k); pintar(g, d, d.rama);
   colganteCv = lienzo(d.ancho*k, d.alto*k);

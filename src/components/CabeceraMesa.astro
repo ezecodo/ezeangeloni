@@ -22,23 +22,56 @@ const enlaces = [
   {elegidas.map(([e, href, texto, id]) => e ? <a href={href} class="elegida" data-estilo={e}>{texto}</a> : <a href={href} class:list={['elegida', { on: actual === id }]}>{texto}</a>)}
   <span class="sep"></span>
   {enlaces.map(([id, href, texto]) => <a href={href} class={id === actual ? 'on' : ''}>{texto}</a>)}
+  <button class="tema" type="button" aria-label="cambiar entre fondo claro y oscuro"></button>
 </nav>
+<script is:inline>
+  // el tema: oscuro por defecto; se recuerda en este navegador (`leo-tema`) y vale en todas las páginas del proyecto;
+  // ?tema=claro u oscuro en la dirección gana (para mandar un enlace). Aquí, en línea, para que no parpadee al cargar
+  (() => {
+    const K = 'leo-tema', raiz = document.documentElement;
+    const poner = t => { if(t === 'claro') raiz.dataset.tema = 'claro'; else delete raiz.dataset.tema; };
+    const guardar = t => { try { localStorage.setItem(K, t); } catch {} };
+    let t = new URLSearchParams(location.search).get('tema');
+    if(t === 'claro' || t === 'oscuro'){ guardar(t); const u = new URL(location.href); u.searchParams.delete('tema'); history.replaceState(null, '', u); } else { try { t = localStorage.getItem(K); } catch {} }
+    poner(t);
+    document.querySelector('.cabecera .tema').onclick = e => { const n = raiz.dataset.tema === 'claro' ? 'oscuro' : 'claro'; poner(n); guardar(n); e.currentTarget.blur(); };
+    addEventListener('storage', e => { if(e.key === K) poner(e.newValue); });
+  })();
+</script>
 <style is:global>
+  /* Los colores de la interfaz del proyecto, en sus dos temas (Eze, 2026-12-14: "un modo de fondo blanco, intercambiable").
+     Las páginas usan siempre estos nombres, por función; las piezas (lienzos, escenarios) conservan su propio fondo.
+     El oro tiene tres: de relleno (#e8b04a, igual en los dos, con texto oscuro encima), de texto y de línea, más
+     oscuros en el claro para que se lean sobre blanco. */
+  :root {
+    --t-fondo: #0b0908; --t-panel: #0f0c0b; --t-boton: #14110f; --t-marcado: #1b150e; --t-encendido: #3b1410; --t-velo: rgba(11,9,8,.92);
+    --t-titulo: #f0ede8; --t-fuerte: #ddd5ca; --t-texto: #cfc8bf; --t-suave: #b8b0a6; --t-medio: #a39b91; --t-tenue: #8d857b; --t-bajo: #6d655c; --t-minimo: #554e46;
+    --t-linea: #2a241f; --t-linea-2: #3a322b; --t-linea-3: #5a4a36; --t-oro-texto: #e8b04a; --t-oro-linea: #e8b04a; --t-mal: #ff7a5a; --t-bien: #9fe08a;
+  }
+  :root[data-tema='claro'] {
+    --t-fondo: #ffffff; --t-panel: #faf8f5; --t-boton: #f6f3ee; --t-marcado: #f9efdb; --t-encendido: #f6dcd5; --t-velo: rgba(255,255,255,.94);
+    --t-titulo: #17120e; --t-fuerte: #2a241f; --t-texto: #3a332c; --t-suave: #4d453d; --t-medio: #5a5249; --t-tenue: #686057; --t-bajo: #756c62; --t-minimo: #857c71;
+    --t-linea: #e4ded5; --t-linea-2: #cfc6ba; --t-linea-3: #a8977d; --t-oro-texto: #8a5a08; --t-oro-linea: #c08a1e; --t-mal: #b8361a; --t-bien: #3a7427;
+  }
   .cabecera { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; font: 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase;
-    position: sticky; top: 0; z-index: 20; background: rgba(11,9,8,.92); backdrop-filter: blur(6px); border-bottom: 1px solid #2a241f; padding: 12px 0 10px; }
+    position: sticky; top: 0; z-index: 20; background: var(--t-velo); backdrop-filter: blur(6px); border-bottom: 1px solid var(--t-linea); padding: 12px 0 10px; }
   .cabecera.fija { position: fixed; left: 0; right: 0; padding: 10px 16px 9px; transition: opacity .4s; }
   /* (Eze, 2026-12-06: a veces el clic "no entraba y mostraba el link": si el ratón se mueve unos píxeles al hacer clic,
      el navegador empieza a arrastrar el enlace en vez de abrirlo; medido, con 3 px ya no navegaba. Los enlaces del
      proyecto no se arrastran, y los de la barra tienen la misma zona de clic que los recuadrados) */
   body a { -webkit-user-drag: none; user-drag: none; }
-  .cabecera a { color: #8d857b; text-decoration: none; padding: 4px 4px 3px; margin: 0 -4px; border: 1px solid transparent; }
-  .cabecera a:hover { color: #f0ede8; }
-  .cabecera a.on { color: #e8b04a; }
-  .cabecera a.avance { color: #f0ede8; }
-  .cabecera a.avance.on { color: #e8b04a; }
-  .cabecera a.elegida { color: #f0ede8; border: 1px solid #5a4a36; padding: 4px 9px 3px; }
-  .cabecera a.elegida:hover { border-color: #e8b04a; }
-  .cabecera a.elegida.on { color: #0b0908; background: #e8b04a; border-color: #e8b04a; }
-  .cabecera .sep { width: 1px; height: 14px; background: #3a322b; }
+  .cabecera a { color: var(--t-tenue); text-decoration: none; padding: 4px 4px 3px; margin: 0 -4px; border: 1px solid transparent; }
+  .cabecera a:hover { color: var(--t-titulo); }
+  .cabecera a.on { color: var(--t-oro-texto); }
+  .cabecera a.avance { color: var(--t-titulo); }
+  .cabecera a.avance.on { color: var(--t-oro-texto); }
+  .cabecera a.elegida { color: var(--t-titulo); border: 1px solid var(--t-linea-3); padding: 4px 9px 3px; }
+  .cabecera a.elegida:hover { border-color: var(--t-oro-linea); }
+  .cabecera a.elegida.on { color: #0b0908; background: #e8b04a; border-color: var(--t-oro-linea); }
+  .cabecera .sep { width: 1px; height: 14px; background: var(--t-linea-2); }
+  .cabecera .tema { margin-left: auto; font: inherit; letter-spacing: inherit; text-transform: inherit; background: none; color: var(--t-tenue); border: 1px solid var(--t-linea-2); padding: 4px 9px 3px; cursor: pointer; white-space: nowrap; }
+  .cabecera .tema:hover { color: var(--t-titulo); border-color: var(--t-oro-linea); }
+  .cabecera .tema::before { content: '☀ claro'; }
+  :root[data-tema='claro'] .cabecera .tema::before { content: '☾ oscuro'; }
   body.clean .cabecera, body.limpio .cabecera { opacity: 0; pointer-events: none; }
 </style>

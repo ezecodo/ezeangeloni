@@ -518,6 +518,15 @@ is always in view (Eze: to jump between the modules; its links can't be dragged,
 `/barra/` (its panels moved down to 50 px) and `/dragon/`, where H hides it with the rest of the interface (it's what
 goes to the projector) and `tools/video/mesa-usb.mjs` hides it from recordings.
 
+**Light and dark** (Eze, 2026-12-14: "un modo de fondo blanco, intercambiable"): the button at the right end of the
+nav bar (`☀ claro` / `☾ oscuro`) switches every project page (/leo/*, /dragon/, /barra/; not /entrada/ or /caras/). Dark
+is the default; remembered in `leo-tema`, followed live by other tabs, and `?tema=claro` in a link sets it (then leaves
+the address). The interface's colours are tokens by role (`--t-fondo`, `--t-titulo`, `--t-linea`, `--t-oro-texto`…),
+both sets defined in `CabeceraMesa.astro` (`:root[data-tema='claro']`): in these pages never write an interface colour by
+hand, use a token. Gold as a fill stays #e8b04a with dark text on it; gold text and lines get darker on white. The
+pieces keep their own background (they're the work, not the interface), except /leo/'s cover, where in light the dragon
+crosses the page's white (`sinFondo`).
+
 **The style** (`src/cronovisor/dragon/estilo.ts`): the flat dragon's graphic rules extracted as code, the base for
 designing the elements (Eze chose designing them here in code over Claude Design, so they're born animatable in the
 same engine): the palette (`C`, `PALETA` with each colour's role), `SOMBRA`, the flame `llama()` (the base shape, its
@@ -622,8 +631,12 @@ Elements are 2D and static for now (Eze: design first); each keeps its planned m
   and present buttons out; keys 1 / 2, space pause, F fullscreen, H hides the interface; `?v=plana`); and chapter **4 · La geisha** on /leo/ (the elements are 5, the steps
   6; she's left out of the elements gallery there, like the dragon and the faces). Starters
   **La geisha** / **La geisha en profundidad** in the noren editor (red cloth, 3 panels: the slits fall beside her face). She wears an off-shoulder
-  kimono; Eze decides whether that suits the restaurant's door (a closed-kimono version can be asked from Gemini and
-  run through the same script).
+  kimono. **Without the neckline** (Eze, 2026-12-14: "una versión sin tanto escote"): `geishaJuban.ts` draws the crossed
+  under-garment every kimono has (juban: cream edge, red collar, seigaiha cloth, engraved hatching) over the figure,
+  between the two lapels, in image coordinates, on the same canvas, so the mesh and shadows take it along; face,
+  shoulders and tattoo untouched. Chosen in /leo/geisha/ (Versión: original / sin escote; `vestir`), remembered in
+  `geisha-vestido` and followed everywhere she appears in that browser; `?vestido=discreta` in the address wins. The
+  original is the default. A fully closed kimono (shoulders covered, so no tattoo) isn't made.
 - **Wagara** (`wagara.ts`, group "Patrones tradicionales (wagara)"; planned: pulse or change colour to the restaurant's
   music): **Seigaiha** (fans of concentric rings, deep red outside to pale gold inside, rows overlapping like tiles, cream
   rim on the outer ring's upper left; **animated**, the first element to move, 2026-11-27: a broad swell crosses the
