@@ -637,6 +637,37 @@ Elements are 2D and static for now (Eze: design first); each keeps its planned m
   shoulders and tattoo untouched. Chosen in /leo/geisha/ (Versión: original / sin escote; `vestir`), remembered in
   `geisha-vestido` and followed everywhere she appears in that browser; `?vestido=discreta` in the address wins. The
   original is the default. A fully closed kimono (shoulders covered, so no tattoo) isn't made.
+- **Kong · neón** (`kong.ts`, page **`/leo/kong/`**, Eze, 2026-12-14): the restaurant is called **KONG** (El Born, 2027;
+  *noren* is only its N), and its brand book (SoléStudio, `~/Downloads/Kong_IdentidadVisual.pdf`, two logo proposals, not
+  decided then; palette AKA #D11D1E, SUMI #000000, GOHAN #F4F0E5, DAIDAI #E16622, ANZU #F59D4A) has a samurai that is
+  another face turned 180°. Here it's a neon sign that **draws itself**: `tools/kong/preparar.py` (needs scikit-image in a
+  venv) turns the book's vectors (`tools/kong/*.svg`) into centre lines traced as long strokes → `public/leo/kong/kong.json`;
+  the element blows each tube end to end with a spark at its tip, it stutters and stays lit with «DRINK SAKE» (a
+  wink was tried and dropped: Eze didn't like it), then Leo's dragon crosses **behind** the sign and as it passes the samurai turns 180° in its ring: the other face, «STAY
+  KONG», power cut; stateless, 27 s. `kong-1` and `kong-2`, one per proposal; `kong-dragon`, the dragon
+  alone (18 s). The neon dragon (`kongDragon.ts`) is the same `DragonPlano` drawn through a Proxy of the context: each
+  fill erases what's under it and strokes its outline as a tube coloured by its palette role, so it follows the design
+  left on /dragon/ (head, eyes, wings; not its colours). Painted in two phases, the light on the wall (plaster texture
+  over it, `pared`) and then the tubes; what's fully drawn is cached as sprites (`sello`): 60 fps. Keys 1 / 2 / 3, R, space, ← →, F, H; `?v=2`, `?t=9`. The drawings are SoléStudio's: permission to animate them
+  pending. The geisha's noren still says NOREN.
+- **Kong · arroz** (`kongArroz.ts`, same page `/leo/kong/`, keys 4 / 5, C: red or black ground, `?fondo=negro`; Eze,
+  2026-12-14: the owner's own idea, rice grains forming the restaurant's name; the G of KONG is gohan, their cream is
+  "the white of rice", "No rice, no sushi"). Real 3D (instanced grains of Japanese rice, sun with shadows on a
+  `ShadowMaterial` floor, so the ground stays the exact brand red), both logos from their vectors
+  (`public/leo/kong/logo-1.svg`, `logo-2.svg`): grains are placed by dart throwing on the logo's distance field, the
+  edge ones lying along the outline so the letters read crisp. 22 s: they rain and bounce, run to their places, one last
+  grain falls in, a slap on the table makes them jump, a breath blows them off. **In neon** (the default on the page,
+  `fondo` neon / rojo / negro; Eze found the realistic rice far from the signs' look): the same grains as embers, dark
+  with a lit outline (`BRASA`), and the last grain closes the circuit: the light runs from it through the tubes (3D
+  tubes of `kong.json`'s logo lines, both logos as outlines) and KONG switches on; the slap cuts the power. Own
+  elements `kong-arroz-neon-1/2`. Logo 3 is the book's stacked KO/NG (key 6), for tall formats. **Instagram story:**
+  `node tools/video/kong-story.mjs <1|2|3> [neon|rojo|negro] [out.mp4]` (dev server running; frame by frame with motion
+  blur; `FOTOS=3,14` only shoots those seconds). It drives the page through `window.__kong` (`lista`,
+  `dibujar`, `parar`) and averages sub-frames (14 while the rice falls or blows, 5 otherwise: with 4 the grains left
+  ladders of ghosts). In tall frames `poner` stretches the scatter so the rice fills the screen. Delivered 2026-12-14 in
+  `~/Desktop/kong-historias/` (logo 1, 1 stacked, 2, and both in a row, 43 s, joined by hand with ffmpeg), neon, silent.
+  The faces for a phone: `BASE=http://localhost:4455 node tools/video/caras-story.mjs out.mp4` (1080×1920, 36 s, 5.6 MB). The page caps the canvas at ~1900 px wide (the glow is costly on retina). Stateless (no simulated physics), exact
+  loop, 60 fps.
 - **Wagara** (`wagara.ts`, group "Patrones tradicionales (wagara)"; planned: pulse or change colour to the restaurant's
   music): **Seigaiha** (fans of concentric rings, deep red outside to pale gold inside, rows overlapping like tiles, cream
   rim on the outer ring's upper left; **animated**, the first element to move, 2026-11-27: a broad swell crosses the
