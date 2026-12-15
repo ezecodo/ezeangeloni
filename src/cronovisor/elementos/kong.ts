@@ -194,7 +194,7 @@ function brillo(c: number, sem: number){
   if(hash(s*2.9 + sem) < .1 && f > i && f < i + .2) k *= hash(paso(f) + s) < .5 ? .35 : .8;
   return k;
 }
-function dibujarKong(g: CanvasRenderingContext2D, w: number, h: number, t: number, cual: 1 | 2){
+function dibujarKong(g: CanvasRenderingContext2D, w: number, h: number, t: number, cual: 1 | 2, conDragon = true){
   preparar();
   g.fillStyle = PARED; g.fillRect(0, 0, w, h);
   const d = datos; if(!d) return;
@@ -219,7 +219,7 @@ function dibujarKong(g: CanvasRenderingContext2D, w: number, h: number, t: numbe
   // el dragón, detrás del cartel: el fondo del aro es un vidrio ahumado (se lo adivina pasar) y alrededor de las
   // palabras se aparta un poco
   let capa: HTMLCanvasElement | null = null;
-  if(vuela && k > 0){
+  if(vuela && k > 0 && conDragon){
     capa = capaDragon(w, h, ancho ? w*.6 : w*.8, vu, t, gr*.85, x => Math.min(lim(x/(w*.2) + .12), lim((w - x)/(w*.14) + .12)), q => {
       q.globalCompositeOperation = 'destination-out';
       q.fillStyle = 'rgba(0,0,0,.86)'; q.beginPath(); q.arc(cx, cy, R, 0, Math.PI*2); q.fill();
@@ -295,6 +295,10 @@ export const kong2: Elemento = {
   descripcion: 'El samurái reversible de la propuesta 2 (dibujo de SoléStudio, del libro de marca) hecho cartel de neón: melancólico de un lado, sereno del otro.',
   animacion: ANIMACION, dibujar: (g, w, h, t) => dibujarKong(g, w, h, t, 2), listo,
 };
+// los samuráis solos, sin el dragón que cruza por detrás (la presentación para Leo, /leo/presentacion/: el dragón va
+// en su propia sección). No están en ELEMENTOS.
+export const kong1Solo: Elemento = { ...kong1, id: 'kong-1-solo', dibujar: (g, w, h, t) => dibujarKong(g, w, h, t, 1, false) };
+export const kong2Solo: Elemento = { ...kong2, id: 'kong-2-solo', dibujar: (g, w, h, t) => dibujarKong(g, w, h, t, 2, false) };
 export const kongDragon: Elemento = {
   id: 'kong-dragon', grupo: GRUPO, nombre: 'Kong · el dragón en neón',
   descripcion: 'El dragón plano que eligió Leo, con las mismas llamas, alas y cabeza, hecho tubo de neón: cada llama es un vidrio que se sopla de punta a punta.',

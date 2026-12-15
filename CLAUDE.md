@@ -668,6 +668,15 @@ Elements are 2D and static for now (Eze: design first); each keeps its planned m
   `~/Desktop/kong-historias/` (logo 1, 1 stacked, 2, and both in a row, 43 s, joined by hand with ffmpeg), neon, silent.
   The faces for a phone: `BASE=http://localhost:4455 node tools/video/caras-story.mjs out.mp4` (1080×1920, 36 s, 5.6 MB). The page caps the canvas at ~1900 px wide (the glow is costly on retina). Stateless (no simulated physics), exact
   loop, 60 fps.
+- **KONG en movimiento, para Leo** (`src/pages/leo/presentacion.astro`, **`/leo/presentacion/`**, Eze, 2026-12-15: "un
+  link donde aparezcan los logos animados, las caras y los logos"): one scrolling page to send him, behind the project
+  password like all /leo/, without the project bar and in the brand's own colours (AKA, SUMI, GOHAN, ANZU) instead of the
+  theme tokens, on purpose (a presentation of KONG, not a tool). Top to bottom: the text logos still (the book's vectors as
+  CSS masks on red / black / cream), the name in rice lighting up in neon (logo 1 / 2 / KO/NG, neon / on red / on black),
+  the two samurai in neon **without the dragon** (`kong1Solo`/`kong2Solo` in `kong.ts`: `dibujarKong(…, conDragon =
+  false)`; Eze wanted the dragon apart), the neon dragon, and the faces. Each piece draws only while on screen and starts
+  from 0 every time it scrolls into view (so the neon is seen being blown); `⤢ grande` puts one in fullscreen (hidden
+  where element fullscreen doesn't exist, iPhone). Works on a phone (4:5 / 4:3 frames under 720 px).
 - **Wagara** (`wagara.ts`, group "Patrones tradicionales (wagara)"; planned: pulse or change colour to the restaurant's
   music): **Seigaiha** (fans of concentric rings, deep red outside to pale gold inside, rows overlapping like tiles, cream
   rim on the outer ring's upper left; **animated**, the first element to move, 2026-11-27: a broad swell crosses the

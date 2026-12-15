@@ -1,0 +1,211 @@
+---
+/**
+ * KONG en movimiento: la página que Eze le manda a Leo (2026-12-15: "un link donde aparezcan los logos animados, las
+ * caras y los logos, así él lo abre y lo ve bien"). Detrás de la contraseña del proyecto como todo /leo/; sin la barra
+ * del proyecto (que vea sólo esto) y con los colores de la marca (AKA, SUMI, GOHAN, DAIDAI) en vez de los tokens del
+ * tema, a propósito: es una presentación de KONG, no una herramienta.
+ * De arriba abajo: los logos de texto quietos (los vectores del libro de marca de SoléStudio), el nombre escrito con
+ * arroz que se enciende en neón, los dos samuráis en neón (sin el dragón: Eze lo quiso aparte), el dragón en neón, y
+ * las caras. Cada pieza se dibuja con el mismo código que las herramientas, sólo mientras está a la vista, y empieza
+ * desde el principio cada vez que entra en pantalla (así se ve el neón soplándose). Pensada también para el teléfono.
+ */
+const FECHA = '15 de diciembre de 2026';
+---
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b0605">
+  <title>KONG · en movimiento</title>
+  <style is:global>
+    :root { --aka: #d11d1e; --sumi: #0b0605; --gohan: #f4f0e5; --daidai: #e16622; --anzu: #f59d4a; --tenue: rgba(244,240,229,.62); --linea: rgba(244,240,229,.12); }
+    html, body { margin: 0; background: var(--sumi); color: var(--gohan); font: 15px/1.6 ui-monospace, Menlo, monospace; -webkit-text-size-adjust: 100%; }
+    .ancho { max-width: 1180px; margin: 0 auto; padding: 0 max(20px, env(safe-area-inset-left)); }
+    .kicker { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--anzu); margin: 0 0 10px; }
+    h1, h2 { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 300; margin: 0; color: var(--gohan); }
+    h2 { font-size: clamp(30px, 4.6vw, 54px); line-height: 1.08; margin-bottom: 12px; }
+    .lead { font: 300 clamp(17px, 2vw, 20px)/1.5 Georgia, serif; color: var(--tenue); max-width: 720px; margin: 0 0 26px; }
+    section { padding: clamp(48px, 8vw, 88px) 0; border-bottom: 1px solid var(--linea); }
+
+    /* portada */
+    #portada { min-height: 78vh; display: flex; align-items: center; background: radial-gradient(ellipse at 50% 110%, rgba(209,29,30,.35), transparent 60%); }
+    #portada .marca { width: min(560px, 82vw); aspect-ratio: 1000/365; background: var(--gohan); -webkit-mask: url(/leo/kong/logo-2.svg) center/contain no-repeat; mask: url(/leo/kong/logo-2.svg) center/contain no-repeat; margin: 18px 0 26px; }
+    #portada p.sub { font: 300 clamp(18px, 2.4vw, 24px)/1.45 Georgia, serif; color: var(--tenue); max-width: 640px; margin: 0; }
+    .indice { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 30px; padding: 0; list-style: none; }
+    .indice a { color: var(--gohan); text-decoration: none; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; border-bottom: 1px solid rgba(244,240,229,.3); padding-bottom: 2px; }
+    .indice a:hover { border-color: var(--anzu); color: var(--anzu); }
+
+    /* logos quietos */
+    .logos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .logo { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 16/10; }
+    .logo i { display: block; width: 72%; height: 50%; -webkit-mask: center/contain no-repeat; mask: center/contain no-repeat; }
+    .logo span { position: absolute; left: 12px; bottom: 9px; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; opacity: .7; }
+    .logo.apilado { grid-column: span 2; aspect-ratio: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .logo.apilado > div { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 16/10; }
+    .logo.apilado i { width: 46%; height: 70%; }
+    .rojo { background: var(--aka); color: var(--gohan); } .rojo i { background: var(--gohan); }
+    .negro { background: #000; color: var(--gohan); border: 1px solid var(--linea); } .negro i { background: var(--gohan); }
+    .crema { background: var(--gohan); color: var(--sumi); } .crema i { background: var(--sumi); }
+
+    /* lo que se mueve */
+    .lienzo { position: relative; background: #000; }
+    .lienzo canvas { display: block; width: 100%; height: 100%; }
+    .ancha { aspect-ratio: 16/9; }
+    .alta { aspect-ratio: 4/5; }
+    .cuadrada { aspect-ratio: 1; max-width: 760px; margin: 0 auto; }
+    .par { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .pie { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+    .pie .nombre { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); margin-right: auto; }
+    button { font: 11px ui-monospace, Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; background: none; color: var(--tenue); border: 1px solid rgba(244,240,229,.25); padding: 9px 13px 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    button:hover { color: var(--gohan); border-color: rgba(244,240,229,.5); }
+    button.on { background: var(--aka); border-color: var(--aka); color: var(--gohan); }
+    .grupo { display: inline-flex; } .grupo button + button { border-left: 0; }
+    .grande { margin-left: 4px; }
+    .cargando { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: rgba(244,240,229,.4); pointer-events: none; }
+    .lienzo:fullscreen { background: #000; } .lienzo:fullscreen canvas { object-fit: contain; }
+    footer { padding: 40px 0 calc(60px + env(safe-area-inset-bottom)); color: rgba(244,240,229,.45); font-size: 12px; }
+
+    @media (max-width: 720px) {
+      .logos, .par, .logo.apilado { grid-template-columns: 1fr; }
+      .logo.apilado { grid-column: auto; }
+      .ancha.movil-alta { aspect-ratio: 4/5; }
+      .ancha.movil-media { aspect-ratio: 4/3; }
+    }
+  </style>
+</head>
+<body>
+  <section id="portada"><div class="ancho">
+    <p class="kicker">Propuestas en movimiento · {FECHA}</p>
+    <div class="marca" role="img" aria-label="KONG"></div>
+    <p class="sub">Los logos, el nombre escrito con arroz, los samuráis y el dragón en neón, y las caras. Todo lo que se mueve aquí es en vivo: baja despacio y cada pieza empieza cuando aparece.</p>
+    <ul class="indice">
+      <li><a href="#logos">Los logos</a></li><li><a href="#arroz">El arroz</a></li><li><a href="#samurais">Los samuráis</a></li><li><a href="#dragon">El dragón</a></li><li><a href="#caras">Las caras</a></li>
+    </ul>
+  </div></section>
+
+  <section id="logos"><div class="ancho">
+    <p class="kicker">1 · Los logos</p>
+    <h2>Las dos propuestas del nombre</h2>
+    <p class="lead">Del libro de marca de SoléStudio: el logo grueso, el fino con su guion sobre la G, y la versión apilada para formatos altos, sobre los colores de la casa.</p>
+    <div class="logos">
+      <div class="logo rojo"><i style="-webkit-mask-image:url(/leo/kong/logo-1.svg);mask-image:url(/leo/kong/logo-1.svg)"></i><span>Propuesta 1</span></div>
+      <div class="logo negro"><i style="-webkit-mask-image:url(/leo/kong/logo-2.svg);mask-image:url(/leo/kong/logo-2.svg)"></i><span>Propuesta 2</span></div>
+      <div class="logo apilado">
+        <div class="crema"><i style="-webkit-mask-image:url(/leo/kong/logo-3.svg);mask-image:url(/leo/kong/logo-3.svg)"></i><span>Propuesta 1 · apilado</span></div>
+        <div class="rojo"><i style="background:var(--sumi);-webkit-mask-image:url(/leo/kong/logo-3.svg);mask-image:url(/leo/kong/logo-3.svg)"></i><span>Apilado · sumi sobre aka</span></div>
+      </div>
+    </div>
+  </div></section>
+
+  <section id="arroz"><div class="ancho">
+    <p class="kicker">2 · El nombre en arroz</p>
+    <h2>Granos que forman el nombre y lo encienden</h2>
+    <p class="lead">La G de KONG es gohan: el arroz que se comparte. Los granos llueven, corren a su lugar, el último cierra el circuito y el nombre se enciende; un golpe en la mesa corta la luz.</p>
+    <div class="lienzo ancha movil-media" id="l-arroz"><canvas></canvas><div class="cargando">cargando…</div></div>
+    <div class="pie">
+      <span class="nombre">Elige</span>
+      <span class="grupo" id="op-logo"><button data-v="1" class="on">Logo 1</button><button data-v="2">Logo 2</button><button data-v="3">KO/NG</button></span>
+      <span class="grupo" id="op-fondo"><button data-f="neon" class="on">Neón</button><button data-f="rojo">Sobre rojo</button><button data-f="negro">Sobre negro</button></span>
+      <button class="grande" data-l="l-arroz">⤢ grande</button>
+    </div>
+  </div></section>
+
+  <section id="samurais"><div class="ancho">
+    <p class="kicker">3 · Los samuráis</p>
+    <h2>El samurái de dos caras, en neón</h2>
+    <p class="lead">Cada propuesta con su samurái, hecho cartel de neón: el tubo se va soplando trazo a trazo, se enciende con «Drink sake», y el samurái gira dentro del aro: es la otra cara. «Stay kong», y se corta la luz.</p>
+    <div class="par">
+      <div>
+        <div class="lienzo alta" id="l-sam1"><canvas></canvas><div class="cargando">cargando…</div></div>
+        <div class="pie"><span class="nombre">Propuesta 1 · el del sombrero</span><button class="grande" data-l="l-sam1">⤢ grande</button></div>
+      </div>
+      <div>
+        <div class="lienzo alta" id="l-sam2"><canvas></canvas><div class="cargando">cargando…</div></div>
+        <div class="pie"><span class="nombre">Propuesta 2 · el de dos moños</span><button class="grande" data-l="l-sam2">⤢ grande</button></div>
+      </div>
+    </div>
+  </div></section>
+
+  <section id="dragon"><div class="ancho">
+    <p class="kicker">4 · El dragón</p>
+    <h2>El dragón, hecho de tubos de neón</h2>
+    <p class="lead">El mismo dragón plano que elegiste, con sus llamas, sus alas y su cabeza: cada llama es un vidrio que se sopla de punta a punta. Se traza de la cabeza a la cola, vive un rato y se apaga.</p>
+    <div class="lienzo ancha movil-media" id="l-dragon"><canvas></canvas></div>
+    <div class="pie"><span class="nombre">El dragón en neón</span><button class="grande" data-l="l-dragon">⤢ grande</button></div>
+  </div></section>
+
+  <section id="caras"><div class="ancho">
+    <p class="kicker">5 · Las caras</p>
+    <h2>Rostros que se transforman</h2>
+    <p class="lead">Nueve rostros (generados, no son personas reales) que se funden lentamente uno en otro, en la oscuridad. Un bucle de 36 segundos, para la pared.</p>
+    <div class="lienzo cuadrada" id="l-caras"><canvas></canvas><div class="cargando">cargando…</div></div>
+    <div class="pie" style="max-width:760px;margin:12px auto 0"><span class="nombre">Las caras</span><button class="grande" data-l="l-caras">⤢ grande</button></div>
+  </div></section>
+
+  <footer><div class="ancho">
+    Logos y samuráis: libro de marca de SoléStudio. Animación y código: Eze Angeloni. Todo se dibuja en vivo en tu navegador.
+  </div></footer>
+
+  <script>
+    import { kong1Solo, kong2Solo, kongDragon } from '../../cronovisor/elementos/kong';
+    import { kongArroz1, kongArroz2, kongArroz3, arroz } from '../../cronovisor/elementos/kongArroz';
+    import { carasMorph } from '../../cronovisor/elementos/caras';
+    import type { Elemento } from '../../cronovisor/elementos';
+
+    const DPR = Math.min(1.5, devicePixelRatio || 1);
+    const ARROZ: Record<string, Elemento> = { 1: kongArroz1, 2: kongArroz2, 3: kongArroz3 };
+    arroz.fondo = 'neon';
+
+    // cada lienzo: qué dibuja, si está a la vista, y su propio reloj (vuelve a cero cuando entra en pantalla)
+    interface Vivo { caja: HTMLElement; cv: HTMLCanvasElement; g: CanvasRenderingContext2D; el: () => Elemento; max: number; visto: boolean; t: number; }
+    const vivos: Vivo[] = [];
+    const io = new IntersectionObserver(es => {
+      for(const e of es){ const v = vivos.find(v => v.caja === e.target); if(!v) continue; if(e.isIntersecting && !v.visto) v.t = 0; v.visto = e.isIntersecting; }
+    }, { threshold: .25 });
+    function vivo(id: string, el: () => Elemento, max = 1500){
+      const caja = document.getElementById(id)!, cv = caja.querySelector('canvas')!;
+      const v: Vivo = { caja, cv, g: cv.getContext('2d')!, el, max, visto: false, t: 0 };
+      vivos.push(v); io.observe(caja); return v;
+    }
+    let logo = '1';
+    const vArroz = vivo('l-arroz', () => ARROZ[logo], 1400);
+    vivo('l-sam1', () => kong1Solo, 1100);
+    vivo('l-sam2', () => kong2Solo, 1100);
+    vivo('l-dragon', () => kongDragon, 1500);
+    vivo('l-caras', () => carasMorph, 1100);
+
+    // el arroz: logo y fondo; cambiar empieza de nuevo
+    const marcar = (sel: string, attr: string, val: string) => document.querySelectorAll<HTMLButtonElement>(`${sel} button`).forEach(b => b.classList.toggle('on', b.dataset[attr] === val));
+    document.querySelectorAll<HTMLButtonElement>('#op-logo button').forEach(b => b.onclick = () => { logo = b.dataset.v!; marcar('#op-logo', 'v', logo); vArroz.t = 0; b.blur(); });
+    document.querySelectorAll<HTMLButtonElement>('#op-fondo button').forEach(b => b.onclick = () => { arroz.fondo = b.dataset.f as typeof arroz.fondo; marcar('#op-fondo', 'f', b.dataset.f!); vArroz.t = 0; b.blur(); });
+
+    // ⤢ grande: la pieza a pantalla completa (donde el navegador lo permite; en iPhone no hay pantalla completa de un elemento)
+    const puede = !!document.fullscreenEnabled;
+    document.querySelectorAll<HTMLButtonElement>('button.grande').forEach(b => {
+      if(!puede){ b.remove(); return; }
+      b.onclick = () => { const v = vivos.find(v => v.caja.id === b.dataset.l)!; v.t = 0; v.caja.requestFullscreen?.().catch(() => {}); b.blur(); };
+    });
+
+    let antes = performance.now();
+    function cuadro(now: number){
+      const dt = Math.min(.1, (now - antes)/1000); antes = now;
+      for(const v of vivos){
+        if(!v.visto && document.fullscreenElement !== v.caja) continue;
+        const el = v.el(), listo = el.listo?.() ?? true;
+        const r = v.cv.getBoundingClientRect(), k = Math.min(DPR, v.max/Math.max(1, r.width));
+        const w = Math.max(2, Math.round(r.width*k)), h = Math.max(2, Math.round(r.height*k));
+        if(v.cv.width !== w || v.cv.height !== h){ v.cv.width = w; v.cv.height = h; }
+        const g = v.g;
+        g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.shadowBlur = 0;
+        g.lineJoin = 'round'; g.lineCap = 'round'; g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+        if(listo){ v.t += dt; v.caja.querySelector('.cargando')?.remove(); }
+        el.dibujar(g, w, h, v.t);
+      }
+      requestAnimationFrame(cuadro);
+    }
+    requestAnimationFrame(cuadro);
+  </script>
+</body>
+</html>
