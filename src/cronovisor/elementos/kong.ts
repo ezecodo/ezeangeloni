@@ -17,7 +17,7 @@ import { dragonNeon } from './kongDragon';
 
 interface Trazo { l: number; p: number[]; camino?: Path2D; ini?: number }
 interface Pieza { w: number; h: number; t: Trazo[] }
-type Datos = Record<'samurai1' | 'samurai2' | 'logo1' | 'logo2' | 'drink' | 'stay', Pieza>;
+type Datos = Record<'samurai1' | 'samurai2' | 'logo1' | 'logo2' | 'logo3' | 'drink' | 'stay', Pieza>;
 let datos: Datos | null = null, fallo = false, pidiendo = false;
 function preparar(){
   if(datos || fallo || pidiendo) return;
@@ -163,10 +163,13 @@ export function pared(g: CanvasRenderingContext2D, w: number, h: number){
 // el dragón, en su capa: se traza al entrar por la izquierda y se destraza al salir
 const dragones = new Map<string, DragonPlano>();
 let capaD: HTMLCanvasElement | null = null, chicaD: HTMLCanvasElement | null = null;
-function capaDragon(w: number, h: number, L: number, u: number, t: number, gr: number, q: (x: number, y: number) => number, despues?: (g: CanvasRenderingContext2D) => void){
+// las alas del dragón de neón, si una página quiere fijarlas (la presentación para Leo: las de fuego, las que le gustan
+// a Eze), en vez de las del diseño guardado en /dragon/
+export const neonDragon: { alas: DragonPlano['alaForma'] | null } = { alas: null };
+export function capaDragon(w: number, h: number, L: number, u: number, t: number, gr: number, q: (x: number, y: number) => number, despues?: (g: CanvasRenderingContext2D) => void){
   const k = `${w}x${h}|${Math.round(L)}`; let d = dragones.get(k);
   if(!d){ if(dragones.size > 6) dragones.clear(); d = new DragonPlano(w, h, L); dragones.set(k, d); }
-  aplicarForma(d);
+  aplicarForma(d); if(neonDragon.alas) d.alaForma = neonDragon.alas;
   capaD = lienzo(capaD, w, h); const g = capaD.getContext('2d')!;
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, w, h);
   const ch: [number, number][] = [];
@@ -175,7 +178,7 @@ function capaDragon(w: number, h: number, L: number, u: number, t: number, gr: n
   despues?.(g); g.globalCompositeOperation = 'source-over';
   return capaD;
 }
-function pegarDragon(g: CanvasRenderingContext2D, c: HTMLCanvasElement, w: number, h: number, M: number, k: number, fase: Fase){
+export function pegarDragon(g: CanvasRenderingContext2D, c: HTMLCanvasElement, w: number, h: number, M: number, k: number, fase: Fase){
   if(fase === 'tubo'){ g.save(); g.globalAlpha = k; g.drawImage(c, 0, 0); g.restore(); return; }
   const z = Math.min(1, 520/Math.max(w, h)); chicaD = lienzo(chicaD, Math.round(w*z), Math.round(h*z));
   const q = chicaD.getContext('2d')!; q.clearRect(0, 0, chicaD.width, chicaD.height); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, chicaD.width, chicaD.height);
@@ -267,6 +270,45 @@ function dibujarKong(g: CanvasRenderingContext2D, w: number, h: number, t: numbe
   g.restore();
   g.globalAlpha = 1;
 }
+
+// el nombre solo, hecho cartel (la presentación para Leo, 2026-12-15: en vez de los logos quietos del libro de marca,
+// que parecían trabajo del estudio de branding y no animación): el tubo se sopla letra a letra con su chispa, titubea al
+// arrancar, zumba encendido con algún tartamudeo y se corta la luz. Un ciclo de `CICLO_L` s, sin estado.
+export const CICLO_L = 12;
+function dibujarNombre(g: CanvasRenderingContext2D, w: number, h: number, t: number, cual: 'logo1' | 'logo2' | 'logo3'){
+  preparar();
+  g.fillStyle = PARED; g.fillRect(0, 0, w, h);
+  const d = datos; if(!d) return;
+  w = Math.round(w); h = Math.round(h);
+  const c = ((t % CICLO_L) + CICLO_L) % CICLO_L, pz = d[cual], sem = cual === 'logo1' ? 1 : cual === 'logo2' ? 2 : 3;
+  const e = Math.min(w*.74/pz.w, h*.6/pz.h), M = Math.min(w, h*1.6)*.62, gr = M*.0105*(cual === 'logo2' ? .8 : 1);
+  const DIB = .5, DUR = 3.4, ON = DIB + DUR, OFF = 10.6, paso = (x: number) => Math.floor(x/.05);
+  let k: number;
+  if(c < ON) k = .62;
+  else if(c < ON + .75){ const a = c - ON; k = hash(paso(a)*1.3 + sem) < .3 + a ? 1 : .18; }
+  else if(c > OFF){ const b = c - OFF; k = b < .07 ? 1.2 : b < .6 && hash(paso(b) + sem) < .4 ? .45 : 0; }
+  else { k = .97 + .03*Math.sin(c*31 + sem); const s = Math.floor(c), f = c - s, i = hash(s*1.7 + sem)*.7; if(hash(s*2.9 + sem) < .12 && f > i && f < i + .2) k *= hash(paso(f) + s) < .5 ? .35 : .8; }
+  const a: Parte = { pz, x: w/2, y: h/2, e, giro: 0, u: lim((c - DIB)/DUR), k, gr };
+  if(k > 0){ encender(g, w, h, M, [a], 'luz'); }
+  pared(g, w, h);
+  if(k < .9 && c > ON){ trazar(g, a, VIDRIO, gr); }
+  if(k > 0) encender(g, w, h, M, [a], 'tubo');
+  else trazar(g, a, VIDRIO, gr);
+  // las chispas en las puntas de lo que se está soplando
+  if(a.u > 0 && a.u < 1){
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for(const tr of pz.t){
+      const q = avance(tr, a.u, pz); if(q <= 0 || q >= 1) continue;
+      const [px, py] = enPunta(tr, q), s = gr*5*(.8 + .4*hash(Math.floor(c*30) + tr.l));
+      g.drawImage(destello(), a.x + px*e - s, a.y + py*e - s, s*2, s*2);
+    }
+    g.restore();
+  }
+}
+const ANIM_L = 'El tubo se sopla letra a letra con una chispa en la punta, titubea al arrancar, queda encendido zumbando y se corta la luz. Bucle de 12 s.';
+export const kongNombre1: Elemento = { id: 'kong-nombre-1', grupo: 'Kong · neón', nombre: 'Kong · el nombre en neón, logo 1', descripcion: 'El logo grueso de la propuesta 1 (SoléStudio) hecho cartel de neón.', animacion: ANIM_L, dibujar: (g, w, h, t) => dibujarNombre(g, w, h, t, 'logo1'), listo: () => { preparar(); return !!datos || fallo; } };
+export const kongNombre2: Elemento = { id: 'kong-nombre-2', grupo: 'Kong · neón', nombre: 'Kong · el nombre en neón, logo 2', descripcion: 'El logo fino de la propuesta 2 (SoléStudio), con su guion sobre la G, hecho cartel de neón.', animacion: ANIM_L, dibujar: (g, w, h, t) => dibujarNombre(g, w, h, t, 'logo2'), listo: () => { preparar(); return !!datos || fallo; } };
+export const kongNombre3: Elemento = { id: 'kong-nombre-3', grupo: 'Kong · neón', nombre: 'Kong · el nombre en neón, KO/NG', descripcion: 'El logo grueso apilado en dos líneas (SoléStudio) hecho cartel de neón.', animacion: ANIM_L, dibujar: (g, w, h, t) => dibujarNombre(g, w, h, t, 'logo3'), listo: () => { preparar(); return !!datos || fallo; } };
 
 // el dragón solo: se traza entero de la cabeza a la cola, vive un rato (aletea, ondula) y se corta la luz
 export const CICLO_D = 18;

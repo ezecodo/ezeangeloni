@@ -17,6 +17,13 @@ import type { Elemento } from './index';
 import { PARED, pared } from './kong';
 
 export const CICLO = 22;
+// con el dragón (kongDragonArroz.ts): en vez de llover, cada grano entra desde fuera de la pantalla (`ex`, `ey`) a
+// partir de `ll` y en `lv` s se posa sobre un punto del dragón de neón (`x`, `y`; todo en fracciones del lienzo);
+// queda ahí, y el dragón hace de su desparramo: desde ahí corre a su lugar en el logo, como los demás. Los tiempos, en el
+// reloj del arroz; desde `FIN_D` sigue la coreografía de siempre
+export const FIN_D = 4.95;
+export interface Origen { x: number; y: number; ex: number; ey: number; ll: number; lv: number; fuera?: boolean }
+// `fuera`: no va al dragón sino directo a su lugar en el desparramo, llenando el espacio alrededor (más apagado)
 const JUNTA = 5.1, ULTIMO = 10.8, GOLPE = 16.6, SOPLO = 17.7;
 // los logos del libro de marca: 1 el grueso, 2 el fino, 3 el grueso apilado (KO/NG), para formatos altos
 type Logo = 1 | 2 | 3;
@@ -187,8 +194,8 @@ class Mesa {
     u.uK.value = a < 0 ? 0 : f > 0 ? (f < .06 ? 1.15 : hash(paso(f)*1.7) < .4 ? .5 : 0) : p < 0 ? .8 : p < .6 ? (hash(paso(p)*1.3) < .35 + p ? 1 : .2) : .97 + .03*Math.sin(c*31);
   }
   medir(asp: number){ this.cam.aspect = asp; }
-  private p = new THREE.Vector3(); private q = new THREE.Quaternion(); private qa = new THREE.Quaternion(); private e = new THREE.Vector3(); private m = new THREE.Matrix4();
-  poner(c: number, fondo: Fondo){
+  private enDragon = new WeakMap<Origen[], Float32Array>(); private ray = new THREE.Vector3(); private p = new THREE.Vector3(); private q = new THREE.Quaternion(); private qa = new THREE.Quaternion(); private e = new THREE.Vector3(); private m = new THREE.Matrix4();
+  poner(c: number, fondo: Fondo, origen?: Origen[]){
     const { L } = this;
     if(fondo === 'neon') this.encender(c); else {
     const F = FONDO[fondo];
@@ -200,15 +207,44 @@ class Mesa {
     const ver = Math.max(this.rec.ancho/(asp > 1.15 ? .7 : .86), (this.rec.tinta[3] - this.rec.tinta[2])*asp/.74)*(1 - .16*(1 - k)) - .0075*Math.max(0, Math.min(c, SOPLO) - 9.5)*this.rec.ancho;
     const dist = ver/(2*Math.tan(fov/2)*asp);
     const gira = (1 - k)*-.12 + Math.sin(c*.35)*.012;
-    this.cam.position.set(Math.sin(gira)*Math.sin(incl)*dist, Math.cos(incl)*dist, Math.cos(gira)*Math.sin(incl)*dist); this.cam.lookAt(0, 0, 0); this.cam.updateProjectionMatrix();
+    this.cam.position.set(Math.sin(gira)*Math.sin(incl)*dist, Math.cos(incl)*dist, Math.cos(gira)*Math.sin(incl)*dist); this.cam.lookAt(0, 0, 0); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld();
     const M = this.malla.instanceMatrix.array as Float32Array, { p, q, qa, m, e } = this, esc = new THREE.Vector3();
     // en un marco alto (una historia de Instagram), el desparramo se angosta y se estira para llenarlo
     const alto = lim((1 - asp)/.44), fx = 1 - .15*alto, fz = 1 + 1.35*alto;
+    // dónde queda cada grano sobre el dragón, en el mundo: se calcula una vez (la cámara se mueve después, el arroz no)
+    let D = origen && this.enDragon.get(origen);
+    if(origen && !D){
+      const cam = this.cam.position; D = new Float32Array(this.granos.length*2);
+      for(let i = 0; i < this.granos.length; i++){
+        const o = origen[i % origen.length], r = this.ray.set(o.x*2 - 1, 1 - o.y*2, .5).unproject(this.cam).sub(cam); r.y = Math.min(r.y, -.04*r.length());
+        const k = (L*.3 - cam.y)/r.y; D[i*2] = cam.x + r.x*k; D[i*2 + 1] = cam.z + r.z*k;
+      }
+      this.enDragon.set(origen, D);
+    }
     this.granos.forEach((g0, i) => {
       const lejos = !g0.suelto || Math.abs(g0.sz) > .75;
-      const g = alto ? { ...g0, sx: lejos ? g0.sx*fx : g0.sx, sz: lejos ? g0.sz*fz : g0.sz } : g0;
-      const ult = i === this.ultimo; let vis = 1;
-      if(ult && c < GOLPE){
+      const od = !!(origen && D && !g0.suelto && !origen[i % origen.length].fuera);
+      const g = od ? { ...g0, sx: D![i*2], sz: D![i*2 + 1], sy: L*.3 } : alto ? { ...g0, sx: lejos ? g0.sx*fx : g0.sx, sz: lejos ? g0.sz*fz : g0.sz } : g0;
+      const ult = i === this.ultimo; let vis = 1, vd = -1;
+      if(origen && c < FIN_D){
+        const o = origen[i % origen.length];
+        if(ult || c < o.ll){ vis = 0; p.set(0, -50, 0); q.copy(g.sq); }
+        else {
+          const cam = this.cam.position, yp = L*.3;
+          const sobre = (sx: number, sy: number, y: number) => {
+            const r = this.ray.set(sx*2 - 1, 1 - sy*2, .5).unproject(this.cam).sub(cam); r.y = Math.min(r.y, -.04*r.length());
+            const k = (y - cam.y)/r.y; return [cam.x + r.x*k, cam.z + r.z*k];
+          };
+          const dx = g.sx, dz = g.sz, ty = g.sy;
+          // llega desde afuera, en curva, y se posa sobre el dragón (o en el espacio de alrededor); ahí respira apenas
+          const f = lim((c - o.ll)/o.lv), v = vd = f < 1 ? suave(f)*.999 : 1, [ex, ez] = sobre(o.ex, o.ey, yp + .6);
+          const b = Math.sin(v*Math.PI), lado = (g.h2 - .5)*1.4, resp = f >= 1 && !o.fuera ? lim((FIN_D - c)/.8) : 0;
+          p.set(ex + (dx - ex)*v + (dz - ez)*b*lado*.25, ty + (yp + .6 - ty)*(1 - v) + b*(.3 + g.h1*.4) + resp*Math.sin(c*2.3 + g.h3*9)*L*.06, ez + (dz - ez)*v - (dx - ex)*b*lado*.25);
+          q.copy(g.sq); q.premultiply(qa.setFromAxisAngle(g.eje, (1 - v)*g.gira*.7 + resp*Math.sin(c*1.7 + g.h1*7)*.15));
+          if(f >= 1) vd = 2;
+          if(o.fuera) vd = 3 + v;
+        }
+      } else if(ult && c < GOLPE){
         // el último: cae solo, justo en su lugar
         const a = c - ULTIMO; if(a < -1) vis = 0;
         const T = .62, y = a < 0 ? 5*(1 - Math.pow((a + T)/T, 2)) : a < .26 ? .3*4*(a/.26)*(1 - a/.26) : 0;
@@ -242,6 +278,10 @@ class Mesa {
         let k = a < 0 ? 1.35 : .88 + .47*Math.exp(-a*2.2);
         if(!g.suelto && f > 0) k = Math.max(k, .88 + .42*Math.sin(lim(f)*Math.PI));
         if(s > 0) k = .88 + .6*Math.exp(-s*1.6) + (s > 1.1 ? .25 : 0);
+        if(vd >= 3) k = 1.15 - .3*(vd - 3);
+        else if(vd >= 0) k = vd >= 2 ? 1.4 : vd >= 1 ? .9 + .5*(vd - 1) : .95 + .45*vd;
+        // los del dragón se van enfriando mientras corren al logo
+        if(od && c >= FIN_D && c < GOLPE) k = Math.max(k, .9 + .5*(1 - lim((c - FIN_D)/2.5)));
         if(i === this.ultimo && c < GOLPE) k = 1.5;
         this.calor.array[i] = k*(.9 + .1*Math.sin(c*(3 + g.h1*5) + g.h2*20));
       }
@@ -262,7 +302,7 @@ function preparar(cual: Logo, f: Fondo){
   const k = clave(cual, f); if(pidiendo[k] || fallo) return; pidiendo[k] = true;
   receta(cual, f === 'neon').then(r => { mesas[k] = new Mesa(r, cual, f === 'neon'); }, () => { fallo = true; });
 }
-function dibujar(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, cual: Logo, fondo: Fondo){
+function dibujar(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, cual: Logo, fondo: Fondo, origen?: Origen[]){
   ctx.fillStyle = fondo === 'neon' ? PARED : `#${FONDO[fondo].color.toString(16).padStart(6, '0')}`; ctx.fillRect(0, 0, w, h);
   preparar(cual, fondo); const mesa = mesas[clave(cual, fondo)]; if(!mesa) return;
   if(!renderer){
@@ -271,7 +311,7 @@ function dibujar(ctx: CanvasRenderingContext2D, w: number, h: number, t: number,
   }
   const k = Math.min(1, (fondo === 'neon' ? MAX_N : MAX)/Math.max(w, h)), rw = Math.max(1, Math.round(w*k)), rh = Math.max(1, Math.round(h*k));
   if(tam !== `${rw}x${rh}`){ renderer.setSize(rw, rh, false); tam = `${rw}x${rh}`; }
-  mesa.medir(rw/rh); mesa.poner(((t % CICLO) + CICLO) % CICLO, fondo);
+  mesa.medir(rw/rh); mesa.poner(origen ? t : ((t % CICLO) + CICLO) % CICLO, fondo, origen);
   renderer.render(mesa.scene, mesa.cam);
   if(fondo === 'neon'){
     // como los carteles: el resplandor sobre la pared, la textura del muro, y la luz por delante
@@ -303,6 +343,12 @@ function brillo(ctx: CanvasRenderingContext2D, w: number, h: number, radio: numb
   for(let a = fuerza; a > 0; a -= 1){ ctx.globalAlpha = Math.min(1, a); ctx.drawImage(borrosa, 0, 0, w, h); }
   ctx.restore();
 }
+
+// para el dragón que se hace arroz: cuántos granos tiene el logo en neón (0 mientras se prepara) y el cuadro en el tiempo
+// del arroz `c` con los granos naciendo de `origen`
+export function cuantosGranos(cual: Logo){ preparar(cual, 'neon'); return mesas[clave(cual, 'neon')]?.granos.length ?? 0; }
+export function dibujarDesdeDragon(ctx: CanvasRenderingContext2D, w: number, h: number, c: number, cual: Logo, origen: Origen[]){ dibujar(ctx, w, h, c, cual, 'neon', origen); }
+export const arrozFallo = () => fallo;
 
 const ANIMACION = 'Los granos llueven y rebotan, corren a su sitio y forman el nombre; cae el último; un golpe en la mesa los hace saltar y un soplido se los lleva. Bucle de 22 s.';
 const ANIMACION_N = 'Los granos caen como brasas y forman el nombre; con el último se cierra el circuito, la luz corre por los tubos y KONG se enciende; un golpe en la mesa corta la luz y las brasas se van. Bucle de 22 s.';

@@ -671,12 +671,22 @@ Elements are 2D and static for now (Eze: design first); each keeps its planned m
 - **KONG en movimiento, para Leo** (`src/pages/leo/presentacion.astro`, **`/leo/presentacion/`**, Eze, 2026-12-15: "un
   link donde aparezcan los logos animados, las caras y los logos"): one scrolling page to send him, behind the project
   password like all /leo/, without the project bar and in the brand's own colours (AKA, SUMI, GOHAN, ANZU) instead of the
-  theme tokens, on purpose (a presentation of KONG, not a tool). Top to bottom: the text logos still (the book's vectors as
-  CSS masks on red / black / cream), the name in rice lighting up in neon (logo 1 / 2 / KO/NG, neon / on red / on black),
+  theme tokens, on purpose (a presentation of KONG, not a tool). It says plainly that the logos and samurai are
+  SoléStudio's design and the animation is Eze's (cover and footer). Top to bottom: the name as a neon sign (logo 1 / 2 /
+  KO/NG: `kongNombre1/2/3` in `kong.ts`, `dibujarNombre`, 12 s: blown letter by letter with sparks, stutter, hum, power
+  cut; it replaced the still logos on brand colours, which Eze found read as the branding studio's work, not animation),
+  the name in rice lighting up in neon (logo 1 / 2 / KO/NG, neon / on red / on black),
   the two samurai in neon **without the dragon** (`kong1Solo`/`kong2Solo` in `kong.ts`: `dibujarKong(…, conDragon =
-  false)`; Eze wanted the dragon apart), the neon dragon, and the faces. Each piece draws only while on screen and starts
+  false)`; Eze wanted the dragon apart), the neon dragon, **the dragon becoming rice** (`kongDragonArroz.ts`, Leo's idea, 2026-12-15: the neon dragon comes in
+  and stops whole in the middle; glowing grains fly in from outside the screen, some settling on the lit pixels of its
+  tubes (`Origen`, sampled once per size from the dragon layer), the rest filling the space around it, dimmer (`fuera`;
+  Eze: the dragon alone in rice looked bare), while its neon fades slowly (a first version wiped it into grains tail to
+  head: too abrupt); the rice dragon holds a moment and its grains run straight to the logo (no scattering first, Eze's
+  call), the neon rice choreography (`poner(c, 'neon', origen)` in `kongArroz.ts`), which lights it; ~28 s, logo 1 / 2 /
+  KO/NG; on this page every neon dragon wears the fire wings, `neonDragon.alas = 'fuego'`, the ones Eze likes), and the faces. Each piece draws only while on screen and starts
   from 0 every time it scrolls into view (so the neon is seen being blown); `⤢ grande` puts one in fullscreen (hidden
-  where element fullscreen doesn't exist, iPhone). Works on a phone (4:5 / 4:3 frames under 720 px).
+  where element fullscreen doesn't exist, iPhone). Works on a phone (4:5 / 4:3 frames under 720 px). The selectors sit above each animation (Eze: easier to choose). Neon
+  faces were tried (edge-detected tubes; the portrait tinted in a neon ring) and dropped by Eze.
 - **Wagara** (`wagara.ts`, group "Patrones tradicionales (wagara)"; planned: pulse or change colour to the restaurant's
   music): **Seigaiha** (fans of concentric rings, deep red outside to pale gold inside, rows overlapping like tiles, cream
   rim on the outer ring's upper left; **animated**, the first element to move, 2026-11-27: a broad swell crosses the
