@@ -16,10 +16,15 @@
     html, body { margin: 0; height: 100%; background: #080810; overflow: hidden; font: 12px/1.45 'DM Mono', ui-monospace, monospace; color: #f0ede8; touch-action: none; user-select: none; -webkit-user-select: none; }
     #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
     #etiquetas { position: fixed; inset: 0; pointer-events: none; }
-    .amb { text-align: center; text-shadow: 0 1px 3px #000, 0 0 8px #000; line-height: 1.25; }
-    .amb b { display: block; font: italic 300 19px/1.1 'Cormorant Garamond', Georgia, serif; color: #fff; }
-    .amb span { font-size: 10px; letter-spacing: .08em; color: rgba(240,237,232,.85); }
-    .amb.ext b { color: #d9ecff; }
+    .amb { text-align: center; white-space: nowrap; line-height: 1.3; background: rgba(8,8,16,.72); padding: 2px 6px; }
+    .amb b { display: block; font: 500 10.5px/1.35 'DM Mono', ui-monospace, monospace; color: #fff; }
+    .amb span { display: none; font-size: 9.5px; color: rgba(240,237,232,.7); }
+    #etiquetas.cerca .amb span { display: block; }
+    #etiquetas.cerca .amb br { display: none; }
+    .amb.ext b { color: #a9e2b4; }
+    #pisos { position: fixed; left: 50%; top: 54px; transform: translateX(-50%); z-index: 2; display: none; gap: 5px; }
+    body.plano #pisos { display: flex; }
+    body.plano #notas { display: none; }
     #hud { position: fixed; left: max(14px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); z-index: 2; pointer-events: none; }
     #hud h1 { font: italic 300 24px/1.1 'Cormorant Garamond', Georgia, serif; margin: 0; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
     #donde { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #ffd166; margin-top: 4px; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
@@ -28,11 +33,14 @@
     button.on { border-color: #ffd166; color: #ffd166; }
     #b-universo { font: 11px 'DM Mono', ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: #6ef9f5; background: rgba(8,8,16,.75); border: 1px solid rgba(110,249,245,.45); padding: 7px 11px; text-decoration: none; }
     #props { position: fixed; left: max(14px, env(safe-area-inset-left)); top: 76px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+    #props { max-height: calc(100vh - 76px - 130px); }
     #props:empty { display: none; }
+    #props button, #props .k { flex: none; }
     #props .k { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: rgba(240,237,232,.5); text-shadow: 0 1px 3px #000; }
     #props button { text-transform: none; letter-spacing: .04em; }
-    #props-nota { max-width: 300px; white-space: pre-line; max-height: 40vh; overflow-y: auto; pointer-events: auto; font-size: 10.5px; color: rgba(240,237,232,.7); text-shadow: 0 1px 3px #000; }
-    .amb.alto b { color: #ffd166; }
+    #notas { min-height: 0; display: flex; flex-direction: column; } #notas > summary { cursor: pointer; padding: 4px 0; font-size: 10.5px; color: rgba(240,237,232,.8); text-shadow: 0 1px 3px #000; }
+    #props-nota { max-width: 300px; max-height: calc(100vh - 380px); white-space: pre-line; min-height: 0; overflow-y: auto; pointer-events: auto; font-size: 10.5px; color: rgba(240,237,232,.7); text-shadow: 0 1px 3px #000; }
+    #props-nota > * { margin-bottom: 6px; } #props-nota summary { cursor: pointer; color: rgba(240,237,232,.85); }
     .det { font-size: 9.5px; letter-spacing: .04em; color: #bfe9ff; background: rgba(8,8,16,.72); border: 1px solid rgba(56,189,248,.5); padding: 1px 5px; white-space: nowrap; }
     #panel { position: fixed; right: max(14px, env(safe-area-inset-right)); top: 54px; width: 250px; max-height: calc(100vh - 110px); overflow-y: auto; background: rgba(8,8,16,.86); border: 1px solid rgba(240,237,232,.18); padding: 10px 12px; z-index: 2; display: none; }
     #panel.abierto { display: block; }
@@ -44,6 +52,23 @@
     #panel .tot { display: flex; justify-content: space-between; margin-top: 8px; color: rgba(240,237,232,.75); }
     #panel .nota { margin-top: 10px; color: rgba(240,237,232,.45); font-size: 10.5px; }
     #ayuda { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 2; font-size: 11px; letter-spacing: .1em; color: rgba(240,237,232,.6); text-shadow: 0 1px 3px #000; pointer-events: none; text-align: center; white-space: nowrap; }
+    #atajos { position: fixed; left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 24px); z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+    #atajos .piso { display: flex; gap: 4px; align-items: center; max-width: 100%; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; pointer-events: auto; }
+    #atajos .k { flex: none; width: 74px; text-align: right; margin-right: 4px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: rgba(240,237,232,.75); text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+    #atajos button { flex: none; touch-action: pan-x; text-transform: none; letter-spacing: .02em; padding: 4px 8px; }
+    #atajos button i { font-style: normal; color: #ffd166; margin-right: 5px; }
+    #atajos button.on i { color: inherit; }
+    @media (hover: none) { #atajos button { padding: 9px 11px; } #atajos button i { display: none; } }
+    #leyenda { position: fixed; right: max(14px, env(safe-area-inset-right)); top: 54px; z-index: 2; display: none; flex-direction: column; gap: 4px; background: rgba(8,8,16,.75); padding: 8px 11px; }
+    #sim { position: fixed; right: max(14px, env(safe-area-inset-right)); top: 54px; z-index: 2; display: none; flex-direction: column; gap: 7px; width: min(330px, calc(100vw - 28px)); box-sizing: border-box; background: rgba(8,8,16,.82); padding: 9px 11px; font-size: 11.5px; color: #f0ede8; }
+    #sim .int { display: flex; gap: 5px; flex-wrap: wrap; } #sim .s { cursor: pointer; background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 0; text-transform: none; letter-spacing: 0; }
+    #sim .s b { float: right; font-weight: 400; margin-left: 8px; } #sim .s i { display: block; height: 5px; margin-top: 3px; background: rgba(240,237,232,.16); } #sim .s i::before { content: ''; display: block; height: 100%; width: var(--w); background: var(--c); }
+    #sim .s.tapada { color: #ffb347; } #sim small { color: rgba(240,237,232,.7); line-height: 1.4; }
+    #panel.abierto ~ #sim { right: calc(max(14px, env(safe-area-inset-right)) + 290px); }
+    #leyenda div { display: flex; gap: 5px; margin-bottom: 5px; }
+    #leyenda span { cursor: pointer; } #leyenda span.apagado { opacity: .35; } #leyenda small { font-size: 10.5px; white-space: pre; color: rgba(240,237,232,.7); margin-top: 4px; }
+    #leyenda span::before { content: ''; display: inline-block; width: 18px; height: 4px; margin-right: 8px; vertical-align: middle; background: var(--c); }
+    #panel.abierto ~ #leyenda { right: calc(max(14px, env(safe-area-inset-right)) + 290px); }
     #mira { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(255,255,255,.7); z-index: 2; pointer-events: none; display: none; }
     body.bloqueado #mira { display: block; }
     body.plano #mira { display: none; }
@@ -58,11 +83,17 @@
     <a id="b-universo" href="/?casa=1" title="volver a la galaxia, frente a la maqueta de la casa">← al universo</a>
     <button id="b-caminar" class="on">caminar</button>
     <button id="b-plano">plano</button>
+    <button id="b-noche" title="de día o de noche (tecla N)">noche</button>
     <button id="b-lluvia">lluvia</button>
+    <button id="b-redes" hidden title="ver los caños y los cables a través de las paredes (tecla X)">instalaciones</button>
     <button id="b-lista">ambientes</button>
   </div>
   <div id="props"></div>
   <div id="panel"><h2>Ambientes</h2><ul id="lista"></ul><div id="totales"></div><div class="nota" id="nota"></div></div>
+  <div id="atajos"></div>
+  <div id="leyenda"></div>
+  <div id="sim"></div>
+  <div id="pisos"><button data-p="baja">planta baja</button><button data-p="alta">planta alta</button><button data-p="todo">todo junto</button><button id="b-centrar">centrar</button><button id="b-nombres" class="on">nombres</button></div>
   <div id="mira"></div>
   <div id="ayuda"></div>
   <div id="error"></div>
@@ -72,14 +103,15 @@
     const $ = (id: string) => document.getElementById(id)!;
     const tactil = matchMedia('(hover: none)').matches;
     const AYUDA = {
-      caminar: tactil ? 'izquierda: caminar · derecha: mirar' : 'clic para mirar · wasd caminar · shift correr · v plano · l lluvia · esc suelta el ratón',
-      plano: tactil ? 'arrastrá para girar · pellizcá para acercar · tocá el suelo para caminar ahí' : 'arrastrá para girar · rueda para acercar · clic en el suelo para caminar ahí · v caminar',
+      caminar: tactil ? 'izquierda: caminar · derecha: mirar' : 'clic para mirar · wasd caminar · shift correr · 1–9 y 0 ir a un lugar · v plano · n noche · l lluvia · x caños y cables · esc suelta el ratón',
+      plano: tactil ? 'un dedo mueve · dos dedos giran y acercan · tocá el suelo para caminar ahí' : 'arrastrá o wasd: moverte · q e: girar · rueda o r f: altura · 1–9 y 0: ir a un lugar · clic en el suelo: caminar ahí · x caños y cables · v volver',
     };
 
     casa($('c') as HTMLCanvasElement, {
       etiquetas: $('etiquetas'),
       onAmbiente: (a: Lugar | null) => {
         $('donde').textContent = a ? a.nombre : '';
+        document.querySelectorAll('#atajos button').forEach(b => b.classList.toggle('on', (b as HTMLElement).dataset.id === a?.id));
         document.querySelectorAll('#lista li').forEach(li => li.classList.toggle('aqui', (li as HTMLElement).dataset.id === a?.id));
       },
       onVista: v => {
@@ -87,16 +119,84 @@
         $('b-caminar').classList.toggle('on', v === 'caminar'); $('b-plano').classList.toggle('on', v === 'plano');
         $('ayuda').textContent = AYUDA[v];
       },
+      onPiso: p => document.querySelectorAll<HTMLElement>('#pisos [data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === p)),
       onBloqueo: b => document.body.classList.toggle('bloqueado', b),
     }).then(c => {
       if (import.meta.env.DEV) (window as any).__casa = c;
       $('titulo').textContent = c.plano.nombre; document.title = c.plano.nombre;
       $('b-caminar').onclick = () => c.ponerVista('caminar');
       $('b-plano').onclick = () => c.ponerVista('plano');
-      const lluvia = () => { c.ponerLluvia(!c.lluvia()); $('b-lluvia').classList.toggle('on', c.lluvia()); };
+      // la vista aérea: un piso por vez, y los nombres a gusto
+      document.querySelectorAll<HTMLElement>('#pisos [data-p]').forEach(b => b.onclick = () => { c.ponerPiso(b.dataset.p as 'baja' | 'alta' | 'todo'); b.blur(); });
+      $('b-centrar').onclick = () => { c.ponerVista('plano'); $('b-centrar').blur(); };
+      $('b-nombres').onclick = () => { c.ponerNombres(!c.nombres()); $('b-nombres').classList.toggle('on', c.nombres()); $('b-nombres').blur(); };
+      const lluvia = () => { c.ponerLluvia(!c.lluvia()); $('b-lluvia').classList.toggle('on', c.lluvia()); if (c.lluvia() && c.instalaciones()) verMapa(null); pintarSim(); };
+      // la simulación: tres lluvias, cuánta agua pasa por cada desagüe, y tocar uno lo tapa
+      const pintarSim = () => {
+        const e = $('sim'), ver = c.lluvia() && !c.instalaciones(); e.style.display = ver ? 'flex' : 'none'; if (!ver) return;
+        const { mm, salidas } = c.simular(), fila = document.createElement('div'); fila.className = 'int';
+        for (const [n, v] of [['suave', 10], ['fuerte', 50], ['temporal', 120]] as const) { const b = document.createElement('button'); b.textContent = n; b.classList.toggle('on', v === mm); b.onclick = () => { c.ponerIntensidad(v); pintarSim(); }; fila.append(b); }
+        const k = document.createElement('small'); k.textContent = `${mm} mm por hora` + (salidas.length ? ' · tocá un desagüe para taparlo y ver qué pasa' : '');
+        e.replaceChildren(fila, k, ...salidas.map(s => {
+          const b = document.createElement('button'), n = document.createElement('b'), i = document.createElement('i'); b.className = 's' + (s.tapada ? ' tapada' : '');
+          n.textContent = s.tapada ? 'tapado' : `${Math.round(s.lmin)} l/min · ${Math.round(s.uso * 100)} %`; b.append(n, s.nombre + (s.tapada ? ': ' + s.aviso : ''));
+          if (!s.tapada) { i.style.setProperty('--w', Math.min(100, s.uso * 100) + '%'); i.style.setProperty('--c', s.uso > 1 ? '#ff5a4a' : s.uso > .7 ? '#ffb347' : '#8fd3ff'); b.append(i); }
+          b.onclick = () => { c.tapar(s.id); pintarSim(); }; return b; }));
+      };
       $('b-lluvia').onclick = lluvia;
+      const noche = () => { c.ponerNoche(!c.noche()); $('b-noche').classList.toggle('on', c.noche()); $('b-noche').blur(); };
+      $('b-noche').onclick = noche;
+      addEventListener('keydown', e => { if (e.code === 'KeyN' && !e.metaKey && !e.ctrlKey && !(e.target as HTMLElement).closest?.('input, textarea, select')) noche(); });
+      // instalaciones: los caños (y después luz, agua, gas) a través de las paredes; el botón sólo cuando alguna variante trae
+      const mapas = () => [...new Set((c.propuesta()?.redes ?? []).map(r => r.mapa ?? 'calefacción'))].sort((a, b) => ['agua', 'cloacas', 'gas', 'luz', 'calefacción'].indexOf(a) - ['agua', 'cloacas', 'gas', 'luz', 'calefacción'].indexOf(b));
+      const pintarRedes = () => {
+        const ms = mapas(), ver = c.instalaciones(); if (ver && !ms.includes(ver)) return verMapa(null);
+        $('b-redes').hidden = !ms.length; $('b-redes').classList.toggle('on', !!ver);
+        const l = $('leyenda'), rs = (c.propuesta()?.redes ?? []).filter(r => (r.mapa ?? 'calefacción') === ver), fila = document.createElement('div');
+        for (const m of ms) { const b = document.createElement('button'); b.textContent = m; b.classList.toggle('on', m === ver); b.onclick = () => { verMapa(m); b.blur(); }; fila.append(b); }
+        l.style.display = ver ? 'flex' : 'none'; pintarSim();
+        const sis = [...new Map(rs.map(r => [r.sistema, r.color]))], solo = c.soloSistema();
+        l.replaceChildren(fila, ...sis.map(([n, col]) => { const s = document.createElement('span'); s.textContent = n; s.style.setProperty('--c', col); s.title = 'ver sólo este'; s.classList.toggle('apagado', !!solo && solo !== n);
+          s.onclick = () => { c.ponerSoloSistema(solo === n ? null : n); pintarRedes(); }; return s; }));
+        if (ver === 'luz' || ver === 'gas') { const k = document.createElement('small'); k.textContent = ver === 'gas' ? '● artefacto  ◆ llave de paso' : '● luz  ■ enchufe  ◆ llave'; l.append(k); }
+      };
+      const verMapa = (m: string | null) => { c.ponerInstalaciones(m); pintarRedes(); };
+      // x (o el botón): un mapa por vez, y después del último se apagan
+      const instalaciones = () => { const ms = mapas(), v = c.instalaciones(); verMapa(ms[v ? ms.indexOf(v) + 1 : 0] ?? null); };
+      $('b-redes').onclick = instalaciones;
+      addEventListener('keydown', e => { if (e.code === 'KeyX' && !$('b-redes').hidden && !(e.target as HTMLElement).closest?.('input, textarea, select')) instalaciones(); });
       addEventListener('keydown', e => { if (e.code === 'KeyL' && !(e.target as HTMLElement).closest?.('input, textarea, select')) lluvia(); });
       $('b-lista').onclick = () => { $('panel').classList.toggle('abierto'); $('b-lista').classList.toggle('on'); };
+      // atajos: un botón por lugar, un renglón por piso, y los diez principales con su número (el mismo lugar, siempre la misma tecla)
+      const ATAJOS: [id: string, nombre: string, tecla?: string][] = [
+        ['living', 'Living', '1'], ['cocina', 'Cocina', '2'], ['patio', 'Patio', '3'], ['hab1', 'Dormitorio del fondo', '4'], ['hab2', 'Habitación 2'], ['hab3', 'Habitación 3', '5'],
+        ['techo', 'Traslúcido'], ['bano', 'Baño'], ['hall', 'Distribuidor'], ['galeria', 'Galería'], ['pasillo', 'Pasillo'], ['pasillo-abierto', 'Pasillo, parte abierta'], ['entrada', 'Entrada'],
+        ['alto-estar', 'Estar', '6'], ['alto-dormitorio', 'Dormitorio', '7'], ['studio', 'Studio', '6'], ['studio-bano', 'Baño'], ['alto-bano', 'Baño'], ['lavadero', 'Lavadero'],
+        ['terraza-living', 'Terraza del living', '8'], ['techo-living', 'Losa del living', '8'], ['terraza', 'Terraza de la cocina', '9'],
+        ['buhardilla', 'Buhardilla', '0'], ['buhardilla-bano', 'Baño'],
+      ];
+      const teclaDe = new Map<string, () => void>();
+      const irA = (a: ReturnType<typeof c.ambientes>[number]) => c.vista() === 'plano' ? c.sobre(a) : c.visitar(a); // desde el aire, volando; a pie, adentro
+      const atajos = () => {
+        const caja = $('atajos'); caja.innerHTML = ''; teclaDe.clear();
+        const aqui = document.querySelector<HTMLElement>('#lista li.aqui')?.dataset.id;
+        for (const [nivel, nombre] of [[6.8, 'buhardilla'], [3.6, 'arriba'], [0, 'abajo']] as [number, string][]) {
+          const fila = document.createElement('div'); fila.className = 'piso';
+          const k = document.createElement('span'); k.className = 'k'; k.textContent = nombre; fila.append(k);
+          for (const [id, nom, tecla] of ATAJOS) {
+            const a = c.ambientes().find(x => x.id === id && Math.abs((x.nivel ?? 0) - nivel) < 1);
+            if (!a) continue;
+            const b = document.createElement('button'); b.dataset.id = id; b.title = a.nombre; b.classList.toggle('on', id === aqui);
+            if (tecla) { const i = document.createElement('i'); i.textContent = tecla; b.append(i); teclaDe.set(tecla, () => irA(a)); }
+            b.append(nom); b.onclick = () => { irA(a); b.blur(); }; fila.append(b);
+          }
+          if (fila.children.length > 1) caja.append(fila);
+        }
+      };
+      addEventListener('keydown', e => {
+        if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || (e.target as HTMLElement).closest?.('input, textarea, select')) return;
+        teclaDe.get(e.code.replace(/^(Digit|Numpad)/, ''))?.();
+      });
       const lista = () => {
         const ul = $('lista'); ul.innerHTML = '';
         let cub = 0, desc = 0;
@@ -108,6 +208,7 @@
           li.append(n, v); li.onclick = () => c.irA(a); ul.append(li);
         }
         const f = (v: number) => v.toFixed(1).replace('.', ',') + ' m²';
+        atajos();
         $('totales').innerHTML = `<div class="tot"><span>cubierto</span><span>${f(cub)}</span></div><div class="tot"><span>descubierto</span><span>${f(desc)}</span></div>`;
       };
       lista();
@@ -117,16 +218,21 @@
         const nota = document.createElement('div'); nota.id = 'props-nota';
         const botones: HTMLButtonElement[] = [];
         // las variantes se combinan: cada botón prende o apaga la suya; «como está» las apaga todas. Apagar una apaga también las que la requieren
+        const requiere = (id: string, otra: string): boolean => (c.propuestas.find(p => p.id === id)?.requiere ?? []).some(r => r === otra || requiere(r, otra));
         const poner = (ids: string[]) => {
-          c.ponerPropuesta(ids); lista();
+          c.ponerPropuesta(ids); lista(); pintarRedes();
+          document.querySelector<HTMLElement>('#pisos [data-p=alta]')!.hidden = document.querySelector<HTMLElement>('#pisos [data-p=todo]')!.hidden = !c.hayAlta();
           const on = c.elegidas();
           botones.forEach(b => b.classList.toggle('on', b.dataset.id ? on.includes(b.dataset.id) : !on.length));
-          nota.textContent = c.propuesta()?.nota ?? '';
-          const u = new URL(location.href); on.length ? u.searchParams.set('p', on.join(',')) : u.searchParams.delete('p'); history.replaceState(null, '', u);
+          // la nota de lo elegido; las de cada parte de la casa, plegadas
+          const ps = c.propuestas.filter(p => on.includes(p.id) && p.nota);
+          nota.replaceChildren(...ps.filter(p => !p.oculta).map(p => { const d = document.createElement('div'); d.textContent = p.nota!; return d; }),
+            ...ps.filter(p => p.oculta).map(p => { const d = document.createElement('details'), t = document.createElement('summary'); t.textContent = p.nombre; d.append(t, p.nota!); return d; }));
+          const minimas = on.filter(x => !on.some(y => y !== x && requiere(y, x))); // en la dirección, sólo lo que no viene ya con otra
+          const u = new URL(location.href); on.length ? u.searchParams.set('p', minimas.join(',')) : u.searchParams.delete('p'); history.replaceState(null, '', u);
         };
-        const requiere = (id: string, otra: string): boolean => (c.propuestas.find(p => p.id === id)?.requiere ?? []).some(r => r === otra || requiere(r, otra));
         const cambiar = (id: string) => {
-          const on = c.elegidas();
+          const on = c.elegidas().filter(x => !c.propuestas.find(p => p.id === x)?.oculta); // las ocultas vienen con las que las requieren
           if (!id) return poner([]);
           if (on.includes(id)) return poner(on.filter(x => x !== id && !requiere(x, id)));
           // prender una apaga las que no pueden convivir con ella (y lo que las requiere): la planta alta y la caracol
@@ -134,11 +240,12 @@
           const choca = (x: string) => [x, ...(c.propuestas.find(p => p.id === x)?.requiere ?? [])].some(y => de(id).includes(y) || de(y).includes(id));
           poner([...on.filter(x => !choca(x)), id]);
         };
-        for (const p of [{ id: '', nombre: 'como está' }, ...c.propuestas]) {
+        for (const p of [{ id: '', nombre: 'como está hoy' }, ...c.propuestas.filter(p => !p.oculta)]) {
           const b = document.createElement('button'); b.textContent = p.nombre; b.dataset.id = p.id; b.onclick = () => cambiar(p.id);
           botones.push(b); props.append(b);
         }
-        props.append(nota);
+        // las notas, plegadas: tapaban la casa (Eze, 2026-12-28)
+        const notas = document.createElement('details'), tn = document.createElement('summary'); notas.id = 'notas'; tn.textContent = 'notas de la obra'; notas.append(tn, nota); props.append(notas);
         poner((new URLSearchParams(location.search).get('p') ?? '').split(',').filter(Boolean));
       }
       $('nota').textContent = c.plano.nota ?? '';
