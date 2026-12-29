@@ -1136,7 +1136,7 @@ plan the refurbishment. Red in his sketch = doors, green = windows / glazed open
   reach 30 cm under the floor (the outside ground plane sits at −0.3), bocas sit on their floor, and a caracol has
   `base` (where it starts: 0.2 here). Under the stair that floor isn't walkable (only its steps).
 - **Orientation** (OpenStreetMap, confirmed by Eze 2026-12-07: from the street, the pasillo is on the right, so the
-  plan isn't mirrored): San Luis runs 32°/212°, the house is on its west side; +z (towards the street) is 122° (ESE),
+  plan isn't mirrored): the street runs 32°/212°, the house is on its west side; +z (towards the street) is 122° (ESE),
   +x is 32° (NNE). So the living's wall with the ventanales (x 7.4) faces NNE, the sunny side, and the right medianera
   (x 11.9) faces SSW: no direct sun in winter, and at noon its shadow covers the whole patio in winter (~5.1 m), ~2.2 m
   at the equinoxes, ~0.75 m in summer. That medianera is 3.5 m over the patio (Eze), so 3.7 in the plan from z 4.7 to
@@ -1248,6 +1248,24 @@ plan the refurbishment. Red in his sketch = doors, green = windows / glazed open
   (assumed Ø 110, unknown) is the bottleneck: over 100 % in the heaviest.
 - **Star jasmine on the kitchen terrace's pergola** (Eze, 2026-12-28; it replaced three pots he didn't like): plant `trepadora` with `guias` (posts and beams, absolute
   points), two brick planters beside posts, clear of the grates and stopping short of the parrilla. In `planta-alta`.
+- **Door leaves** (Eze, 2026-12-29): openings of type `puerta` are bare frames unless they carry `hoja` (which way it opens; hinge at `en` + `ancho`): wood and glass,
+  they open as you come near. On the three to the outside: living–patio (inwards), stair top–terrace (outwards: the landing is only 80 cm deep) and laundry–terrace; solid wood (`maciza`, `bisagra`) on
+  the upper bathroom, the passage–laundry and the upper bedroom; the other inner ones are still bare. The
+  bedroom's `puerta-ventana` slides by itself now. Its curtains gather on one side (`junta`), the window's stop above the radiator (`desde`).
+- **Sofa bed** upstairs (`cama` on a `sofa`, E near its stair-side arm, Eze, 2026-12-29): Italian type, a 1.70 × 1.95 mattress slides out; the coffee table with `aparta`
+  moves out of the way by itself (it must come after the sofa in the JSON). It shares `lonas` with the canvas and curtains (`textos`).
+- **Stair: 11 risers below, 9 above** (Eze found the arrival tight, 2026-12-29: it was 10 + 10 with 73 cm on arrival): both landings are now 92 cm, as wide as the flight; the
+  first step starts 40 cm from the living's opening, and the storage over it has a notch (x 1.72) for headroom. That storage's doors (`alacena` with `abre`) open as you come near, onto real openings
+  in its walls and what's kept inside (`cosas-guardadas`). Older notes' coordinates (3.34, 1.0, landing at 1.8) are from before.
+- **Small kitchen in the upper laundry** (`cocina-chica`, Eze, 2026-12-29; it replaced `pileta-lavar` there): under-counter fridge, one deep sink for both uses, two-ring
+  induction hob (no gas up there: vents) and an extractor through the terrace wall, on its own circuit. The washing machine stands at the edge of the tank facing the terrace door (`suelto`), so you use it standing up. Plus a breakfast table for two (`sillas: 2`) on the living's terrace.
+- **Clotheslines over the patio** (`tender`, his idea, Eze, 2026-12-29): three pulley loops from the living's terrace, outside the laundry door, across the strip with the big
+  grate to two steel posts of our own by the medianera; E there runs the clothes out or in (into a basket). They share `lonas` (`vel`: its pace).
+- **Where the translucent roof sheds** (Eze, 2026-12-29: it fell on the railing, "an architect has to understand this"): the sheet overhangs its low wall 13 cm with an
+  aluminium drip edge, over the middle of a 24 cm grate laid right against that wall; the railing stands beyond the grate (x 7.72), the pergola's posts moved to x 7.8.
+  The first 40 cm of tiles beside the grate fall 1.5 % towards it (his question; only in the drawing and the note, too small to model).
+  Its section with measurements: `public/casa/detalles/traslucido.svg`, drawn to scale by `tools/casa/corte_traslucido.py` (numbers copied from the plan: change both);
+  a proposal's `detalles` show under the `cortes` button / T.
 - **The plan is an aerial view you fly** (Eze, 2026-12-28: the text made it unreadable and you could only turn it): one floor at a time, cut 2 m above it
   with the cut walls dark (`cortar`), or `todo junto`; names small, that floor's only, never overlapping (`acomodarNombres`); drag or WASD moves, Q/E turns,
   wheel or R/F height, 1–0 fly to a room (`sobre`), a click on the floor walks there. The rain's path and labels show only with the rain on. Notes folded.
@@ -1260,12 +1278,14 @@ plan the refurbishment. Red in his sketch = doors, green = windows / glazed open
 - **The long terrace drains over its edge into a hanging gutter** (Eze, 2026-12-28; in `planta-alta`), as today but caught: a
   green gutter outside the slab's edge on the patio side, three PVC 110 downpipes painted the wall's green (`color` on a
   `caño` or `canaleta`; z 7.8, 12, 15.05, away from doors and windows), no curb there (water passes under the railing). A
-  grate there was tried first: its channel needs ~7 cm where the screed is thinnest, raising the whole floor. The kitchen's
-  edge and the diagonal keep curb and grate, with a second outlet into this gutter. (Rain chains: he found them odd.) The new roof's water never touches the
+  grate there was tried first: its channel needs ~7 cm where the screed is thinnest, raising the whole floor. Since 2026-12-29 the
+  same gutter turns the corner and runs along the kitchen terrace too (Eze: two systems side by side looked wrong): no curb, no linear grate there, one
+  gutter with every downpipe backing up the others; only the joining grate across the passage stays. (Rain chains: he found them odd.) The new roof's water never touches the
   terrace (2026-12-28): its gutter runs the whole eave, falls from the middle (z 7.7) to an outlet at each end (z 3.45, 15.26),
   exposed pipes along the railing's and the medianera's foot (none lying in the slab over the living, as it first was), two
   overflows in sight, three inspection chambers (`bocas`); outlet 1 goes on through a grate across the
-  passage into the kitchen terrace's grate (his idea: nothing hidden in the slab). (Spouts with rain chains were tried; he found
+  passage into that gutter; since 2026-12-29 outlet 1's pipe no longer lies on the floor (Eze disliked it): it comes down the wall onto a grate along the foot of
+  the translucent roof's side wall, which joins that one (his idea: nothing hidden in the slab). (Spouts with rain chains were tried; he found
   them odd.)
 - **The entrance is 16 m** from the street door to the patio's strip (Eze, 2026-12-28; it was 9): in the base plan everything past
   z 16 moved +7 (street door at z 31.5). It's **roofed** (Eze: a fact, not to be

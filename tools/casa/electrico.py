@@ -43,7 +43,9 @@ CIRCUITOS = [
   (T, 1.5, 4.7, .15, 'z+', 'barra de tragos'), (T, 2.65, 3.95, .15, 'z+', 'heladerita'), (T, 4.075, 3.9, 3.2, 'x-', 'sofá'), (T, 4.075, 3.9, .6, 'x-', 'estar'),
   (T, .15, 4.25, 7.25, 'x+', 'cama'), (T, .15, 4.25, 9.35, 'x+', 'cama'), (T, 4.075, 3.9, 10.45, 'x-', 'dormitorio'), (T, .15, 4.75, 12.05, 'x+', 'baño de arriba, al lado del espejo')]),
  ('lavadero y bomba', '#c98bff', 'piso2', [[4.0, 6.02], [3.99, 6.02], [3.99, 15.1]], [[3.99, 15.1], [.6, 15.1]], [
-  (T, 1.3, 4.7, 15.35, 'z-', 'lavarropas'), (T, 3.8, 4.7, 15.35, 'z-', 'secarropas o plancha'), (T, .8, 4.2, 13.575, 'z+', 'bomba de agua')]),
+  (T, 1.3, 4.7, 15.35, 'z-', 'lavarropas'), (T, .8, 4.2, 13.575, 'z+', 'bomba de agua')]),
+ ('cocina de arriba', '#c98a5a', 'piso2', [[4.0, 5.96], [3.955, 5.96], [3.955, 15.17]], [[3.955, 15.17], [2.4, 15.17]], [
+  (T, 3.7, 4.2, 15.35, 'z-', 'anafe de inducción y extractor'), (T, 3.38, 4.75, 15.35, 'z-', 'pava, tostadora o plancha'), (T, 2.42, 3.95, 15.35, 'z-', 'heladera chica')]),
  ('aire acondicionado', '#7aa7ff', 'techo2', [[4.0, 6.14], [3.78, 6.14], [3.78, 10.1]], [[3.78, 10.1], [3.78, 10.12]], [(T, 4.075, 5.75, 10.09, 'x-', 'aire del dormitorio de arriba')]),
  ('afuera', '#7fe06a', 'techo2', [[4.0, 6.2], [4.3, 6.2], [4.3, 3.4], [7.45, 3.4]], [[4.3, 6.2], [4.3, 10.9]], [
   (B, 4.27, 5.55, 6.45, 0, 'aplique de la terraza'), (B, 4.27, 5.55, 10.75, 0, 'aplique de la terraza'), (T, 4.225, 4.1, 10.5, 'x+', 'terraza, con tapa'), (L, 4.075, 4.7, 10.2, 'x-', 'terraza, desde el dormitorio')]),
@@ -60,7 +62,7 @@ SUELTOS = [
    [(L, 9.75, 1.25, 31.65, 'z+', 'portero, en la calle'), (L, 4.25, 1.45, 9.55, 'x+', 'portero, adentro'), (T, 2.375, .5, 14.22, 'x+', 'internet, en la tele'), (B, 4.06, 5.9, 3.6, 0, 'antena de wifi de arriba')]),
 ]
 NOTA = ('Electricidad (Eze, 2026-12-28; primer trazado, para hablar con un electricista matriculado, que calcula los cables y las protecciones). Tablero principal al pie de la escalera, seco y en el centro de la casa, y otro chico arriba, '
- 'para cortar un piso sin apagar el otro. Los circuitos van separados: luces, enchufes, cocina, lavadero con la bomba, y todo lo de afuera con su propio disyuntor, así una luz mojada no deja la casa a oscuras. '
+ 'para cortar un piso sin apagar el otro. Los circuitos van separados: luces, enchufes, cocina, lavadero con la bomba, cocina de arriba (el anafe de inducción pide su propio cable), y todo lo de afuera con su propio disyuntor, así una luz mojada no deja la casa a oscuras. '
  'Abajo todo corre por el cielorraso y baja por las paredes: no se rompe ningún piso viejo; arriba, los enchufes por el contrapiso nuevo. La escalera se prende y se apaga desde los dos pisos, y el pasillo desde las dos puntas. '
  'Previsto, sólo la caja y el caño: colgante sobre la mesa grande, motor en las tres cortinas. Aire acondicionado sólo en el dormitorio de arriba, con su línea propia: la parte de afuera va en la terraza, justo del otro lado de la pared, y su agua al desagüe de la terraza. Portero en la puerta de calle e internet a la tele y arriba, por un caño aparte. '
  'Obligatorio: puesta a tierra con jabalina y disyuntor diferencial. A CONFIRMAR, en punteado: dónde está el medidor y por dónde viene el cable; son más de 35 m, así que tiene que ser grueso para que no caiga la tensión.')

@@ -69,6 +69,9 @@
     #leyenda span { cursor: pointer; } #leyenda span.apagado { opacity: .35; } #leyenda small { font-size: 10.5px; white-space: pre; color: rgba(240,237,232,.7); margin-top: 4px; }
     #leyenda span::before { content: ''; display: inline-block; width: 18px; height: 4px; margin-right: 8px; vertical-align: middle; background: var(--c); }
     #panel.abierto ~ #leyenda { right: calc(max(14px, env(safe-area-inset-right)) + 290px); }
+    #cortes { position: fixed; inset: 0; z-index: 6; display: none; flex-direction: column; background: #fff; user-select: text; }
+    #cortes.abierto { display: flex; } #cortes .fila { display: flex; gap: 6px; padding: 10px 14px; background: #080810; } #cortes .fila a { margin-left: auto; align-self: center; color: #6ef9f5; }
+    #cortes .hoja { flex: 1; min-height: 0; overflow: auto; touch-action: pan-x pan-y pinch-zoom; } #cortes img { display: block; width: 100%; height: 100%; min-width: 900px; object-fit: contain; }
     #mira { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(255,255,255,.7); z-index: 2; pointer-events: none; display: none; }
     body.bloqueado #mira { display: block; }
     body.plano #mira { display: none; }
@@ -86,6 +89,7 @@
     <button id="b-noche" title="de día o de noche (tecla N)">noche</button>
     <button id="b-lluvia">lluvia</button>
     <button id="b-redes" hidden title="ver los caños y los cables a través de las paredes (tecla X)">instalaciones</button>
+    <button id="b-cortes" hidden title="los cortes con medidas, para el arquitecto (tecla T)">cortes</button>
     <button id="b-lista">ambientes</button>
   </div>
   <div id="props"></div>
@@ -94,6 +98,7 @@
   <div id="leyenda"></div>
   <div id="sim"></div>
   <div id="pisos"><button data-p="baja">planta baja</button><button data-p="alta">planta alta</button><button data-p="todo">todo junto</button><button id="b-centrar">centrar</button><button id="b-nombres" class="on">nombres</button></div>
+  <div id="cortes"></div>
   <div id="mira"></div>
   <div id="ayuda"></div>
   <div id="error"></div>
@@ -103,7 +108,7 @@
     const $ = (id: string) => document.getElementById(id)!;
     const tactil = matchMedia('(hover: none)').matches;
     const AYUDA = {
-      caminar: tactil ? 'izquierda: caminar · derecha: mirar' : 'clic para mirar · wasd caminar · shift correr · 1–9 y 0 ir a un lugar · v plano · n noche · l lluvia · x caños y cables · esc suelta el ratón',
+      caminar: tactil ? 'izquierda: caminar · derecha: mirar' : 'clic para mirar · wasd caminar · shift correr · 1–9 y 0 ir a un lugar · v plano · n noche · l lluvia · x caños y cables · t cortes · esc suelta el ratón',
       plano: tactil ? 'un dedo mueve · dos dedos giran y acercan · tocá el suelo para caminar ahí' : 'arrastrá o wasd: moverte · q e: girar · rueda o r f: altura · 1–9 y 0: ir a un lugar · clic en el suelo: caminar ahí · x caños y cables · v volver',
     };
 
@@ -166,6 +171,17 @@
       $('b-redes').onclick = instalaciones;
       addEventListener('keydown', e => { if (e.code === 'KeyX' && !$('b-redes').hidden && !(e.target as HTMLElement).closest?.('input, textarea, select')) instalaciones(); });
       addEventListener('keydown', e => { if (e.code === 'KeyL' && !(e.target as HTMLElement).closest?.('input, textarea, select')) lluvia(); });
+      // los cortes: dibujos con medidas para el arquitecto, de las variantes prendidas (`detalles`)
+      const cortes = () => c.propuestas.filter(p => c.elegidas().includes(p.id)).flatMap(p => p.detalles ?? []);
+      const verCorte = (n: number | null) => {
+        const e = $('cortes'), ds = cortes(); e.classList.toggle('abierto', n !== null); $('b-cortes').blur(); if (n === null || !ds[n]) return;
+        document.exitPointerLock?.();
+        const fila = document.createElement('div'), hoja = document.createElement('div'), img = document.createElement('img'), x = document.createElement('button'), a = document.createElement('a'), src = '/casa/detalles/' + ds[n].archivo;
+        fila.className = 'fila'; hoja.className = 'hoja'; img.src = src; img.alt = ds[n].nombre; x.textContent = '← a la casa'; x.onclick = () => verCorte(null); a.href = src; a.target = '_blank'; a.textContent = 'abrir aparte, para imprimir'; hoja.append(img);
+        fila.append(x, ...ds.map((d, i) => { const b = document.createElement('button'); b.textContent = d.nombre; b.classList.toggle('on', i === n); b.onclick = () => verCorte(i); return b; }), a); e.replaceChildren(fila, hoja);
+      };
+      $('b-cortes').onclick = () => verCorte(0);
+      addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || (e.target as HTMLElement).closest?.('input, textarea, select')) return; const ab = $('cortes').classList.contains('abierto'); if (e.code === 'Escape' && ab) verCorte(null); if (e.code === 'KeyT' && cortes().length) verCorte(ab ? null : 0); });
       $('b-lista').onclick = () => { $('panel').classList.toggle('abierto'); $('b-lista').classList.toggle('on'); };
       // atajos: un botón por lugar, un renglón por piso, y los diez principales con su número (el mismo lugar, siempre la misma tecla)
       const ATAJOS: [id: string, nombre: string, tecla?: string][] = [
@@ -220,7 +236,7 @@
         // las variantes se combinan: cada botón prende o apaga la suya; «como está» las apaga todas. Apagar una apaga también las que la requieren
         const requiere = (id: string, otra: string): boolean => (c.propuestas.find(p => p.id === id)?.requiere ?? []).some(r => r === otra || requiere(r, otra));
         const poner = (ids: string[]) => {
-          c.ponerPropuesta(ids); lista(); pintarRedes();
+          c.ponerPropuesta(ids); lista(); pintarRedes(); $('b-cortes').hidden = !cortes().length;
           document.querySelector<HTMLElement>('#pisos [data-p=alta]')!.hidden = document.querySelector<HTMLElement>('#pisos [data-p=todo]')!.hidden = !c.hayAlta();
           const on = c.elegidas();
           botones.forEach(b => b.classList.toggle('on', b.dataset.id ? on.includes(b.dataset.id) : !on.length));
